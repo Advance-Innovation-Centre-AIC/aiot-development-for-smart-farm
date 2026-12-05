@@ -4,6 +4,7 @@ theme: default
 paginate: true
 math: katex
 title: "Session 2 — ฟาร์มต่ออินเทอร์เน็ต · AIoT Development for Smart Farm"
+
 ---
 
 
@@ -1241,7 +1242,8 @@ function rule(data) {
 ## หัวใจของแอป — ได้ข้อความ → จด CSV → กฎ → เว้น 60 วินาที
 
 <style scoped>
-section pre { font-size: .56em; }
+section pre { font-size: .5em; }
+section li, section .think { font-size: .82em; }
 </style>
 
 <div class="cols">
@@ -1832,6 +1834,7 @@ def on_command(w, s, raw):
 <div class="tip">กด <b>ดาวน์โหลด CSV</b> ก่อนปิดหน้าเว็บ — ข้อมูลเก็บอยู่ในเบราว์เซอร์ รีเฟรชแล้วหาย</div>
 </div>
 </div>
+
 ---
 
 ## ทำภารกิจทีละขั้น — อย่าข้ามจุดตรวจ
@@ -1874,6 +1877,7 @@ pump = 1
 </div>
 
 <div class="chal">🏆 <b>คำถาม:</b> เวลาตั้งแต่ดินต่ำกว่าเกณฑ์จนปั๊มเปิด มาจากอะไรบ้าง? ลองแยก “รอบส่งข้อมูล” กับ “เวลาประมวลผล/ส่งคำสั่ง”</div>
+
 ---
 
 ## หลักฐานของภารกิจ — ดูจาก CSV ไม่ใช่เดา
@@ -1908,6 +1912,7 @@ pump = 1
 </div>
 
 <div class="tip">หลักฐานที่ดีต้องตรวจย้อนกลับได้ ไม่ใช่แค่เห็นปั๊มติดแล้วบอกว่า “สำเร็จ”</div>
+
 ---
 
 ## วิธีรันไฟล์คาบนี้ — แยก “บอร์ด” กับ “แอป” ให้ชัด
@@ -1938,6 +1943,7 @@ pump = 1
 <div class="warn">ถ้าเว็บไม่เห็นข้อมูล ให้ตรวจชื่อผู้ใช้ก่อนเป็นอันดับแรก</div>
 </div>
 </div>
+
 ---
 
 ## ข้อมูลไหลไปทางไหน — จำแค่ 2 ทิศทาง
@@ -1969,6 +1975,7 @@ pump = 1
 - ทุกฝั่งต้องใช้ **ชื่อผู้ใช้เดียวกัน**
 
 <div class="think">ถ้าแอปเห็นข้อมูล แต่สั่งปั๊มไม่ได้ ให้ถามว่า “ขาไป” หรือ “ขากลับ” เสียตรงไหน?</div>
+
 ---
 
 ## MVP checkpoint — ก่อนจบคาบต้องพิสูจน์อะไรได้บ้าง
@@ -1996,6 +2003,7 @@ pump = 1
 | ปั๊มไม่เปิด | ดูกฎความปลอดภัยใน <code>sf2_03_remote_pump.py</code> |
 
 <div class="chal">🏁 ผ่านเมื่อกลุ่มอธิบายเส้นทาง <b>ข้อมูลออก → การตัดสินใจ → คำสั่งกลับ → การทำงานจริง</b> ได้จากสิ่งที่ทดลอง ไม่ใช่แค่ท่องชื่อไฟล์</div>
+
 ---
 
 ## กับดักที่เจอบ่อย
@@ -2040,6 +2048,7 @@ section blockquote { font-size: .8em; }
 <div class="files"><div><div class="fh hw">☆ ทางที่ 1 · บอร์ดเดียว + โน้ตบุ๊ก</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py" target="_blank" rel="noopener noreferrer">sf2_06_smart_gateway.py</a> <span>— บอร์ดของเราเป็น Gateway ของฟาร์ม</span></div><div class="fh lap">💻 หน้าเว็บบนโน้ตบุ๊ก</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html" target="_blank" rel="noopener noreferrer">farm_web.html</a> <span>— PLC Simulator ในหน้าเว็บ: แปลงผักจำลอง (โหนดเซนเซอร์ + PLC)</span></div></div><div><div class="fh hw">☆ ทางที่ 2 · สองบอร์ด ร่วมกับทีมข้าง ๆ</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py" target="_blank" rel="noopener noreferrer">sf2_06_smart_gateway.py</a> <span>— บอร์ดของเราเป็น Gateway</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_07_field_station.py" target="_blank" rel="noopener noreferrer">sf2_07_field_station.py</a> <span>— บอร์ดทีมข้าง ๆ เล่นเป็นแปลงผัก</span></div></div></div>
 
 <div class="chal">🏆 <b>ท้าทาย:</b> เปิด <code>farm_web.html</code> แล้วกด <b>เริ่ม PLC Simulator</b> → ทำให้ค่า <code>soil</code> ต่ำกว่าเกณฑ์ → ดูว่า Gateway ส่งคำสั่ง <code>plc/cmd</code> และ Simulator ตอบ <code>plc/state</code> พร้อม <b>Pump = ON</b> หรือไม่ จากนั้นกด <b>จำลอง PLC หลุด</b> แล้วจับเวลาว่า Gateway ขึ้น <b>"PLC หลุด!"</b> ภายในกี่วินาที — ตรงกับค่าไหนในโค้ด?</div>
+
 ---
 
 
@@ -2399,8 +2408,8 @@ section li { font-size: .86em; }
 ## ดูเพิ่มเติมนอกเวลา
 
 <style scoped>
-section table { font-size: .54em; }
-section p, section li { font-size: .86em; }
+section table { font-size: .5em; }
+section p, section li { font-size: .78em; }
 section a { word-break: break-all; }
 </style>
 

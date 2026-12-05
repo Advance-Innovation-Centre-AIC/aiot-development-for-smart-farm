@@ -4,6 +4,7 @@ theme: default
 paginate: true
 math: katex
 title: "Session 3 — AI ในฟาร์ม + เลือกเรื่องโปรเจกต์ · AIoT Development for Smart Farm"
+
 ---
 
 <!-- fit-css -->
@@ -1431,7 +1432,7 @@ PASSWORD = "<รหัสผ่านบนบัตร>"     # รหัสบ�
 ## Gateway — ห้าส่วนในไฟล์เดียว
 
 <style scoped>
-section table { font-size: .68em; }
+section table { font-size: .62em; }
 </style>
 
 <div class="cols">

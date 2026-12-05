@@ -3,6 +3,7 @@ marp: true
 theme: default
 paginate: true
 title: "Special Session — หัวใจ AIoT: วัด · ตัดสิน · ทำ · โชว์ · AIoT Development for Smart Farm"
+
 ---
 
 
@@ -1311,7 +1312,7 @@ def why_send(value, last, quiet_ms):
 
 ## ท่อสองแบบ: MQTT ซองเปิด · MQTTS ท่อปิดผนึก
 
-![w:1000](img/core/p3_two_pipes.svg)
+![w:800](img/core/p3_two_pipes.svg)
 
 - TLS ให้ 2 อย่าง: **เข้ารหัส** (คนกลางทางอ่าน/แก้ไม่ได้) + **ยืนยันตัวตน broker** · mTLS เพิ่มอีกข้อ: **broker รู้ว่าบอร์ดเป็นใคร**
 - ท่อ 1 `mqtt` ไป Scene (ซองเปิดเมื่อจับคู่แบบ Plain = **ไม่เข้ารหัส** · Scene 0.7.2 จับคู่แบบ TLS เป็นค่าเริ่มต้น) ข้อมูลแต่งเอง · ท่อ 2 TLS 8886 ใช้บัญชีจริง · **คำสั่งปั๊มห้ามวิ่งบนซองเปิด**
