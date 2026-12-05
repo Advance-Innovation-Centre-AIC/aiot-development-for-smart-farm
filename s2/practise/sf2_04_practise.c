@@ -218,8 +218,6 @@ _Static_assert((uint32_t)NAME_BYTES >= (BENTO_MQTT_USER_MAX + 8U + 10U),
 _Static_assert((uint32_t)CLIENT_ID_BYTES > BENTO_MQTT_CLIENT_ID_MAX,
                "CLIENT_ID_BYTES: the client id and a NUL must fit");
 
-static const char CLIENT_SUFFIX[] = "-alert";
-
 /* Cards on the screen: a panel and its title. */
 enum {
     CARD_RADIUS = 12,
@@ -1866,8 +1864,7 @@ int main(void)
     farm.watch.level = LEVEL_NONE;
     farm.watch.acked = true;
     (void)snprintf(farm.names.client_id, sizeof(farm.names.client_id),
-                   "%.*s%s", (int)CLIENT_NAME_CHARS, USERNAME,
-                   CLIENT_SUFFIX);
+                   "%.*s-alert", (int)CLIENT_NAME_CHARS, USERNAME);
     (void)snprintf(farm.names.topic_event,
                    sizeof(farm.names.topic_event), "bento/%s/event",
                    USERNAME);

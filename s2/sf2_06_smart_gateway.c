@@ -215,8 +215,6 @@ _Static_assert((uint32_t)NAME_BYTES >= ((uint32_t)BASE_BYTES + 10U),
 _Static_assert((uint32_t)CLIENT_ID_BYTES > BENTO_MQTT_CLIENT_ID_MAX,
                "CLIENT_ID_BYTES: the client id and a NUL must fit");
 
-static const char CLIENT_SUFFIX[] = "-gw";
-
 /* SW5 or SW6, sampled while the program waits so a short press
  * counts. */
 typedef struct {
@@ -1663,8 +1661,8 @@ static bento_status_t open_broker(farm_t *farm, link_t *link)
     bento_mqtt_config_t config;
     bento_status_t status;
 
-    (void)snprintf(client_id, sizeof(client_id), "%.*s%s",
-                   (int)CLIENT_NAME_CHARS, USERNAME, CLIENT_SUFFIX);
+    (void)snprintf(client_id, sizeof(client_id), "%.*s-gw",
+                   (int)CLIENT_NAME_CHARS, USERNAME);
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);

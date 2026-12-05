@@ -185,8 +185,6 @@ _Static_assert((uint32_t)CLIENT_ID_BYTES >
                    BENTO_MQTT_CLIENT_ID_MAX,
                "CLIENT_ID_BYTES: the client id and a NUL must fit");
 
-static const char CLIENT_SUFFIX[] = "-field";
-
 /* ---- sound, Stop and waiting ---- */
 
 typedef enum {
@@ -1808,8 +1806,7 @@ int main(void)
     farm.plc.why = "start";
     farm.shown = -1;
     (void)snprintf(farm.names.client_id, sizeof(farm.names.client_id),
-                   "%.*s%s", (int)CLIENT_NAME_CHARS, USERNAME,
-                   CLIENT_SUFFIX);
+                   "%.*s-field", (int)CLIENT_NAME_CHARS, USERNAME);
     (void)snprintf(farm.names.base, sizeof(farm.names.base), "bento/%s/",
                    USERNAME);
     (void)snprintf(farm.names.topic_cmd, sizeof(farm.names.topic_cmd),
