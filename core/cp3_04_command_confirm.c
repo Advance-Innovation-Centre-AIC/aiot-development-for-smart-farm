@@ -7,7 +7,13 @@
  * plc/cmd แล้วรอคำยืนยันจาก plc/state ภายใน TIMEOUT_MS เงียบ = ส่งซ้ำ
  * RETRIES ครั้ง ยังเงียบ = สั่งปิดแล้วถือว่า "ไม่รู้" สถานะปั๊มบนจอมาจาก
  * plc/state เท่านั้น เปิด PLC Simulator ใน s2/app/farm_web.html ก่อน
- * แก้ WIFI_SSID WIFI_PASS และ TEAM ก่อนรัน เล่น 5 นาทีแล้วจบเอง
+ * แก้ WIFI_SSID WIFI_PASS USERNAME และ PASSWORD ก่อนรัน (รหัสผ่านใช้รหัส
+ * บนบัตรที่ผู้สอนแจก ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน
+ * MQTT ใหม่ ที่ /me ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที
+ * ชื่อผู้ใช้ดูที่ /me) broker ห้องเรียน broker.bentoedge.com ต้องมีบัญชี
+ * ไลบรารี C ยังไม่มี TLS จึงใช้พอร์ต 1884 แบบไม่เข้ารหัส (ไฟล์ .py ใช้
+ * พอร์ต 8886 TLS) ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
+ * เล่น 5 นาทีแล้วจบเอง
  *
  * SW5 asks the PLC to run the pump for PUMP_SEC seconds, SW6 asks it to
  * stop. The board sends the command to plc/cmd and waits TIMEOUT_MS for
@@ -15,13 +21,28 @@
  * (RETRIES), and silence after that means: order the pump off and call
  * its state unknown. The pump on screen comes only from plc/state.
  * Start the PLC Simulator in s2/app/farm_web.html first, and set
- * WIFI_SSID, WIFI_PASS and TEAM before running. The program ends by
- * itself after five minutes.
+ * WIFI_SSID, WIFI_PASS, USERNAME and PASSWORD before running (the
+ * password is the one on the card the teacher hands out; if you got no
+ * card, lost it or forgot it, press "ขอรหัสผ่าน MQTT ใหม่" at /me: the
+ * new password shows once and the old one stops working at once; the
+ * user name is shown at /me). The class broker broker.bentoedge.com
+ * needs an account. The C library has no TLS yet, so this file uses
+ * port 1884, not encrypted, with the account (the .py uses port 8886
+ * with TLS). The broker's operator can still read the messages: send
+ * no secrets. The program ends by itself after five minutes.
  *
  * Twin of cp3_04_command_confirm.py
  * (aiot-development-for-smart-farm/core/cp3_04_command_confirm.py).
  * Style: CLEAN_C.md.
  * Differs from the original:
+ *   - PORT is 1884 and USE_TLS is false: the C library has no TLS yet
+ *     (BENTO_MQTT_F_TLS answers BENTO_E_UNSUPPORTED). The .py uses
+ *     port 8886 with TLS. The login (USERNAME, PASSWORD) is the same.
+ *     If USE_TLS is set to true the program stops and says so on the
+ *     screen. The traffic is not encrypted: send no secrets.
+ *   - The client id is (USERNAME + "-cmd") cut to 23 characters, the
+ *     length the C library takes; the .py cuts at 31. There is one
+ *     connect, as in the .py, with no clock suffix on the id.
  *   - There is no json module in C. Outgoing commands are written with
  *     snprintf, keys in the order the .py writes them (MicroPython's
  *     dict may print them in another order; a JSON reader does not
@@ -39,8 +60,8 @@
  *   - get_message() is one slot a newer message overwrites; the C
  *     client keeps a ring, so each round takes every waiting message
  *     and keeps the newest.
- *   - A broker connect that fails is closed before the next try; the
- *     .py's next mqtt.connect() cleans it up the same way.
+ *   - A broker connect that fails is closed at once; the .py's next
+ *     mqtt.connect() would clean it up the same way.
  *   - When the link cannot be made the client is closed silently at
  *     the end; the .py leaves that to the soft reset.
  *   - ui.volume has no hasattr test: a board without it answers
@@ -64,11 +85,18 @@
 #include "bento_wifi.h"
 
 /* ---- แก้ก่อนรัน: settings (MISRA deviation CT02) ---- */
-/* Set these before running. TEAM must match the team opened in
- * farm_web.html. */
+/* Set these four before running. USERNAME is from broker.bentoedge.com/me
+ * (all lower case) and must be the one farm_web.html is connected with.
+ * PASSWORD is the one on the card; if you got no card, press
+ * "ขอรหัสผ่าน MQTT ใหม่" at /me. Never save the real password into a
+ * file you hand in: put the placeholder back first. */
 static const char WIFI_SSID[] = "<ชื่อ Hotspot ของกลุ่ม>";
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>";
-static const char TEAM[] = "teamXX";
+static const char USERNAME[] = "<ชื่อผู้ใช้>";
+static const char PASSWORD[] = "<รหัสผ่านบนบัตร>";
+/* the placeholders above, as the check compares them */
+static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
+static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 enum {
     PUMP_SEC = 10, /* SW5 asks for this many seconds (PLC cuts at 30) */
     TIMEOUT_MS = 3000, /* wait this long for a confirmation, per send */
@@ -78,28 +106,30 @@ enum {
     SPEAKER = 40,      /* speaker volume, 0-100 % */
     VOLUME = 25        /* tone velocity, 0-127 */
 };
-/* the same broker farm_web.html connects to (HiveMQ) */
-static const char BROKER[] = "broker.hivemq.com";
-/* CLIENT_ID = bento-cmd-TEAM (+ the clock), built in open_broker() */
-/* T_CMD = bento-aiot/TEAM/plc/cmd, built in main() */
-/* T_STATE = bento-aiot/TEAM/plc/state, built in main() */
+/* the same broker farm_web.html connects to: leave it */
+static const char BROKER[] = "broker.bentoedge.com";
+/* The C library has no TLS yet: port 1884, plain, with the account.
+ * (The .py uses port 8886 with TLS.) Keep USE_TLS false:
+ * true makes the program stop and say so. */
+static const uint16_t PORT = 1884U;
+static const bool USE_TLS = false;
+/* CLIENT_ID = (USERNAME + "-cmd") cut to 23, built in open_broker() */
+/* T_CMD = "bento/" + USERNAME + "/plc/cmd", built in main() */
+/* T_STATE = "bento/" + USERNAME + "/plc/state", built in main() */
 /* ---- end of settings ---- */
 
 /* The network. */
 enum {
-    PORT = 1883,      /* MQTT, not encrypted */
     KEEPALIVE_S = 60, /* silent longer, the broker may drop us */
-    BROKER_TRIES =
-        3, /* some public brokers miss an answer now and then */
     WIFI_SLICE_MS = 50,
     MQTT_SLICE_MS = 20,
-    CLIENT_TAIL_MASK = 0xFFFF, /* four hex digits from the clock */
-    TEAM_PREFIX = 4,           /* "team" before the digits */
-    TOPIC_BYTES = 48,          /* "bento-aiot/<TEAM>/plc/state" */
-    CLIENT_ID_BYTES = 24,      /* 23 bytes and the NUL */
+    NAME_BYTES = 80,           /* USERNAME and "-cmd", before the cut */
+    TOPIC_BYTES = 96,          /* "bento/" + 64 + "/plc/state" */
+    CLIENT_ID_CHARS = 23,      /* the longest client id the library takes */
+    CLIENT_ID_BYTES = 24,      /* and its NUL */
     PAYLOAD_BYTES = 32,        /* {"pump": 1, "sec": <int32_t>} */
     PAYLOAD_KEEP = 128,        /* a PLC state is far shorter */
-    TOPIC_KEEP = 64            /* the one topic this program hears */
+    TOPIC_KEEP = 96            /* the one topic this program hears */
 };
 
 /* Commands and buttons. */
@@ -672,16 +702,38 @@ static void value_text(const plc_state_t *state, field_t field,
 
 /* ---- the network ---- */
 
-static bool team_is_set(void)
+/* What stops the run before any network: the account still has its
+ * placeholders, or USE_TLS asks for what the C library cannot do. */
+static const char *setup_problem(void)
 {
-    const char *digits = &TEAM[TEAM_PREFIX];
-    bool good = digits[0] != '\0';
-    uint32_t i;
+    const char *problem = NULL;
 
-    for (i = 0U; digits[i] != '\0'; i++) {
-        good = good && is_digit((uint8_t)digits[i]);
+    if ((strcmp(USERNAME, USER_UNSET) == 0) ||
+        (strcmp(PASSWORD, PASS_UNSET) == 0)) {
+        problem = "แก้ USERNAME กับ PASSWORD ก่อน";
+    } else if (USE_TLS) {
+        (void)printf("USE_TLS is true, but the C library has no TLS "
+                     "yet: set PORT = 1884 and USE_TLS = false.\n");
+        problem = "C ยังไม่มี TLS: ตั้ง PORT = 1884 และ USE_TLS = false";
+    } else {
+        /* nothing wrong: go on to the network */
     }
-    return good;
+    return problem;
+}
+
+/* (USERNAME + "-cmd")[:23]: the .py cuts at 31, the C library takes 23. */
+static void build_client_id(char *client_id)
+{
+    char full[NAME_BYTES];
+    size_t len;
+
+    (void)snprintf(full, sizeof(full), "%s-cmd", USERNAME);
+    len = strlen(full);
+    if (len > (size_t)CLIENT_ID_CHARS) {
+        len = (size_t)CLIENT_ID_CHARS;
+    }
+    (void)memcpy(client_id, full, len);
+    client_id[len] = '\0';
 }
 
 /* Asks the started join every WIFI_SLICE_MS until it ends. */
@@ -749,8 +801,8 @@ static bento_status_t wait_broker(uint32_t broker)
     return status;
 }
 
-/* One mqtt.connect() with a fresh client id from the board clock, so
- * an old session never clashes. Only Stop is an error. */
+/* One mqtt.connect(), as in the .py (more than 15 in a minute with the
+ * same client id is blocked for 5 minutes). Only Stop is an error. */
 static bento_status_t open_broker(uint32_t *broker, bool *linked,
                                   bool *no_mqtt)
 {
@@ -759,16 +811,18 @@ static bento_status_t open_broker(uint32_t *broker, bool *linked,
     bento_status_t status;
     bool started;
 
-    (void)snprintf(client_id, sizeof(client_id),
-                   "bento-cmd-%s-%04" PRIx32, TEAM,
-                   bento_time_ticks_ms() & (uint32_t)CLIENT_TAIL_MASK);
+    build_client_id(client_id);
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);
-    config.port = (uint16_t)PORT;
+    config.port = PORT;
     config.keepalive_s = (uint16_t)KEEPALIVE_S;
     config.client_id = client_id;
     config.client_id_len = (uint32_t)strlen(client_id);
+    config.user = USERNAME;
+    config.user_len = (uint32_t)strlen(USERNAME);
+    config.pass = PASSWORD;
+    config.pass_len = (uint32_t)strlen(PASSWORD);
     status = bento_mqtt_open_start(&config, broker);
     started = status == BENTO_OK;
     if (started) {
@@ -781,26 +835,6 @@ static bento_status_t open_broker(uint32_t *broker, bool *linked,
         *broker = 0U;
     }
     return (status == BENTO_E_CANCELLED) ? status : BENTO_OK;
-}
-
-static bento_status_t connect_broker(confirm_t *app, bool *linked)
-{
-    char text[TEXT_BYTES];
-    int32_t attempt;
-    bento_status_t status = BENTO_OK;
-
-    *linked = false;
-    for (attempt = 1; (attempt <= BROKER_TRIES) && !*linked &&
-                      !app->no_mqtt && (status == BENTO_OK);
-         attempt++) {
-        if (attempt > 1) {
-            (void)snprintf(text, sizeof(text),
-                           "ลองต่อ broker ใหม่ %" PRId32 "/3", attempt);
-            show(app->screen.ui, app->screen.result, text, COL_WARN);
-        }
-        status = open_broker(&app->broker, linked, &app->no_mqtt);
-    }
-    return status;
 }
 
 static bool subscribe_state(const confirm_t *app)
@@ -850,10 +884,11 @@ static bento_status_t show_emulator_gap(bento_ui_t *ui)
  * *problem stays NULL when every step passed. */
 static bento_status_t connect_farm(confirm_t *app, const char **problem)
 {
-    bool passed = team_is_set();
     bento_status_t status = BENTO_OK;
+    bool passed;
 
-    *problem = passed ? NULL : "แก้ TEAM ก่อน";
+    *problem = setup_problem();
+    passed = *problem == NULL;
     if (passed) {
         /* the label must be up before the join blocks the screen */
         show(app->screen.ui, app->screen.result, "ต่อ WiFi...",
@@ -862,15 +897,15 @@ static bento_status_t connect_farm(confirm_t *app, const char **problem)
         *problem = passed ? NULL : "ต่อ WiFi ไม่ได้";
     }
     if ((status == BENTO_OK) && passed) {
-        status = connect_broker(app, &passed);
+        status = open_broker(&app->broker, &passed, &app->no_mqtt);
     }
-    /* then the .py's own way out: the broker did not answer */
+    /* then the .py's own way out: the broker said no or did not answer */
     if ((status == BENTO_OK) && app->no_mqtt) {
         status = show_emulator_gap(app->screen.ui);
     }
     if ((status == BENTO_OK) && (*problem == NULL)) {
         passed = passed && subscribe_state(app);
-        *problem = passed ? NULL : "broker ไม่ตอบ";
+        *problem = passed ? NULL : "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี";
     }
     return status;
 }
@@ -1303,9 +1338,9 @@ int main(void)
     app.want = WANT_NONE;
     app.online = true;
     (void)snprintf(app.topic_cmd, sizeof(app.topic_cmd),
-                   "bento-aiot/%s/plc/cmd", TEAM);
+                   "bento/%s/plc/cmd", USERNAME);
     (void)snprintf(app.topic_state, sizeof(app.topic_state),
-                   "bento-aiot/%s/plc/state", TEAM);
+                   "bento/%s/plc/state", USERNAME);
     /* a board without ui.volume answers BENTO_E_UNSUPPORTED and is
      * skipped as the .py skips it; elsewhere it waits for no answer */
     (void)bento_ui_sfx_volume_set(app.screen.ui, SPEAKER);

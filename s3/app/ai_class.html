@@ -2,12 +2,16 @@
 <!--
   ai_class.html - แผนที่ฟาร์มทั้งห้อง (คาบ 3) จอของผู้สอน เปิดขึ้นโปรเจกเตอร์ระหว่างทำภารกิจ AI
   ดูอย่างเดียว: หน้านี้ไม่ส่งข้อความใด ๆ ขึ้น broker (ไม่มี publish ในไฟล์นี้เลย) ปุ่ม "เลือกทีมขึ้นพูด" สุ่มในเครื่องนี้เท่านั้น
-  เปิดแบบนี้: ai_class.html  หรือ  ai_class.html?teams=team01-team20&mission=pump&broker=mosquitto
-    ?broker=   hivemq (ค่าเริ่มต้น) หรือ mosquitto (สำรอง เมื่อผู้สอนประกาศ) ต้องตรงกับ BROKER บนบอร์ด
-    ?teams=    ทีมที่จะแสดง เป็นช่วงหรือรายการ เช่น team01-team20 หรือ team03,team07,team10-team12 (ไม่ใส่ = ทุกทีม)
+  เปิดแบบนี้: ai_class.html  หรือ  ai_class.html?user=<ชื่อผู้ใช้>&users=alice,bob&mission=pump
+    ?user=     ชื่อผู้ใช้สำหรับเข้า broker (ใส่ล่วงหน้าได้ รหัสผ่านพิมพ์บนหน้า ห้ามใส่ในลิงก์)
+    ?users=    ผู้ใช้ที่จะแสดง เป็นรายการชื่อผู้ใช้คั่นด้วย , เช่น alice,bob (ไม่ใส่ = ทุกคนที่ได้ยิน)
     ?mission=  เปิดมาแล้วกรองภารกิจเดียว: pump siren barn night voice worker drill sf3_06
-  ฟัง bento-aiot/+/ai  bento-aiot/+/event  bento-aiot/+/ai/feedback  ตาม s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11 และ 5
-  broker สาธารณะ ใครก็ส่งขยะหรือชื่อทีมปลอมมาได้ ทุกค่าจึงตรวจชนิดและช่วงก่อนใช้ และใส่หน้าเว็บด้วย textContent เท่านั้น
+  broker: broker.bentoedge.com (wss://broker.bentoedge.com/mqtt พอร์ต 443) ต้องมีบัญชี ชื่อผู้ใช้ดูที่ /me
+    รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+    รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ (ไม่ลง localStorage ไม่ใส่ในลิงก์) ล้างช่องทันทีหลังสั่งต่อ
+  ฟัง bento/+/ai  bento/+/event  bento/+/ai/feedback  ตาม s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11 และ 5
+    ดูทั้งห้องได้เมื่อ broker อนุญาตให้บัญชีนั้นฟังหัวข้อของคนอื่น ถ้า broker ไม่อนุญาต หน้านี้ฟังเฉพาะ bento/<ชื่อผู้ใช้ของเรา>/... แล้วบอกบนหน้า
+  ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้ ทุกค่าจึงตรวจชนิดและช่วงก่อนใช้ และใส่หน้าเว็บด้วย textContent เท่านั้น
 -->
 <html lang="th">
 <head>
@@ -68,7 +72,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"], select, textarea {
     min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -168,22 +172,21 @@
     </div>
     <div><h1>แผนที่ฟาร์มทั้งห้อง · ภารกิจ AI</h1><p class="sub">Smart Farm · Session 3 · ทุกทีมบนแผนที่เดียว · หน้านี้ดูอย่างเดียว ไม่ส่งคำสั่งใด ๆ</p></div>
   </div>
-  <div class="conn">
+  <form id="login" class="conn">
+    <input id="user" size="14" maxlength="64" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+    <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+    <button id="connectBtn" type="submit" class="primary">เชื่อมต่อ</button>
     <button id="fsBtn" type="button">เต็มจอ</button>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
-  </div>
+  </form>
 </header>
+<p class="muted small" style="margin:0 0 12px">ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ · ใส่ชื่อผู้ใช้ล่วงหน้าได้ ai_class.html?user=&lt;ชื่อผู้ใช้&gt;</p>
 
 <details class="panel settings" id="settings">
-  <summary>ตั้งค่า <span class="muted small">broker · ทีมที่แสดง · เกณฑ์ · ใส่ในลิงก์ได้ เช่น ?teams=team01-team20&amp;mission=pump&amp;broker=mosquitto</span></summary>
+  <summary>ตั้งค่า <span class="muted small">ผู้ใช้ที่แสดง · เกณฑ์ · ใส่ในลิงก์ได้ เช่น ?users=alice,bob&amp;mission=pump</span></summary>
   <div class="setgrid">
-    <label for="broker">broker (ต้องตรงกับ BROKER บนบอร์ด สัญญาข้อ 1)
-      <select id="broker">
-        <option value="hivemq">HiveMQ (หลัก)</option>
-        <option value="mosquitto">Mosquitto (สำรอง เมื่อผู้สอนประกาศ)</option>
-      </select></label>
-    <label for="teams">ทีมที่แสดง (ว่าง = ทุกทีม)
-      <input id="teams" placeholder="team01-team20, team25" maxlength="120" autocomplete="off" spellcheck="false"></label>
+    <label for="teams">ผู้ใช้ที่แสดง (ว่าง = ทุกคน คั่นด้วย ,)
+      <input id="teams" placeholder="alice, bob" maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label for="minFb">อันดับ "เตือนผิด": คนตอบอย่างน้อย (ครั้ง)
       <input id="minFb" type="number" min="1" max="100" step="1"></label>
     <label for="silentS">แปลงเป็นสีเทาเมื่อ AI เงียบเกิน (วินาที)
@@ -199,7 +202,7 @@
 
 <main class="stage">
 <section class="panel" aria-labelledby="h-map">
-  <h2 id="h-map">แปลงของแต่ละทีม <span class="hint">หนึ่งแปลงต่อหนึ่งทีม เรียงตามเลขทีม</span></h2>
+  <h2 id="h-map">แปลงของแต่ละทีม <span class="hint">หนึ่งแปลงต่อหนึ่งบัญชี เรียงตามชื่อผู้ใช้</span></h2>
   <div class="legend">
     <span class="lg st-red">แดง = AI และกฎยืนยันตรงกัน (กะพริบ = บอร์ดกำลังเตือน)</span>
     <span class="lg st-amber">เหลือง = ฝ่ายเดียว ให้คนไปดู</span>
@@ -208,7 +211,7 @@
     <span>🔔 เตือนใน 1 ชั่วโมง · 🤝 AI กับกฎตรงกัน · คนตอบ ✓ เหตุจริง ✗ เตือนผิด ? ไม่แน่ใจ</span>
   </div>
   <div id="map" class="map"></div>
-  <p id="mapEmpty" class="empty">ยังไม่มีทีมส่งผล AI · ให้ทีมรัน sf3_08 (หรือ sf3_06) บนบอร์ดหรือใน BENTO Emulator หรือกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที</p>
+  <p id="mapEmpty" class="empty">ยังไม่มีทีมส่งผล AI · ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด เชื่อมต่อ · ให้ทีมรัน sf3_08 (หรือ sf3_06) บนบอร์ดหรือใน BENTO Emulator หรือกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที</p>
 </section>
 
 <aside class="side">
@@ -242,8 +245,8 @@
 
 <footer class="foot muted small">
   <span id="msgCount">รับ 0 ข้อความ · ทิ้ง 0</span>
-  <span>ข้อความที่ผิดรูปแบบ ใหญ่เกิน หรือชื่อทีมไม่ใช่ team01–team99 ถูกทิ้ง (broker สาธารณะ ใครก็ส่งมาได้)</span>
-  <span>หน้านี้ไม่ส่งอะไรขึ้น broker</span>
+  <span>ข้อความที่ผิดรูปแบบ ใหญ่เกิน หรือ id ไม่ตรงกับชื่อผู้ใช้ในหัวข้อ ถูกทิ้ง (โปรแกรมของผู้ใช้ส่งผิดได้)</span>
+  <span>หน้านี้ไม่ส่งข้อความขึ้น broker (ใช้บัญชีเพื่อฟังอย่างเดียว)</span>
 </footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
@@ -251,15 +254,14 @@
 <script>
 "use strict";
 // แผนที่ฟาร์มทั้งห้อง: ฟังอย่างเดียว ไม่มีการส่งข้อความขึ้น broker ในไฟล์นี้
-// broker สาธารณะ ใครก็ส่งอะไรมาก็ได้ ทุกอย่างที่มาจากข้อความจึงใส่หน้าเว็บด้วย textContent เท่านั้น ห้ามใช้ innerHTML
+// ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้ ทุกอย่างที่มาจากข้อความจึงใส่หน้าเว็บด้วย textContent เท่านั้น ห้ามใช้ innerHTML
 
 // ===================== ตั้งค่า (ค่าเริ่มต้น · แก้บนหน้าได้ในแผง "ตั้งค่า" หรือใส่ในลิงก์) =====================
-const ROOT = "bento-aiot";                                         // สัญญาข้อ 2
-const BROKERS = {                                                  // สัญญาข้อ 1 · ต้องตรงกับ BROKER บนบอร์ด
-  hivemq: "wss://broker.hivemq.com:8884/mqtt",
-  mosquitto: "wss://test.mosquitto.org:8081/mqtt",
-};
-const DEFAULT_BROKER = "hivemq";
+const ROOT = "bento";                                              // หัวข้อ bento/<ชื่อผู้ใช้>/... (สัญญาข้อ 2)
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";              // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const RECONNECT_MS = 5000;       // ต่อใหม่ห่างกันเท่านี้ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดียวกัน จะต่อไม่ได้ 5 นาที)
+const TOPIC_MAX = 100;           // หัวข้อยาวกว่านี้ทิ้ง (bento/ + ชื่อผู้ใช้ 64 + /ai/feedback ไม่เกิน 82)
+const NAME_MAX = 40;             // ผู้ใช้ที่ใส่ในช่อง "ผู้ใช้ที่แสดง" ได้กี่ชื่อ
 const DEFAULT_MIN_FB = 5;        // อันดับ "เตือนผิดน้อยที่สุด" นับเฉพาะทีมที่มีคนตอบอย่างน้อยเท่านี้
 const DEFAULT_SILENT_S = 6;      // AI เงียบเกินกี่วินาที แปลงเป็นสีเทา (สัญญาข้อ 3.9: "AI เงียบ" ราว 6 วินาที)
 const DEFAULT_FORGET_MIN = 10;   // เงียบเกินกี่นาที ลบแปลงออกจากแผนที่
@@ -275,7 +277,7 @@ const WAIT_SHOW = 8;             // รายชื่อ "ยังตอบไ
 const AI_WIN = 5, AI_NEED = 3;   // บอร์ด sf3_06 ที่ไม่ส่ง alarm: นับป้ายอันตราย 3 ใน 5 เอง (ข้อ 3.9 และท้ายข้อ 3.11)
 // ป้ายที่ sf3_06 ถือว่าอันตราย (ข้อ 3.9 ชุดเดียวกับ sf3_04) ใช้นับ 3 ใน 5 เองเฉพาะบอร์ดที่ไม่ส่ง alarm และ lvl
 const DANGER_39 = new Set(["anomaly", "shaking", "sirens", "cough", "baby_cry", "chainsaw", "crackling_fire", "alarm"]);
-const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;                      // team01..team99 เหมือนหน้าแจ้งเตือนและ apps/
+const USER_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;                     // ชื่อผู้ใช้ เหมือนหน้าแจ้งเตือนและ apps/
 
 // ภารกิจตามสัญญาข้อ 3.11 (m -> ไอคอน + ชื่อไทย)
 const MISSIONS = new Map([
@@ -308,7 +310,7 @@ const LABEL_TH = new Map([
 ]);
 
 // ===================== สถานะของหน้า =====================
-const S = { broker: DEFAULT_BROKER, teams: null, teamsText: "", minFb: DEFAULT_MIN_FB, silentS: DEFAULT_SILENT_S,
+const S = { teams: null, teamsText: "", minFb: DEFAULT_MIN_FB, silentS: DEFAULT_SILENT_S,
   forgetMin: DEFAULT_FORGET_MIN, mission: "all" };
 const teams = new Map();          // ชื่อทีม -> สถานะล่าสุด + ตัวนับ + แปลงบนแผนที่
 const feed = [];                  // เหตุการณ์ล่าสุด (ใหม่สุดอยู่หน้า) ไม่เกิน FEED_MAX
@@ -316,6 +318,8 @@ const picked = new Set();         // ทีมที่ขึ้นพูดแ�
 const counts = { ok: 0, bad: 0 };
 const filterBtns = new Map();     // ภารกิจ -> { btn, cnt }
 let client = null;
+let stopped = false;              // true เมื่อ broker ไม่รับบัญชี: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
+let me = "";                      // ชื่อผู้ใช้ที่ล็อกอินอยู่
 let pickedNow = null;
 let pickBusy = false;
 
@@ -345,15 +349,13 @@ function clockText() {
 }
 
 // ===================== อ่านค่าตั้ง =====================
-// "team01-team20, team25" -> Set ของชื่อทีม · ส่วนที่อ่านไม่ออกคืนใน bad
+// "alice, bob" -> Set ของชื่อผู้ใช้ · ส่วนที่อ่านไม่ออกคืนใน bad
 function parseTeams(text) {
   const set = new Set(), bad = [];
-  const parts = String(text || "").trim().toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0, 40);
+  const parts = String(text || "").trim().toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0, NAME_MAX);
   for (const part of parts) {
-    const m = /^(?:team)?(\d{1,2})(?:-(?:team)?(\d{1,2}))?$/.exec(part);
-    const a = m ? Number(m[1]) : 0, b = m ? Number(m[2] === undefined ? m[1] : m[2]) : 0;
-    if (!m || a < 1 || b < 1) { bad.push(clip(part, 20)); continue; }
-    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) set.add("team" + String(i).padStart(2, "0"));
+    if (USER_RE.test(part)) set.add(part);
+    else bad.push(clip(part, 20));
   }
   return { set: set.size ? set : null, bad };
 }
@@ -366,15 +368,14 @@ function readInt(text, lo, hi) {
 function readUrl() {
   const q = new URLSearchParams(location.search);
   const warn = [];
-  const b = (q.get("broker") || "").trim().toLowerCase();
-  if (b && own(BROKERS, b)) S.broker = b;
-  else if (b) warn.push("ไม่รู้จัก broker \"" + clip(b, 24) + "\" ใช้ HiveMQ แทน");
-  const tm = q.get("teams");
+  const uq = (q.get("user") || "").trim().toLowerCase();
+  if (USER_RE.test(uq)) $("user").value = uq;                 // ล่วงหน้าได้เฉพาะชื่อผู้ใช้ ห้ามมีรหัสผ่านในลิงก์
+  const tm = q.get("users");
   if (tm !== null && tm.trim()) {
     const r = parseTeams(tm);
     S.teams = r.set;
-    S.teamsText = r.set ? clip(tm.trim(), 120) : "";
-    if (r.bad.length) warn.push("teams อ่านไม่ออก: " + r.bad.slice(0, 5).join(", ") + (r.set ? " (ใช้เฉพาะส่วนที่อ่านได้)" : " (แสดงทุกทีม)"));
+    S.teamsText = r.set ? clip(tm.trim(), 400) : "";
+    if (r.bad.length) warn.push("users อ่านไม่ออก: " + r.bad.slice(0, 5).join(", ") + (r.set ? " (ใช้เฉพาะส่วนที่อ่านได้)" : " (แสดงทุกคน)"));
   }
   const ms = (q.get("mission") || "").trim().toLowerCase();
   if (ms && (MISSIONS.has(ms) || ms === NO_M || ms === "all")) S.mission = ms;
@@ -382,7 +383,6 @@ function readUrl() {
   return warn;
 }
 function fillSettings() {
-  $("broker").value = S.broker;
   $("teams").value = S.teamsText;
   $("minFb").value = String(S.minFb);
   $("silentS").value = String(S.silentS);
@@ -394,32 +394,28 @@ function fillSettings() {
 }
 function setMsg(text, bad) { $("setMsg").textContent = text; $("setMsg").style.color = bad ? "var(--bad)" : "var(--ok)"; }
 function applySettings() {
-  const b = $("broker").value;
   const tr = parseTeams($("teams").value);
   const minFb = readInt($("minFb").value, 1, 100);
   const silentS = readInt($("silentS").value, 2, 120);
   const forgetMin = readInt($("forgetMin").value, 1, 240);
-  if (!own(BROKERS, b)) return setMsg("เลือก broker", true);
-  if (tr.bad.length) return setMsg("ทีมที่แสดงอ่านไม่ออก: " + tr.bad.slice(0, 5).join(", ") + " · ใช้แบบ team01-team20 หรือ team03,team07", true);
+  if (tr.bad.length) return setMsg("ผู้ใช้ที่แสดงอ่านไม่ออก: " + tr.bad.slice(0, 5).join(", ") + " · ใช้ชื่อผู้ใช้พิมพ์เล็กคั่นด้วย , เช่น alice, bob", true);
   if (minFb === null) return setMsg("คนตอบอย่างน้อย: จำนวนเต็ม 1–100", true);
   if (silentS === null) return setMsg("เงียบเกิน (วินาที): จำนวนเต็ม 2–120", true);
   if (forgetMin === null) return setMsg("ลบแปลงเมื่อเงียบเกิน (นาที): จำนวนเต็ม 1–240", true);
-  const brokerChanged = b !== S.broker;
-  Object.assign(S, { broker: b, teams: tr.set, teamsText: tr.set ? clip($("teams").value.trim(), 120) : "", minFb, silentS, forgetMin });
+  Object.assign(S, { teams: tr.set, teamsText: tr.set ? clip($("teams").value.trim(), 400) : "", minFb, silentS, forgetMin });
   if (S.teams) for (const name of [...teams.keys()]) if (!S.teams.has(name)) forget(name);
   fillSettings();
-  setMsg(brokerChanged ? "ใช้แล้ว กำลังต่อ broker ใหม่" : "ใช้แล้ว", false);
+  setMsg("ใช้แล้ว", false);
   tick();
-  if (brokerChanged) connect();
 }
 
 // ===================== ตรวจข้อความ (ทุกช่องเป็นของที่เชื่อไม่ได้) =====================
 function parseTopic(topic) {
-  if (typeof topic !== "string" || topic.length > 80) return null;
+  if (typeof topic !== "string" || topic.length > TOPIC_MAX) return null;
   const p = topic.split("/");
-  if (p[0] !== ROOT || !TEAM_RE.test(p[1] || "")) return null;
+  if (p[0] !== ROOT || !USER_RE.test(p[1] || "")) return null;
   const kind = p.slice(2).join("/");
-  return kind === "ai" || kind === "event" || kind === "ai/feedback" ? { team: p[1], kind } : null;
+  return kind === "ai" || kind === "event" || kind === "ai/feedback" ? { user: p[1], kind } : null;
 }
 function decode(payload) {
   let bytes = payload;
@@ -505,14 +501,14 @@ function readEvent(e, d) {
 function drop() { counts.bad++; paintCounts(); }
 function onMessage(topic, payload) {
   const tp = parseTopic(topic);
-  if (!tp) return drop();                                    // ชื่อทีมปลอม หรือหัวข้อแปลก
-  if (S.teams && !S.teams.has(tp.team)) return;              // นอกช่วงทีมที่ผู้สอนเลือก: ไม่สนใจ (ไม่นับว่าทิ้ง)
+  if (!tp) return drop();                                    // ชื่อผู้ใช้ในหัวข้อผิดรูปแบบ หรือหัวข้อแปลก
+  if (S.teams && !S.teams.has(tp.user)) return;              // นอกรายชื่อที่ผู้สอนเลือก: ไม่สนใจ (ไม่นับว่าทิ้ง)
   const d = decode(payload);
   if (!d) return drop();                                     // ใหญ่เกิน ไม่ใช่ UTF-8 ไม่ใช่ JSON หรือไม่ใช่ object
   const id = get(d, "id");
-  if (id !== undefined && id !== tp.team) return drop();     // id ในข้อความต้องตรงกับทีมในหัวข้อ
+  if (id !== undefined && id !== tp.user) return drop();     // id ในข้อความต้องตรงกับชื่อผู้ใช้ในหัวข้อ
   const now = nowMs();
-  const r = tp.kind === "ai" ? onAi(tp.team, d, now) : tp.kind === "event" ? onEvent(tp.team, d, now) : onFeedback(tp.team, d, now);
+  const r = tp.kind === "ai" ? onAi(tp.user, d, now) : tp.kind === "event" ? onEvent(tp.user, d, now) : onFeedback(tp.user, d, now);
   if (r === false) return drop();
   if (r === true) { counts.ok++; paintCounts(); }
   // r === null: ข้อความถูกรูปแบบแต่ไม่ใช่ของหน้านี้ (เช่น event ปุ่ม sw6 ของคาบ 2) ปล่อยผ่านเงียบ ๆ
@@ -614,7 +610,7 @@ function addTeam(name) {
   root.append(head, tile.mission, tile.label, sub, cnt);
   const t = { name, m: NO_M, model: "", label: "-", conf: 0, lvl: null, alarm: null, agree: null, lastAi: 0,
     inAlarm: false, ring: [], stats: new Map(), tile };
-  const after = [...teams.keys()].sort().find((k) => k > name);    // เรียงแปลงตามเลขทีม
+  const after = [...teams.keys()].sort().find((k) => k > name);    // เรียงแปลงตามชื่อผู้ใช้
   $("map").insertBefore(root, after ? teams.get(after).tile.root : null);
   teams.set(name, t);
   return t;
@@ -750,7 +746,7 @@ function tick() {
   const shown = [...teams.values()].filter(visible).length;
   $("mapEmpty").hidden = shown > 0;
   if (teams.size > 0 && shown === 0) $("mapEmpty").textContent = "ยังไม่มีทีมทำภารกิจนี้ · กด \"ทุกภารกิจ\" เพื่อดูทุกทีม";
-  else if (teams.size === 0) $("mapEmpty").textContent = "ยังไม่มีทีมส่งผล AI · ให้ทีมรัน sf3_08 (หรือ sf3_06) บนบอร์ดหรือใน BENTO Emulator หรือกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที";
+  else if (teams.size === 0) $("mapEmpty").textContent = "ยังไม่มีทีมส่งผล AI · " + (client ? "" : "ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด เชื่อมต่อ · ") + "ให้ทีมรัน sf3_08 (หรือ sf3_06) บนบอร์ดหรือใน BENTO Emulator หรือกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที";
   paintFilters();
   renderRanks();
   paintPickLeft();
@@ -808,26 +804,52 @@ function randomHex(n) {
   return Array.from(a, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 function connect() {
+  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_RE.test(user) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
   if (client) { const old = client; client = null; try { old.end(true); } catch (e) { /* ปิดอยู่แล้ว */ } }
   if (typeof mqtt === "undefined" || !mqtt || typeof mqtt.connect !== "function") {
     setStatus("โหลด mqtt.js ไม่ได้ (ต่ออินเทอร์เน็ตแล้วรีเฟรช)", "bad");
     return;
   }
-  const url = BROKERS[S.broker];
-  const host = url.replace(/^wss:\/\//, "").replace(/\/mqtt$/, "");
+  stopped = false;
+  me = user;
+  $("urlWarn").hidden = true;
+  const host = BROKER_URL.replace(/^wss:\/\//, "").replace(/\/mqtt$/, "");
   setStatus("กำลังต่อ " + host + " ...", "warn");
-  // client id สุ่มท้ายเสมอ ถ้าซ้ำกับบอร์ดหรือแอปอื่น broker จะเตะตัวที่ต่อก่อนหลุด (สัญญาข้อ 5.2)
-  const c = mqtt.connect(url, { clientId: "class-ai-" + randomHex(3), clean: true, keepalive: 30, connectTimeout: 10000, reconnectPeriod: 3000 });
+  // client id สุ่ม ไม่ให้ชนกับบอร์ดหรือแท็บอื่น (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  const c = mqtt.connect(BROKER_URL, { clientId: "class-ai-" + randomHex(4), username: user, password: pass, clean: true,
+    keepalive: 30, connectTimeout: 10000, reconnectPeriod: RECONNECT_MS, resubscribe: false });
   client = c;
+  $("pass").value = "";       // ไม่เก็บรหัสผ่านไว้ในช่อง
   c.on("connect", () => {
     if (client !== c) return;
-    setStatus("ต่อแล้ว · " + host, "ok");
-    // ฟังสามหัวข้อของทุกทีม ไม่ subscribe '#'
-    c.subscribe([ROOT + "/+/ai", ROOT + "/+/event", ROOT + "/+/ai/feedback"], { qos: 0 });
+    // ฟังสามหัวข้อของทุกคน ไม่ subscribe '#'
+    const all = [ROOT + "/+/ai", ROOT + "/+/event", ROOT + "/+/ai/feedback"];
+    c.subscribe(all, { qos: 0 }, (err, granted) => {
+      if (client !== c) return;
+      const refused = !!err || !Array.isArray(granted) || granted.some((g) => g.qos === 128);
+      if (!refused) { setStatus("ต่อแล้ว · ดูทั้งห้อง (" + host + ")", "ok"); return; }
+      // broker ไม่ให้บัญชีนี้ฟังหัวข้อของคนอื่น: ฟังเฉพาะของบัญชีเราเอง แล้วบอกบนหน้า
+      c.subscribe([ROOT + "/" + me + "/ai", ROOT + "/" + me + "/event", ROOT + "/" + me + "/ai/feedback"], { qos: 0 });
+      setStatus("ต่อแล้ว · เห็นเฉพาะบัญชีของเรา", "warn");
+      $("urlWarn").textContent = "broker ไม่ให้บัญชีนี้ฟังหัวข้อของคนอื่น แผนที่จึงมีเฉพาะ " + me + " · ถ้าต้องดูทั้งห้อง ใช้บัญชีที่ broker อนุญาต (ถามผู้ดูแล broker)";
+      $("urlWarn").hidden = false;
+    });
   });
-  c.on("reconnect", () => { if (client === c) setStatus("กำลังต่อใหม่...", "warn"); });
-  c.on("close", () => { if (client === c) setStatus("หลุด กำลังลองใหม่", "bad"); });
-  c.on("error", (err) => { if (client === c) setStatus("ผิดพลาด: " + clip(err && err.message ? err.message : err, 80), "bad"); });
+  c.on("reconnect", () => { if (client === c && !stopped) setStatus("กำลังต่อใหม่...", "warn"); });
+  c.on("close", () => { if (client === c && !stopped) setStatus("หลุด กำลังลองใหม่", "bad"); });
+  c.on("error", (err) => {
+    if (client !== c) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      c.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกดเชื่อมต่อใหม่", "bad");
+    } else {
+      setStatus("ผิดพลาด: " + clip(err && err.message ? err.message : err, 80), "bad");
+    }
+  });
   c.on("message", (topic, payload) => { if (client === c) onMessage(topic, payload); });
 }
 
@@ -837,6 +859,7 @@ fillSettings();
 buildFilters();
 if (urlWarn.length) { $("urlWarn").textContent = "ลิงก์: " + urlWarn.join(" · "); $("urlWarn").hidden = false; }
 $("applyBtn").addEventListener("click", applySettings);
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 $("pickBtn").addEventListener("click", pickTeam);
 $("pickReset").addEventListener("click", () => { picked.clear(); paintPickLeft(); $("pickInfo").textContent = "เริ่มรอบใหม่แล้ว ทุกทีมมีสิทธิ์ถูกเลือก"; });
 const docEl = document.documentElement;
@@ -850,7 +873,6 @@ paintCounts();
 tick();
 renderFeed();
 setInterval(tick, 1000);
-connect();
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 #            รับทราบแล้ว จะเตือนใหม่เมื่อเหตุสงบต่อเนื่อง 10 วิ (ACK_REARM_MS) กันเตือนซ้ำตอนป้ายสลับไปมา
 #            worker: นิ่งครบ 30 วิ = ถาม "โอเคไหม" (AI เห็นด้วย = ระดับ 2) · เตือนเมื่อไม่ตอบใน 30 วิ (alarm ไม่ขึ้นกับระดับ)
 #            voice: ไม่มีการเตือน · ระดับ 2 = AI ได้ยินคำ + ยืนยันแล้ว (พูดซ้ำหรือกด SW6) · ปุ่มแทนเสียงไม่นับเป็น AI
-#            ส่งสถานะขึ้น bento-aiot/<TEAM>/ai และเหตุการณ์ขึ้น .../event ตามสัญญา MQTT ข้อ 3.11
+#            ส่งสถานะขึ้น bento/<ชื่อผู้ใช้>/ai และเหตุการณ์ขึ้น .../event ตามสัญญา MQTT ข้อ 3.11
 # ลองเล่น  : pump   วางบอร์ดนิ่ง 5 วิแรก (เรียนค่าปกติ) แล้วเขย่าแรง ๆ -> ระดับ 2 -> กด SW6 รับทราบ
 #                   เคาะโต๊ะเบา ๆ = กฎเห็นฝ่ายเดียว (ระดับ 1) · ใน Emulator ใช้ปุ่ม Shake
 #            siren  เปิดคลิปไซเรนจากมือถือใกล้บอร์ด · barn ไอใส่บอร์ด หรือเปิดก๊อกน้ำ
@@ -16,7 +16,7 @@
 #            voice  พูด go แล้วพูดซ้ำหรือกด SW6 ภายใน 3 วิ = เปิดปั๊ม · พูด stop = ปิดทันที
 #            worker ติดบอร์ดที่อก นิ่ง 30 วิ บอร์ดจะถาม -> กด SW6 = ฉันโอเค · ไม่ตอบ 30 วิ = เตือน
 #            drill  ผู้สอนสาธิตเท่านั้น: ยึดชิ้นงานให้แน่น สวมแว่นและที่ครอบหู
-#            ดูผลในแอปของกลุ่ม หรือหน้าแจ้งเตือนของคาบ 3 ใน s3/app/ (ใช้ TEAM เดียวกัน)
+#            ดูผลในแอปของกลุ่ม หรือหน้าแจ้งเตือนของคาบ 3 ใน s3/app/ (ใช้ชื่อผู้ใช้เดียวกัน)
 # ของบนบอร์ดที่ใช้ : แกน AI (edge_ai) + IMU BMI270 หรือไมโครโฟนตามภารกิจ, ปุ่ม SW6 (บน) และ SW5 (ล่าง),
 #            ลำโพง (ดังตอนเริ่มเตือน ซ้ำทุก 10 วิ และตอนหายเตือน), ไฟ RGB_RED = กำลังเตือน,
 #            จอไฟ RGB: ข้อความอังกฤษตอนเตือน เช่น STOP PUMP, OPEN GATE, STOP DRILL · ปกติ = แถบความมั่นใจของ AI
@@ -45,13 +45,15 @@
 #            -> กด Deploy ลงบอร์ดที่ต่อ USB อยู่ -> รันไฟล์นี้ใหม่ จอบรรทัด "โมเดล:" บอกว่าใช้ตัวไหนอยู่
 #            ชื่อบนบอร์ดอาจไม่เหมือนชื่อในหน้า Store (เช่น Store "Siren" = บอร์ด "SirenDetection") ใช้ชื่อบนบอร์ดเสมอ
 #            โมเดลตัวอย่างไม่ได้ฝึกจากฟาร์มจริง ใช้เรียนแนวคิดเท่านั้น ห้ามใช้แทนอุปกรณ์ความปลอดภัยจริง
-# บอร์ด     : TESAIoT Dev Kit (firmware 2.4.2 ขึ้นไป) และ BENTO Emulator
+# บอร์ด     : TESAIoT Dev Kit (firmware 2.4.2 ขึ้นไป แต่ต่อ TLS ต้อง 2.8.7 ขึ้นไป) และ BENTO Emulator (ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง)
 #            Emulator มีแค่โมเดลในตัวและเป็นผลจำลอง ไม่มีโมเดลจาก Store · worker และ voice (ปุ่มแทนเสียง) เล่นได้ครบ
 #            pump: ปุ่ม Shake = ค่าสั่นขึ้น + ป้าย shaking มั่นใจราว 90 % → ยืนยันสองทาง (ระดับ 2) · เคาะเบา ๆ = กฎฝ่ายเดียว
 #            ภารกิจเสียง (siren barn night drill): ปุ่ม POTEN บนแผงคือ "ความดังรอบบอร์ด" หมุนเกินครึ่ง = ดังขึ้น
 #            (mic.level() และโมเดลเสียงในตัวใช้ปุ่มเดียวกัน) · ตัวเลขยังเป็นของจำลอง ตั้งเกณฑ์จริงบนบอร์ด
-# สัญญา MQTT: s2/app/MQTT_CONTRACT_th.md ข้อ 3.10 3.11 4.2 และ 5 (client id bento-ai-<TEAM>-<สุ่ม 4 ตัว>)
-# ต้องแก้ก่อนรัน: MISSION, WIFI_SSID, WIFI_PASS และ TEAM · TEAM ยังเป็น teamXX = ออฟไลน์ (พิมพ์ข้อความลง Console แทน)
+# สัญญา MQTT: s2/app/MQTT_CONTRACT_th.md ข้อ 3.10 3.11 4.2 และ 5 (client id <ชื่อผู้ใช้>-aim)
+# ต้องแก้ก่อนรัน: MISSION, WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD · ยังไม่แก้ USERNAME กับ PASSWORD = ออฟไลน์ (พิมพ์ข้อความลง Console แทน)
+# บัญชี: broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ · ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me
+#            รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) (ห้ามเก็บรหัสจริงลงไฟล์)
 
 import buttons
 import edge_ai
@@ -74,10 +76,14 @@ except ImportError:          # เฟิร์มแวร์ที่ไม่�
 MISSION = "pump"                       # pump siren barn night voice worker drill (ดูตารางข้างบน)
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                        # เลขกลุ่มที่ผู้สอนแจก เช่น team05 (ต้องตรงกับแอป)
-BROKER = "broker.hivemq.com"           # สำรอง test.mosquitto.org (ต้องเปลี่ยนพร้อมแอป)
-CLIENT_ID = "bento-ai-" + TEAM         # + เลขสุ่ม 4 ตัวทุกครั้งที่ต่อ: ไม่ชน id เก่า
-BASE = "bento-aiot/" + TEAM + "/"      # หัวข้อ: BASE + "ai" / "event" / "ai/cmd" / "plc/cmd"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
+BROKER = "broker.bentoedge.com"        # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                            # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-aim")[:31]   # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+BASE = "bento/" + USERNAME + "/"       # หัวข้อ: BASE + "ai" / "event" / "ai/cmd" / "plc/cmd"
 
 # ฝั่ง AI (นับแบบเดียวกับ sf3_04)
 CONF_MIN = 60            # มั่นใจไม่ถึงกี่ % ไม่นับเป็นเหตุ
@@ -113,7 +119,7 @@ PLC_GAP_MS = 3000        # plc/cmd ห่างกันอย่างน้อ
 
 # MQTT และจังหวะ
 HEARTBEAT_MS = 2000      # สถานะไม่เปลี่ยน ก็ยังส่งซ้ำทุกเท่านี้
-GAP_MS = 200             # ห้ามส่งสถานะถี่กว่านี้ (broker สาธารณะ ใช้ร่วมกันหลายกลุ่ม)
+GAP_MS = 200             # ห้ามส่งสถานะถี่กว่านี้ (broker ห้องเรียนจำกัดข้อความต่อวินาที)
 MAX_BYTES = 255          # สถานะหนึ่งข้อความยาวไม่เกินกี่ไบต์ (เกินตัด p2/c2 ก่อน แล้วตัด ms)
 CMD_MAX = 200            # คำสั่ง ai/cmd ยาวเกินนี้ไม่สนใจ
 CMD_GAP_MS = 3000        # คำสั่ง select / stop / run ถี่กว่านี้ไม่ทำ (สัญญาข้อ 3.10)
@@ -661,15 +667,15 @@ class State:
 
 
 # ---- 4) MQTT ----
-def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง (เหมือน sf3_06)
-    for n in (1, 2, 3):
+def connect_broker(w, tries=2):
+    # ต่อ 1-2 ครั้ง ใช้ client_id เดิม (เหมือน sf3_06): ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    for n in range(1, tries + 1):
         if n > 1:
-            note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
+            note(w, "ลองต่อ broker ใหม่ %d/%d" % (n, tries), COL_WARN)
             ui.poll()
         try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
+            if mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60):
                 return True
         except OSError:
             pass
@@ -678,9 +684,9 @@ def connect_broker(w):
 
 def go_online(w):
     # WiFi -> broker -> subscribe ai/cmd · ขั้นไหนพังคืน False แล้วทำงานต่อแบบออฟไลน์ (พิมพ์ลง Console)
-    # TEAM ยังเป็น teamXX = ส่งทับหัวข้อของกลุ่มอื่น จึงไม่ต่อเลย
-    if not (len(TEAM) == 6 and TEAM[:4] == "team" and TEAM[4:].isdigit() and TEAM != "team00"):
-        note(w, "แก้ TEAM ก่อน (team01-team99): ออฟไลน์", COL_WARN)
+    # ยังไม่แก้ USERNAME กับ PASSWORD = ไม่ต่อเลย (broker ปฏิเสธ · ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        note(w, "แก้ USERNAME กับ PASSWORD ก่อน: ออฟไลน์", COL_WARN)
         return False
     if WIFI_SSID[:1] in ("<", "") and not wifi.is_connected():   # ห้ามส่งชื่อตัวอย่างให้ wifi.connect
         note(w, "ตั้งชื่อ Hotspot ก่อน: ออฟไลน์", COL_WARN)
@@ -697,7 +703,10 @@ def go_online(w):
                 return True
     except OSError:
         pass
-    note(w, "ต่อ " + step + " ไม่ได้: ออฟไลน์ (ทำงานต่อ)", COL_WARN)
+    if step == "broker":
+        note(w, "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี: ออฟไลน์ (ทำงานต่อ)", COL_WARN)
+    else:
+        note(w, "ต่อ " + step + " ไม่ได้: ออฟไลน์ (ทำงานต่อ)", COL_WARN)
     return False
 
 
@@ -728,7 +737,7 @@ def report(w, s, ai):
     if not should_send(s.force or key != s.sent_key, time.ticks_diff(now, s.t_sent)):
         return
     s.n += 1
-    ok = send(s, "ai", {"id": TEAM, "n": s.n, "m": MISSION, "model": model_name(s, ai),
+    ok = send(s, "ai", {"id": USERNAME, "n": s.n, "m": MISSION, "model": model_name(s, ai),
                         "label": ai.label, "conf": ai.conf, "p2": ai.p2, "c2": ai.c2, "ms": ai.ms,
                         "rk": s.rk, "rule": s.rule, "rv": s.rv, "rl": s.rl,
                         "agree": s.agree, "lvl": s.lvl, "alarm": 1 if s.alarm.on else 0})
@@ -738,7 +747,7 @@ def report(w, s, ai):
 
 def event(s, name, **keys):
     # เหตุการณ์ไปหัวข้อ event (ไม่มี n เหมือน event อื่น · ส่งครั้งเดียวตอนเกิด)
-    obj = {"id": TEAM, "event": name, "m": MISSION}
+    obj = {"id": USERNAME, "event": name, "m": MISSION}
     obj.update(keys)
     send(s, "event", obj)
 

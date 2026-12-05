@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <!--
   fake_board.html - บอร์ดจำลองในเบราว์เซอร์ ใช้ทดสอบแอปของกลุ่มตอนไม่มีบอร์ดจริง ไม่ต้องติดตั้งอะไร ไม่ต้องรัน Python
-  เปิดแบบนี้: fake_board.html?team=team99  (ใช้เลขที่ไม่ชนกลุ่มอื่น) แล้วกด "เริ่ม" · broker สำรอง: fake_board.html?team=team99&broker=mosquitto
-  ทำอะไร   : ต่อ broker สาธารณะแล้วส่งข้อความ "หน้าตาเดียวกับบอร์ดจริง" ทุกตัวอักษร (MQTT_CONTRACT_th.md ข้อ 3.1-3.4)
+  เปิดแบบนี้: เปิดหน้านี้ พิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก แล้วกด "เริ่ม"
+             (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+             รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์ ใส่ชื่อผู้ใช้ล่วงหน้าได้: fake_board.html?user=<ชื่อผู้ใช้>
+  ทำอะไร   : ต่อ broker ห้องเรียน (wss://broker.bentoedge.com/mqtt พอร์ต 443) ด้วยบัญชีของเรา แล้วส่งข้อความ "หน้าตาเดียวกับบอร์ดจริง" ทุกตัวอักษร
+             เข้า bento/<ชื่อผู้ใช้>/telemetry กับ /event และฟัง /cmd (MQTT_CONTRACT_th.md ข้อ 3.1-3.4)
              ช่วง 1 (20 วิแรก)  = แบบ sf2_02: ค่าฟาร์มทุก 5 วิ (ดินชื้น 55 %) + กด SW6 หนึ่งครั้งที่วินาทีที่ 12
              ช่วง 2 (ที่เหลือ)   = แบบ sf2_03: ดิน ถังน้ำ ปั๊ม ทุก 5 วิ (ดินแห้ง 20 % ให้แอปสั่งรดน้ำ)
              วินาทีที่ 40        = แจ้งเตือนพืช 1 ใบ แบบ sf2_04 (ร้อนไป ระดับ 2)
@@ -10,8 +13,9 @@
              ครบ 180 วิ หยุดเองและตัดการเชื่อมต่อ (กด "หยุด" ก่อนก็ได้)
   แทน      : fake_board.py ตัวเดิม (Python บนโน้ตบุ๊ก) ข้อความ หัวข้อ จังหวะ และกฎรับคำสั่งเหมือนกันทุกตัวอักษร
              ส่วนที่ตั้งใจให้ต่าง อยู่ในหัวข้อ "ต่างจาก fake_board.py" ในสคริปต์ข้างล่าง
-  ใช้คู่กับ  : farm_web.html?team=<ทีม> หรือ mqtt_dashboard.html หรือแอปที่กลุ่มเขียนเอง (ดู MQTT_CONTRACT_th.md)
-  ระวัง      : อย่าเปิดพร้อมบอร์ดจริง (หรือ BENTO Emulator) เลขกลุ่มเดียวกัน ข้อความจะปนกันจนแยกไม่ออกว่าอะไรมาจากไหน
+  ใช้คู่กับ  : farm_web.html หรือ mqtt_dashboard.html (ใส่ชื่อผู้ใช้กับรหัสผ่านเดียวกัน) หรือแอปที่กลุ่มเขียนเอง (ดู MQTT_CONTRACT_th.md)
+  ระวัง      : อย่าเปิดพร้อมบอร์ดจริง (หรือ BENTO Emulator) ที่ใช้บัญชีเดียวกัน ข้อความจะปนกันจนแยกไม่ออกว่าอะไรมาจากไหน
+             รหัสผิดหน้านี้หยุดทันที ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดิม จะต่อไม่ได้ 5 นาที)
   หน้านี้ต้องเปิดค้างไว้ระหว่างจำลอง (อยู่แท็บเบื้องหลังได้) ปิดแท็บเมื่อไร บอร์ดจำลองหยุดและตัดการเชื่อมต่อ
 -->
 <html lang="th">
@@ -44,7 +48,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
-  /* แถบบน: ชื่อหน้า + ทีม + สถานะการเชื่อมต่อ */
+  /* แถบบน: ชื่อหน้า + สถานะการเชื่อมต่อ */
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .logo { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center;
@@ -74,7 +78,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"], select, textarea {
     min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -128,11 +132,12 @@
 </header>
 
 <section class="panel notice" aria-labelledby="h-warn">
-  <h2 id="h-warn">อย่าเปิดพร้อมบอร์ดจริงเลขกลุ่มเดียวกัน</h2>
-  <p>หน้านี้ส่งเข้าหัวข้อเดียวกับบอร์ดจริงทุกตัวอักษร ถ้าบอร์ดจริงของกลุ่ม (หรือ BENTO Emulator) ใช้เลขกลุ่มเดียวกันอยู่
+  <h2 id="h-warn">อย่าเปิดพร้อมบอร์ดจริงที่ใช้บัญชีเดียวกัน</h2>
+  <p>หน้านี้ส่งเข้าหัวข้อเดียวกับบอร์ดจริงทุกตัวอักษร ถ้าบอร์ดจริงของเรา (หรือ BENTO Emulator) ใช้ชื่อผู้ใช้เดียวกันอยู่
      ข้อความจะปนกันจนแยกไม่ออกว่าอะไรมาจากไหน และคำสั่งจากแอปจะไปถึงทั้งสองตัว
-     ใช้เลขที่ไม่มีใครใช้ เช่น <code>team99</code> หรือปิดบอร์ดจริงก่อนกดเริ่ม</p>
-  <p class="small muted">broker สาธารณะ ใครก็อ่านและส่งเข้าหัวข้อนี้ได้ หน้านี้จึงตรวจทุกคำสั่งก่อนทำ และไม่ส่งข้อมูลส่วนตัวใด ๆ</p>
+     ปิดบอร์ดจริงก่อนกดเริ่ม</p>
+  <p class="small muted">broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ <code>bento/&lt;ชื่อผู้ใช้&gt;/</code> ของเรา ผ่านทางเข้ารหัส wss ผู้ดูแล broker อ่านข้อความได้ ห้ามส่งของลับ ·
+     หน้านี้ตรวจทุกคำสั่งก่อนทำ และไม่ส่งข้อมูลส่วนตัวใด ๆ</p>
 </section>
 
 <main class="layout">
@@ -140,17 +145,15 @@
   <h2 id="h-run">เริ่มจำลอง</h2>
   <fieldset id="cfg">
     <div class="grid3">
-      <label class="field" for="team"><span>เลขกลุ่ม (team01 ถึง team99)</span>
-        <input id="team" value="team99" maxlength="20" autocomplete="off" spellcheck="false"></label>
-      <label class="field" for="broker"><span>broker (ต้องตรงกับแอป)</span>
-        <select id="broker">
-          <option value="hivemq">HiveMQ (หลัก)</option>
-          <option value="mosquitto">Mosquitto (สำรอง เมื่อผู้สอนประกาศ)</option>
-        </select></label>
+      <label class="field" for="user"><span>ชื่อผู้ใช้ (ดูที่ /me พิมพ์เล็กทั้งหมด)</span>
+        <input id="user" maxlength="64" placeholder="ชื่อผู้ใช้" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field" for="pass"><span>รหัสผ่านบนบัตร</span>
+        <input id="pass" type="password" maxlength="128" placeholder="รหัสผ่านบนบัตร" autocomplete="off"></label>
       <label class="field" for="tank"><span>น้ำในถัง % (ลองใส่ 5 ดูว่าปั๊มยอมเปิดไหม)</span>
         <input id="tank" type="number" min="0" max="100" step="1" value="80" inputmode="numeric"></label>
     </div>
   </fieldset>
+  <p class="small muted">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์</p>
   <div class="bar">
     <button id="startBtn" class="primary" type="button">เริ่ม</button>
     <button id="stopBtn" type="button" disabled>หยุด</button>
@@ -170,10 +173,10 @@
   <p>เปิดในแท็บใหม่ แล้วกลับมาดูบันทึกที่หน้านี้ หน้านี้ต้องเปิดค้างไว้ (บนโน้ตบุ๊กอยู่แท็บเบื้องหลังได้ จังหวะอาจช้าไปราว 1 วิ ·
      บนมือถือ เบราว์เซอร์มักหยุดแท็บที่ไม่ได้เปิดอยู่ ให้เปิดหน้านี้บนโน้ตบุ๊ก หรือเปิดแอปบนอีกเครื่อง)</p>
   <ul class="links">
-    <li><a id="farmLink" href="farm_web.html?team=team99" target="_blank" rel="noopener">farm_web.html?team=team99</a> · การ์ดค่าฟาร์ม ปุ่มรดน้ำ เหตุการณ์ล่าสุด</li>
-    <li><a id="dashLink" href="mqtt_dashboard.html?team=team99" target="_blank" rel="noopener">mqtt_dashboard.html</a> · ทุกทีมในห้อง ข้อความดิบ และส่ง JSON เอง</li>
+    <li><a id="farmLink" href="farm_web.html" target="_blank" rel="noopener">farm_web.html</a> · การ์ดค่าฟาร์ม ปุ่มรดน้ำ เหตุการณ์ล่าสุด</li>
+    <li><a id="dashLink" href="mqtt_dashboard.html" target="_blank" rel="noopener">mqtt_dashboard.html</a> · ข้อความดิบของบัญชีเรา และส่ง JSON เอง</li>
   </ul>
-  <p id="brokerNote" class="small" hidden>farm_web.html ต่อ HiveMQ อย่างเดียว ถ้าเลือก Mosquitto ให้ดูผลใน mqtt_dashboard.html (เลือก Mosquitto ในช่องโบรกเกอร์)</p>
+  <p class="small muted">แอปทั้งสองต้องพิมพ์ชื่อผู้ใช้กับรหัสผ่านเองอีกครั้ง (ลิงก์ใส่ได้แค่ชื่อผู้ใช้ ไม่ใส่รหัสผ่าน)</p>
   <p class="small muted">ลองกด "รดน้ำ 10 วินาที" ในแอป แล้วดูบรรทัด "คำสั่งเข้า" ในบันทึกข้างล่าง ข้อความหลัง <code>-&gt;</code> คือสิ่งที่บอร์ดจริงจะทำ
      · ในช่วง 2 การ์ดปั๊มของแอปจะเป็น "เปิด" ในใบถัดไป</p>
   <h3>เส้นเวลา</h3>
@@ -190,14 +193,9 @@
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 // ===== 1) ตั้งค่า (ค่าเดียวกับ fake_board.py) =====
-const TEAM_DEFAULT = "team99";                     // ใช้เลขที่ไม่ชนกลุ่มอื่น · เปลี่ยนด้วย ?team=team05 หรือช่องบนหน้า
-const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;       // team01..team99 (team00 = บอร์ดหน้าห้อง)
-const BROKERS = {                                  // สัญญาข้อ 1: เบราว์เซอร์ต่อพอร์ต 1883 ไม่ได้ ต้องใช้ WebSocket
-  hivemq: { name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
-  mosquitto: { name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" },
-};
-const BROKER_DEFAULT = "hivemq";                   // เปลี่ยนด้วย ?broker=mosquitto
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443) บอร์ดจริงใช้ TLS พอร์ต 8886
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;      // รูปแบบชื่อผู้ใช้ (เหมือน farm_web.html) ใส่ล่วงหน้าได้ด้วย ?user= (ไม่มีรหัสผ่านในลิงก์)
+const ROOT = "bento";                              // หัวข้อ = bento/<ชื่อผู้ใช้>/telemetry | event | cmd
 const RUN_S = 180;                                 // จำลองนานกี่วินาที
 const SEND_S = 5;                                  // ส่งค่าทุก 5 วิ เหมือนบอร์ด
 const PHASE2_S = 20;                               // วินาทีที่เปลี่ยนจากแบบ sf2_02 เป็นแบบ sf2_03
@@ -207,6 +205,7 @@ const TICK_MS = 100;                               // ดูนาฬิกา�
 const PUMP_DEFAULT_S = 10, PUMP_MAX_S = 30, TANK_MIN = 10;   // กฎเดียวกับ sf2_03
 const TANK_DEFAULT = 80;                           // น้ำในถัง % (แก้ในช่องบนหน้า ลองใส่ 5 ดูว่าปั๊มยอมเปิดไหม)
 const KEEPALIVE_S = 60;                            // เท่ากับตัว Python
+const RECONNECT_MS = 5000;                         // ต่อใหม่ห่างกัน 5 วิ (12 ครั้ง/นาที) ต่ำกว่าเพดาน 15 ครั้งใน 1 นาทีต่อ client id
 const MAX_PAYLOAD_B = 255;                         // สัญญาข้อ 5.7: บอร์ดรับข้อความได้ไม่เกิน 255 ไบต์
 const CMD_GAP_S = 1;                               // สัญญาข้อ 5.4: แอปส่งคำสั่งห่างกันอย่างน้อย 1 วิ
 const INBOX_POLL_S = 0.1;                          // สัญญาข้อ 5.4: บอร์ดดูกล่องรับ (ช่องเดียว) ทุก 0.1 วิ
@@ -221,6 +220,8 @@ const MAX_LOG = 500;                               // บันทึกเก�
 //  4. บรรทัด "หมายเหตุ" เพิ่ม: ต่อ/หลุด, คำสั่งมาถี่กว่า 1 วิ (ข้อ 5.4), คำสั่งค้างบน broker (retain), คำสั่งยาวเกิน
 //  5. คำบนจอ: "Ctrl+C เพื่อหยุด" -> "กดปุ่ม หยุด เพื่อหยุด" · "ไฟล์นี้แค่จดไว้" -> "หน้านี้แค่จดไว้"
 //  6. น้ำในถังแก้ในช่องบนหน้าแทนการแก้ไฟล์ · บันทึกเก็บ 500 บรรทัดล่าสุด
+//  7. ล็อกอินบนหน้า: ชื่อผู้ใช้ + รหัสผ่านพิมพ์ในช่อง (ตัว Python ถามด้วย getpass) ล้างช่องรหัสผ่านทันทีหลังสั่งต่อ ไม่เก็บที่ไหนเลย
+//     ต่อทาง wss พอร์ต 443 (ตัว Python ต่อ TLS พอร์ต 8886) · client id = fake-board-<สุ่ม> (ตัว Python ใช้ <ชื่อผู้ใช้>-fake-<สุ่ม>)
 // ส่วนที่ JavaScript กับ Python ต่างกันแต่หน้านี้ทำให้เหมือน Python: ดูข้อ 2) ข้างล่าง
 
 const $ = (id) => document.getElementById(id);
@@ -352,7 +353,7 @@ function pyDumps(v) {
   return "{" + pairs.map(([k, x]) => pyJsonStr(k) + ": " + pyDumps(x)).join(", ") + "}";
 }
 
-// json.loads ของ Python (ข้อความจาก broker สาธารณะเป็นของใครก็ได้: อ่านอย่างเดียว ไม่รันอะไรเลย)
+// json.loads ของ Python (ข้อความที่เข้ามาอาจผิดพลาดได้ (โหนดหรือโปรแกรมที่เราต่อเอง): อ่านอย่างเดียว ไม่รันอะไรเลย)
 const JSON_ESC = new Map([['"', '"'], ["\\", "\\"], ["/", "/"], ["b", "\b"], ["f", "\f"], ["n", "\n"], ["r", "\r"], ["t", "\t"]]);
 const JSON_WORDS = [["null", null], ["true", true], ["false", false], ["NaN", pyFloat(NaN)], ["Infinity", pyFloat(Infinity)], ["-Infinity", pyFloat(-Infinity)]];
 const JSON_NUM = /^(-?(?:0|[1-9][0-9]*))(\.[0-9]+)?([eE][-+]?[0-9]+)?/;
@@ -442,17 +443,17 @@ const elapsed = () => mono() - run.t0;
 
 function reportSf2_02(n) {
   // ค่าฟาร์มแบบ sf2_02 (เลขอากาศเป็นค่าคงที่สมมติ ไม่ได้อ่านเซนเซอร์จริง)
-  return { id: run.team, n, temp_c: pyFloat(29.3), rh: pyFloat(61.2), hpa: pyFloat(1008.4), az: pyFloat(9.79),
+  return { id: run.user, n, temp_c: pyFloat(29.3), rh: pyFloat(61.2), hpa: pyFloat(1008.4), az: pyFloat(9.79),
            soil: 55, light: 70, tank: run.tank, sim: "soil light tank", by: "timer" };
 }
 function reportSf2_03(n) {
   // สถานะปั๊มแบบ sf2_03: pump = 1 ระหว่างที่ปั๊มยังเปิดอยู่
   const pump = mono() < run.pumpUntil ? 1 : 0;
-  return { id: run.team, n, soil: 20, tank: run.tank, pump, sim: "soil tank" };
+  return { id: run.user, n, soil: 20, tank: run.tank, pump, sim: "soil tank" };
 }
 function alertSf2_04() {
   // แจ้งเตือนพืชแบบ sf2_04: ร้อนไป ระดับ 2 (แย่แล้ว)
-  return { id: run.team, crop: "tomato", level: 2, alert: "hot", temp_c: pyFloat(33.5), rh: pyFloat(62.0), sun_c: 5 };
+  return { id: run.user, crop: "tomato", level: 2, alert: "hot", temp_c: pyFloat(33.5), rh: pyFloat(62.0), sun_c: 5 };
 }
 
 // ===== 4) รับคำสั่ง: ตรวจทุกคำสั่งก่อนทำ เหมือน sf2_03 =====
@@ -534,7 +535,7 @@ function tick() {
   }
   if (!run.sw6Sent && elapsed() >= SW6_AT_S) {
     run.sw6Sent = true;
-    sendAndLog(run.topics.evt, pyDumps({ id: run.team, event: "sw6", msg: "call" }), fmtT(elapsed()) + " วิ  กด SW6 (event)");
+    sendAndLog(run.topics.evt, pyDumps({ id: run.user, event: "sw6", msg: "call" }), fmtT(elapsed()) + " วิ  กด SW6 (event)");
   }
   if (!run.alertSent && elapsed() >= ALERT_AT_S) {
     run.alertSent = true;
@@ -545,43 +546,54 @@ function tick() {
 
 function startRun() {
   if (run && !run.done) return;
-  const team = $("team").value.trim().toLowerCase();
-  const brokerKey = $("broker").value;
+  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value;
   const tankText = $("tank").value.trim();
-  if (!TEAM_RE.test(team)) return formMsg("ใส่เลขกลุ่ม team01 ถึง team99 เช่น team99 (ใช้เลขที่ไม่ชนกลุ่มอื่น)");
-  if (!Object.prototype.hasOwnProperty.call(BROKERS, brokerKey)) return formMsg("เลือก broker");
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(user) || !pass) return formMsg("ใส่ชื่อผู้ใช้ (ดูที่ /me) กับรหัสผ่านบนบัตรให้ครบ");
   if (!/^[0-9]{1,3}$/.test(tankText) || Number(tankText) > 100) return formMsg("น้ำในถังต้องเป็นจำนวนเต็ม 0 ถึง 100");
   if (typeof mqtt === "undefined") return formMsg("โหลด mqtt.js ไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าใหม่");
   formMsg("");
-  $("team").value = team;
-  const base = ROOT + "/" + team + "/";
-  run = { team, tank: Number(tankText), topics: { tel: base + "telemetry", evt: base + "event", cmd: base + "cmd" },
+  $("user").value = user;
+  const base = ROOT + "/" + user + "/";
+  run = { user, tank: Number(tankText), topics: { tel: base + "telemetry", evt: base + "event", cmd: base + "cmd" },
           t0: null, nextSend: 0.0, n2: 0, n3: 0, sw6Sent: false, alertSent: false, pumpUntil: 0.0,
           lastCmdAt: null, online: false, done: false, why: "", endAt: 0 };
   $("log").replaceChildren();
-  // client id ห้ามซ้ำ (สัญญาข้อ 5.2): แบบเดียวกับตัว Python fake-board-<ทีม>-<สุ่ม 6 ตัว> ไม่ชนบอร์ดจริง (bento-farm-...)
-  const clientId = "fake-board-" + team + "-" + randomHex(3);
+  // client id ห้ามซ้ำ (สัญญาข้อ 5.2): สุ่มทุกรอบ ไม่ชนบอร์ดจริงหรือแอปของบัญชีเดียวกัน (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  const clientId = "fake-board-" + randomHex(4);
   $("cid").textContent = clientId;
-  refreshTeamViews();
+  refreshUserViews();
   setRunning(true);
-  const url = BROKERS[brokerKey].url;
-  setStatus("กำลังต่อ " + BROKERS[brokerKey].name + " ...", "warn");
-  logNote("กำลังต่อ " + url + " (client id " + clientId + ")");
+  setStatus("กำลังต่อ broker ห้องเรียน ...", "warn");
+  logNote("กำลังต่อ " + BROKER_URL + " ด้วยบัญชี " + user + " (client id " + clientId + ")");
   let c;
   try {
-    c = mqtt.connect(url, { clientId, clean: true, keepalive: KEEPALIVE_S, connectTimeout: 10000, reconnectPeriod: 3000,
-                            queueQoSZero: false, resubscribe: true });
+    c = mqtt.connect(BROKER_URL, { clientId, username: user, password: pass, clean: true, keepalive: KEEPALIVE_S,
+                                   connectTimeout: 10000, reconnectPeriod: RECONNECT_MS, queueQoSZero: false, resubscribe: true });
   } catch (e) {
+    $("pass").value = "";
     logNote("ต่อ broker ไม่ได้: " + String(e && e.message).slice(0, 120), "warn");
     finish("ต่อ broker ไม่ได้");
     return;
   }
+  $("pass").value = "";                                                   // ไม่เก็บรหัสผ่านไว้ในช่อง (mqtt.js ถือไว้ในการเชื่อมต่อเท่านั้น)
   client = c;
   c.on("connect", () => onConnect(c));
   c.on("message", (t, p, pk) => { if (c === client) onMessage(t, p, pk); });
   c.on("reconnect", () => { if (c === client) setStatus("กำลังต่อใหม่ ...", "warn"); });
   c.on("close", () => onClose(c));
-  c.on("error", (err) => { if (c === client) setStatus("ผิดพลาด: " + String(err && err.message).slice(0, 120), "bad"); });
+  c.on("error", (err) => {
+    if (c !== client) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที) เหมือนตัว Python
+    if (err && (err.code === 4 || err.code === 5)) {
+      const msg = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด เริ่ม ใหม่";
+      logNote(msg, "warn");
+      finish("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก");
+      formMsg(msg);
+      return;
+    }
+    setStatus("ผิดพลาด: " + String(err && err.message).slice(0, 120), "bad");
+  });
   timer = setInterval(tick, TICK_MS);
   showState();
 }
@@ -590,10 +602,10 @@ function onConnect(c) {
   if (c !== client || !run || run.done) return;
   c.subscribe(run.topics.cmd, { qos: 0 });                               // ทุกครั้งที่ต่อ (ต่อใหม่ก็ยังได้ยินคำสั่ง)
   run.online = true;
-  setStatus("ต่อแล้ว กำลังจำลอง " + run.team, "ok");
+  setStatus("ต่อแล้ว กำลังจำลอง " + run.user, "ok");
   if (run.t0 !== null) { logNote("ต่อ broker ได้อีกครั้ง ฟังคำสั่งต่อ"); return; }
   run.t0 = mono();
-  logPy("บอร์ดจำลอง " + run.team + " ส่งเข้า " + run.topics.tel + " | ฟัง " + run.topics.cmd + " | กดปุ่ม หยุด เพื่อหยุด");
+  logPy("บอร์ดจำลอง " + run.user + " ส่งเข้า " + run.topics.tel + " | ฟัง " + run.topics.cmd + " | กดปุ่ม หยุด เพื่อหยุด");
   tick();
 }
 function onClose(c) {
@@ -674,19 +686,18 @@ function showState() {
   } else if (run && run.done) next = "จบเพราะ" + run.why + " · กด เริ่ม เพื่อจำลองใหม่ (n เริ่ม 1 ใหม่ เหมือนรันไฟล์บอร์ดใหม่)";
   $("next").textContent = next;
 }
-function refreshTeamViews() {
-  const t = run && !run.done ? run.team : $("team").value.trim().toLowerCase();
-  const team = TEAM_RE.test(t) ? t : "";
-  const shown = team || "<ทีม>";
+function refreshUserViews() {
+  const t = run && !run.done ? run.user : $("user").value.trim().toLowerCase();
+  const user = USER_OK.test(t) ? t : "";
+  const shown = user || "<ชื่อผู้ใช้>";
   $("tTel").textContent = ROOT + "/" + shown + "/telemetry";
   $("tEvt").textContent = ROOT + "/" + shown + "/event";
   $("tCmd").textContent = ROOT + "/" + shown + "/cmd";
-  const q = team ? "?team=" + team : "";
+  const q = user ? "?user=" + encodeURIComponent(user) : "";
   $("farmLink").href = "farm_web.html" + q;
-  $("farmLink").textContent = "farm_web.html" + (q || " (ใส่เลขกลุ่มก่อน)");
+  $("farmLink").textContent = "farm_web.html" + q;
   $("dashLink").href = "mqtt_dashboard.html" + q;
   $("dashLink").textContent = "mqtt_dashboard.html" + q;
-  $("brokerNote").hidden = $("broker").value === BROKER_DEFAULT;
 }
 function showTimeline() {
   const items = [
@@ -700,31 +711,26 @@ function showTimeline() {
   $("timeline").replaceChildren(...items.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
 }
 
-// ค่าจากลิงก์: ?team= (ไม่ใส่ = team99) และ ?broker=hivemq|mosquitto
+// ค่าจากลิงก์: ?user=<ชื่อผู้ใช้> อย่างเดียว (รหัสผ่านไม่ใส่ในลิงก์ ต้องพิมพ์ในช่อง)
 (function init() {
   const params = new URLSearchParams(location.search);
-  const qTeam = params.get("team"), qBroker = params.get("broker");
-  $("team").value = TEAM_DEFAULT;
+  const qUser = params.get("user");
+  $("user").value = "";
   $("tank").value = String(TANK_DEFAULT);
-  $("broker").value = BROKER_DEFAULT;
   const notes = [];
-  if (qTeam !== null) {
-    const t = qTeam.trim().toLowerCase();
-    $("team").value = cut(t, 20);
-    if (!TEAM_RE.test(t)) notes.push("เลขกลุ่มในลิงก์ใช้ไม่ได้: \"" + cut(qTeam, 20) + "\" ต้องเป็น team01 ถึง team99 แก้ในช่องก่อนกดเริ่ม");
-  }
-  if (qBroker !== null) {
-    if (Object.prototype.hasOwnProperty.call(BROKERS, qBroker)) $("broker").value = qBroker;
-    else notes.push("ไม่รู้จัก broker \"" + cut(qBroker, 20) + "\" ในลิงก์ ใช้ HiveMQ แทน (ใช้ได้: hivemq, mosquitto)");
+  if (qUser !== null && qUser.trim() !== "") {
+    const u = qUser.trim().toLowerCase();
+    $("user").value = cut(u, 64);
+    if (!USER_OK.test(u)) notes.push("ชื่อผู้ใช้ในลิงก์ใช้ไม่ได้: \"" + cut(qUser, 20) + "\" ใช้ตัวพิมพ์เล็ก ตัวเลข _ - เท่านั้น แก้ในช่องก่อนกดเริ่ม");
   }
   formMsg(notes.join(" · "));
   showTimeline();
-  refreshTeamViews();
+  refreshUserViews();
   showState();
   $("startBtn").addEventListener("click", startRun);
+  $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") startRun(); });
   $("stopBtn").addEventListener("click", stopRun);
-  $("team").addEventListener("input", refreshTeamViews);
-  $("broker").addEventListener("change", refreshTeamViews);
+  $("user").addEventListener("input", refreshUserViews);
   // ปิดแท็บ = บอร์ดจำลองหยุด ตัดการเชื่อมต่อให้เรียบร้อยเหมือนบอร์ด
   if (typeof addEventListener === "function") addEventListener("pagehide", () => { if (client) client.end(true); });
 })();

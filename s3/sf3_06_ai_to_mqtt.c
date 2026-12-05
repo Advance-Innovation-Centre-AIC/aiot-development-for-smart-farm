@@ -4,28 +4,47 @@
  *
  * รันโมเดล AI บนบอร์ด (หาด้วยชื่อตามลำดับ MODEL_KEYS: AnomalousVibration
  * จาก Edge AI Store ก่อน ไม่มีหรือเลือกไม่ได้จึงใช้ Motion ในตัว) แล้วส่ง
- * "ผลที่ AI สรุปแล้ว" ขึ้น bento-aiot/<TEAM>/ai เมื่อป้ายเปลี่ยน และส่งซ้ำ
+ * "ผลที่ AI สรุปแล้ว" ขึ้น bento/<ชื่อผู้ใช้>/ai เมื่อป้ายเปลี่ยน และส่งซ้ำ
  * ทุก 2 วินาทีเป็นสัญญาณชีพ ห่างกันอย่างน้อย 200 ms ป้ายอันตรายติดไฟแดง
  * และดังเสียง สายหลุด = ทำงานต่อแบบออฟไลน์แล้วต่อใหม่เอง รอ 5 -> 10 ->
  * 20 -> 30 วินาที ลำดับข้อความ n นับต่อระหว่างหลุด แก้ WIFI_SSID
- * WIFI_PASS TEAM ก่อนรัน ยังไม่แก้ = ออฟไลน์ (พิมพ์ผลลง Console แทน)
+ * WIFI_PASS USERNAME PASSWORD ก่อนรัน ยังไม่แก้ = ออฟไลน์ (พิมพ์ผลลง
+ * Console แทน) broker ห้องเรียนต้องมีบัญชี ชื่อผู้ใช้ดูที่
+ * broker.bentoedge.com/me รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร
+ * บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่
+ * แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ห้ามเก็บรหัสจริงลงไฟล์
+ * ภาษา C ยังไม่มี TLS: ไฟล์นี้ใช้พอร์ต 1884 (ไม่เข้ารหัสทางสาย) ห้าม
+ * ส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS)
  *
  * Runs an Edge AI model on the board (found by name in MODEL_KEYS
  * order: AnomalousVibration from the Edge AI Store first, the
  * built-in Motion when it is missing or cannot be selected) and
- * sends the model's verdict to bento-aiot/<TEAM>/ai when the label
+ * sends the model's verdict to bento/<USERNAME>/ai when the label
  * changes, and again every 2 seconds as a heartbeat, at least
  * 200 ms apart. A danger label lights the red LED and beeps. When
  * the public broker drops, the board keeps working offline and
  * reconnects by itself after 5, 10, 20, then 30 seconds; n keeps
- * counting so the app sees the gap. Edit WIFI_SSID, WIFI_PASS and
- * TEAM before running; until then it runs offline and prints each
- * message to the Console.
+ * counting so the app sees the gap. Edit WIFI_SSID, WIFI_PASS,
+ * USERNAME and PASSWORD before running; until then it runs offline
+ * and prints each message to the Console. The classroom broker needs
+ * an account: the user name is on broker.bentoedge.com/me and the
+ * password is the one on the card. With no card, a lost card or a
+ * forgotten password, press the button to request a new MQTT password
+ * at /me (the new one is shown once and the old one stops working at
+ * once). Never keep the real password in the file. The C library has
+ * no TLS yet: this file uses port 1884 (not encrypted on the wire),
+ * so send nothing secret; the .py uses port 8886 with TLS.
  *
  * Twin of sf3_06_ai_to_mqtt.py
  * (aiot-development-for-smart-farm/s3/sf3_06_ai_to_mqtt.py).
  * Style: CLEAN_C.md.
  * Differs from the original:
+ *   - The C library has no TLS yet (bento_mqtt.h: BENTO_MQTT_F_TLS is
+ *     reserved). PORT is 1884 and USE_TLS is false: plain TCP with the
+ *     account; the .py uses PORT 8886 and USE_TLS True. With USE_TLS
+ *     true the connect returns BENTO_E_UNSUPPORTED and the note says
+ *     so. The library keeps a client id to 23 bytes, so CLIENT_ID is
+ *     USERNAME + "-ai" cut to 23 (the .py cuts to 31).
  *   - json.dumps writes the keys in the slot order of the board's
  *     MicroPython dict (py/map.c, 1-byte qstr hash on the PSoC Edge,
  *     2-byte on the reTerminal); the text is built with snprintf in
@@ -67,11 +86,18 @@ static const char WIFI_SSID[] =
     "<ชื่อ Hotspot ของกลุ่ม>"; /* short, no spaces */
 /* 8+ characters; share no file that holds it */
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>";
-static const char TEAM[] = "teamXX"; /* e.g. team05, as in the app */
-static const char BROKER[] = "broker.hivemq.com";
-/* CLIENT_ID = bento-ai-TEAM + the board's clock, built in
- * open_broker() at every connect */
-/* TOPIC = bento-aiot/TEAM/ai, built in make_topic() */
+/* from broker.bentoedge.com/me, all lowercase */
+static const char USERNAME[] = "<ชื่อผู้ใช้>";
+/* the card's password; never keep the real one in the file */
+static const char PASSWORD[] = "<รหัสผ่านบนบัตร>";
+static const char BROKER[] = "broker.bentoedge.com"; /* no change */
+/* C has no TLS yet: port 1884 plain with the account (the .py uses
+ * 8886 with TLS) */
+static const uint16_t PORT = 1884U;
+static const bool USE_TLS = false;
+/* CLIENT_ID = USERNAME + "-ai", cut to 23 bytes, built in
+ * open_broker() */
+/* TOPIC = bento/USERNAME/ai, built in make_topic() */
 /* Tried in order: the Store model first, then the built-in one. */
 static const char *const MODEL_KEYS[] = {"AnomalousVibration",
                                          "Motion"};
@@ -93,18 +119,19 @@ enum {
 };
 /* ---- end of settings ---- */
 
+/* The values of USERNAME and PASSWORD that nobody has edited yet. */
+static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
+static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
+
 /* Network, the AI core and timing. */
 enum {
-    MQTT_PORT = 1883,
-    CONNECT_TRIES = 3,
+    CONNECT_TRIES = 2,
     NET_POLL_MS = 50,
     OP_POLL_MS = 20,
-    TEAM_CHARS = 6,
-    TEAM_PREFIX = 4,
-    ID_SUFFIX_MASK = 0xFFFF,
-    CLIENT_ID_BYTES = 32,
-    TOPIC_BYTES = 64,
-    TEXT_BYTES = 128,
+    CLIENT_FULL_BYTES = 80, /* the user name (64 at most) and "-ai" */
+    CLIENT_ID_BYTES = 24,   /* BENTO_MQTT_CLIENT_ID_MAX 23 and the NUL */
+    TOPIC_BYTES = 128,      /* BENTO_MQTT_TOPIC_MAX */
+    TEXT_BYTES = 192,
     JSON_LINE_BYTES = 1024,
     PERCENT = 100,
     SECOND_MS = 1000,
@@ -531,17 +558,30 @@ static bool should_send(bool changed, int32_t since_ms)
            (changed || (since_ms >= HEARTBEAT_MS));
 }
 
-/* team01-team99: "team", two digits, not team00 (another team's
- * name would send over that team's data). */
-static bool team_is_set(void)
+/* Both USERNAME and PASSWORD edited (the original's USER_UNSET and
+ * PASS_UNSET check). Without them the broker refuses, and connecting
+ * too often (over 15 times in a minute with one client id) blocks the
+ * id for 5 minutes. */
+static bool account_is_set(void)
 {
-    const char *digits = &TEAM[TEAM_PREFIX];
-    bool good = (strlen(TEAM) == (size_t)TEAM_CHARS) &&
-                (strncmp(TEAM, "team", (size_t)TEAM_PREFIX) == 0);
+    return (strcmp(USERNAME, USER_UNSET) != 0) &&
+           (strcmp(PASSWORD, PASS_UNSET) != 0);
+}
 
-    good = good && (digits[0] >= '0') && (digits[0] <= '9') &&
-           (digits[1] >= '0') && (digits[1] <= '9');
-    return good && (strcmp(TEAM, "team00") != 0);
+/* USERNAME + "-ai" cut to what the library keeps (the .py keeps 31,
+ * the library 23). */
+static void make_client_id(char *out, size_t cap)
+{
+    char full[CLIENT_FULL_BYTES];
+    size_t length;
+
+    (void)snprintf(full, sizeof(full), "%s-ai", USERNAME);
+    length = strlen(full);
+    if (length > (cap - 1U)) {
+        length = cap - 1U;
+    }
+    (void)memcpy(out, full, length);
+    out[length] = '\0';
 }
 
 /* The Hotspot name is still the example (or empty): never sent to
@@ -553,7 +593,7 @@ static bool ssid_is_example(void)
 
 static void make_topic(char *topic, size_t cap)
 {
-    (void)snprintf(topic, cap, "bento-aiot/%s/ai", TEAM);
+    (void)snprintf(topic, cap, "bento/%s/ai", USERNAME);
 }
 
 /* The bottom note. */
@@ -634,8 +674,10 @@ static void disconnect(link_t *link)
     link->has_broker = false;
 }
 
-/* One mqtt.connect() with a fresh client id from the board's clock,
- * so an old session with the same id is not in the way. */
+/* One mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=, username=,
+ * password=, keepalive=). The client id stays the same: connecting
+ * over 15 times in a minute with one id blocks it for 5 minutes (the
+ * rounds are 5-30 s apart, so that is not reached). */
 static bento_status_t open_broker(link_t *link)
 {
     char client_id[CLIENT_ID_BYTES];
@@ -645,16 +687,19 @@ static bento_status_t open_broker(link_t *link)
 
     disconnect(link); /* the module keeps one client: a new one
                        * replaces the old */
-    (void)snprintf(client_id, sizeof(client_id),
-                   "bento-ai-%s-%04" PRIx32, TEAM,
-                   bento_time_ticks_ms() & (uint32_t)ID_SUFFIX_MASK);
+    make_client_id(client_id, sizeof(client_id));
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);
-    config.port = (uint16_t)MQTT_PORT;
+    config.port = PORT;
     config.keepalive_s = (uint16_t)KEEPALIVE_S;
     config.client_id = client_id;
     config.client_id_len = (uint32_t)strlen(client_id);
+    config.user = USERNAME;
+    config.user_len = (uint32_t)strlen(USERNAME);
+    config.pass = PASSWORD;
+    config.pass_len = (uint32_t)strlen(PASSWORD);
+    config.flags = USE_TLS ? BENTO_MQTT_F_TLS : 0U; /* refused: no TLS */
     status = bento_mqtt_open_start(&config, &link->broker);
     waiting = status == BENTO_OK;
     while (waiting) {
@@ -671,8 +716,8 @@ static bento_status_t open_broker(link_t *link)
     return status;
 }
 
-/* A public broker sometimes does not answer: up to `tries`
- * attempts, each with a new client id. */
+/* Up to `tries` attempts with the same client id (1-2 per round). A
+ * TLS request cannot succeed, so it is not repeated. */
 static bento_status_t connect_broker(const link_screen_t *screen,
                                      link_t *link, int32_t tries)
 {
@@ -681,7 +726,8 @@ static bento_status_t connect_broker(const link_screen_t *screen,
     bento_status_t status = BENTO_E_FAILED;
 
     for (attempt = 1; (attempt <= tries) && (status != BENTO_OK) &&
-                      (status != BENTO_E_CANCELLED);
+                      (status != BENTO_E_CANCELLED) &&
+                      (status != BENTO_E_UNSUPPORTED);
          attempt++) {
         if (attempt > 1) {
             (void)snprintf(text, sizeof(text),
@@ -695,14 +741,14 @@ static bento_status_t connect_broker(const link_screen_t *screen,
     return status;
 }
 
-/* The settings a retry cannot fix: TEAM still teamXX, or no Hotspot
- * name and no WiFi. */
+/* The settings a retry cannot fix: USERNAME or PASSWORD not edited
+ * yet, or no Hotspot name and no WiFi. */
 static bool settings_missing(const link_screen_t *screen)
 {
     bool missing = true;
 
-    if (!team_is_set()) {
-        note(screen, "แก้ TEAM ก่อน (team01-team99): ออฟไลน์", COLOR_WARN);
+    if (!account_is_set()) {
+        note(screen, "แก้ USERNAME กับ PASSWORD ก่อน: ออฟไลน์", COLOR_WARN);
     } else if (ssid_is_example() && !wifi_connected()) {
         note(screen, "ตั้งชื่อ Hotspot ก่อน: ออฟไลน์", COLOR_WARN);
     } else {
@@ -711,13 +757,36 @@ static bool settings_missing(const link_screen_t *screen)
     return missing;
 }
 
+/* The C library has no TLS: USE_TLS true is refused, and a retry
+ * cannot fix it. */
+static void note_no_tls(const link_screen_t *screen)
+{
+    note(screen, "C ยังไม่มี TLS: ตั้ง PORT = 1884 กับ USE_TLS = false",
+         COLOR_WARN);
+    (void)printf("The C library has no TLS yet: set PORT to 1884 and "
+                 "USE_TLS to false.\n");
+}
+
+/* The note for a link that did not come up. */
+static void note_not_online(const link_screen_t *screen, bool at_broker)
+{
+    if (at_broker) {
+        note(screen,
+             "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี: จะลองใหม่เอง (ทำงานต่อ)",
+             COLOR_WARN);
+    } else {
+        note(screen, "ต่อ WiFi ไม่ได้: จะลองใหม่เอง (ทำงานต่อ)",
+             COLOR_WARN);
+    }
+}
+
 /* WiFi, then the broker; the note says which step failed. */
 static bento_status_t go_online(const link_screen_t *screen,
                                 link_t *link, link_result_t *result)
 {
     char text[TEXT_BYTES];
     char topic[TOPIC_BYTES];
-    const char *step = "WiFi";
+    bool at_broker = false;
     bool up = false;
     bento_status_t status = BENTO_OK;
 
@@ -728,18 +797,19 @@ static bento_status_t go_online(const link_screen_t *screen,
         drain_events(screen->ui); /* the note shows before the wait */
         status = wifi_up(&up);
         if ((status == BENTO_OK) && up) {
-            step = "broker";
+            at_broker = true;
             status = connect_broker(screen, link, CONNECT_TRIES);
             *result = (status == BENTO_OK) ? LINK_ONLINE : LINK_NOT_YET;
         }
-        if (*result == LINK_ONLINE) {
+        if (at_broker && USE_TLS && (status == BENTO_E_UNSUPPORTED)) {
+            *result = LINK_UNSET;
+            note_no_tls(screen);
+        } else if (*result == LINK_ONLINE) {
             make_topic(topic, sizeof(topic));
             (void)snprintf(text, sizeof(text), "ออนไลน์ %s", topic);
             note(screen, text, COLOR_OK);
         } else {
-            (void)snprintf(text, sizeof(text),
-                           "ต่อ %s ไม่ได้: จะลองใหม่เอง (ทำงานต่อ)", step);
-            note(screen, text, COLOR_WARN);
+            note_not_online(screen, at_broker);
         }
     }
     return (status == BENTO_E_CANCELLED) ? status : BENTO_OK;
@@ -859,7 +929,7 @@ static void write_json(const watch_t *watch)
         json_raw(line, ", ");
     }
     json_raw(line, "\"id\": ");
-    json_string(line, TEAM);
+    json_string(line, USERNAME);
     json_raw(line, ", \"conf\": ");
     json_int(line, watch->confidence);
     json_raw(line, ", \"label\": ");

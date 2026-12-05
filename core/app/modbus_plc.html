@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <!--
   core/app/modbus_plc.html - PLC จำลองที่พูด Modbus + เกตเวย์ MQTT <-> Modbus ในหน้าเว็บเดียว ไม่ต้องติดตั้ง ไม่ต้องรัน Python
-  เปิดแบบนี้: .../core/app/modbus_plc.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม) หรือพิมพ์เลขกลุ่มในช่องบนหน้า แล้วกด "เริ่ม"
-    เลือก broker ในลิงก์ได้: &broker=mosquitto (ค่าเริ่มต้น hivemq) ต้องตรงกับ BROKER บนบอร์ด
+  เปิดแบบนี้: เปิดหน้านี้ พิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก แล้วกด "เริ่ม"
+    (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+    รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์ · ใส่ชื่อผู้ใช้ล่วงหน้าได้: .../core/app/modbus_plc.html?user=<ชื่อผู้ใช้>
     เริ่มด้วยน้ำในถังน้อย ๆ เพื่อลองระบบป้องกันถังแห้ง: &tank=12  (แบบเดียวกับ modbus_plc_sim.py --tank 12)
-  ใช้คู่กับ core/cp3_06_modbus_frame.py บนบอร์ดหรือ BENTO Emulator (WiFi + TEAM เดียวกัน)
+  ใช้คู่กับ core/cp3_06_modbus_frame.py บนบอร์ดหรือ BENTO Emulator (WiFi + USERNAME + PASSWORD ชุดเดียวกัน)
+    หน้านี้ต่อ broker ห้องเรียนทาง wss://broker.bentoedge.com/mqtt (พอร์ต 443) เป็นการเชื่อมต่อที่สองของบัญชีเดียวกับบอร์ด
   หน้านี้เล่นสองบทแทนสองโปรแกรมเดิม:
-    เกตเวย์ (แทน core/app/modbus_bridge.py): ฟัง bento-aiot/<ทีม>/modbus/req ตรวจคำขอแบบเดียวกันทุกข้อ ปฏิเสธด้วย err เดียวกัน
-      แล้วตอบ bento-aiot/<ทีม>/modbus/resp เป็น JSON ตัวเดียวกันทุกไบต์ พร้อมกรอบคำตอบ (hex) ที่ PLC ส่งกลับ
+    เกตเวย์ (แทน core/app/modbus_bridge.py): ฟัง bento/<ชื่อผู้ใช้>/modbus/req ตรวจคำขอแบบเดียวกันทุกข้อ ปฏิเสธด้วย err เดียวกัน
+      แล้วตอบ bento/<ชื่อผู้ใช้>/modbus/resp เป็น JSON ตัวเดียวกันทุกไบต์ พร้อมกรอบคำตอบ (hex) ที่ PLC ส่งกลับ
     PLC (แทน core/app/modbus_plc_sim.py): FC03 อ่าน / FC06 เขียน register ชุดเดียวกัน ข้อยกเว้น 01-04 เดียวกัน
       ฟิสิกส์ของแปลงและระบบป้องกันชุดเดียวกัน (เปิดได้ครั้งละไม่เกิน 30 วิ · ถังต่ำกว่า 10 % ไม่ยอมเปิด · ตัดแล้วรอถึง 15 %)
   ทำไมไม่ต่อ PLC ตัวจริง: เบราว์เซอร์เปิด TCP ตรงไปที่พอร์ต 502 ไม่ได้ (อธิบายในกล่องบนหน้า)
-  broker สาธารณะ: ใครก็ส่งเข้า .../modbus/req ได้ ทุกคำขอถูกตรวจก่อนใช้ ข้อความทุกชิ้นแสดงด้วย textContent เท่านั้น
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ bento/<ชื่อผู้ใช้>/ ของเรา แต่ทุกคำขอยังถูกตรวจก่อนใช้ ข้อความทุกชิ้นแสดงด้วย textContent เท่านั้น ห้ามส่งของลับ
+  ชื่อผู้ใช้หรือรหัสผ่านผิด หน้านี้หยุดทันที ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดิม จะต่อไม่ได้ 5 นาที)
   หน้านี้ต้องเปิดค้างไว้ระหว่างเล่น (อยู่แท็บหลังได้) และเปิดได้ทีละหน้าต่อกลุ่ม ถ้าเปิดสองหน้า PLC สองตัวจะตอบแข่งกัน
 -->
 <html lang="th">
@@ -73,7 +76,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"], select, textarea {
     min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -175,15 +178,13 @@
   <h2 id="h-set">1. ตั้งค่า</h2>
   <fieldset id="cfg">
     <div class="grid2">
-      <label class="field" for="team"><span>เลขกลุ่ม (team01–team99) ตรงกับ TEAM บนบอร์ด</span>
-        <input id="team" placeholder="team05" maxlength="6" autocomplete="off" spellcheck="false"></label>
-      <label class="field" for="broker"><span>broker ตรงกับ BROKER บนบอร์ด</span>
-        <select id="broker">
-          <option value="hivemq">HiveMQ (ค่าเริ่มต้น)</option>
-          <option value="mosquitto">Mosquitto (สำรอง เมื่อผู้สอนประกาศ)</option>
-        </select></label>
+      <label class="field" for="user"><span>ชื่อผู้ใช้ (ดูที่ /me) ตรงกับ USERNAME บนบอร์ด</span>
+        <input id="user" maxlength="64" placeholder="ชื่อผู้ใช้" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field" for="pass"><span>รหัสผ่านบนบัตร (เหมือน PASSWORD บนบอร์ด)</span>
+        <input id="pass" type="password" maxlength="128" placeholder="รหัสผ่านบนบัตร" autocomplete="off"></label>
     </div>
   </fieldset>
+  <p class="hint">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์</p>
   <label class="field" for="tank"><span>น้ำในถังตอนเปิด PLC (%) · แบบเดียวกับ <code>--tank</code> ของตัว Python</span>
     <input id="tank" type="number" min="0" max="100" step="any" value="80" inputmode="decimal"></label>
   <div class="bar">
@@ -191,7 +192,7 @@
     <span id="plcState" class="hint">PLC ยังไม่ทำงาน</span>
   </div>
   <p id="formMsg" role="alert"></p>
-  <p class="hint" style="margin-top:12px">ฟัง <code id="tReqShow">bento-aiot/&lt;ทีม&gt;/modbus/req</code> · ตอบ <code id="tRespShow">bento-aiot/&lt;ทีม&gt;/modbus/resp</code></p>
+  <p class="hint" style="margin-top:12px">ฟัง <code id="tReqShow">bento/&lt;ชื่อผู้ใช้&gt;/modbus/req</code> · ตอบ <code id="tRespShow">bento/&lt;ชื่อผู้ใช้&gt;/modbus/resp</code></p>
 </section>
 
 <section class="panel" aria-labelledby="h-farm">
@@ -248,8 +249,8 @@
 <section class="panel wide" aria-labelledby="h-how">
   <h2 id="h-how">วิธีใช้กับ cp3_06_modbus_frame.py</h2>
   <ol class="steps">
-    <li>ใส่เลขกลุ่ม (หรือเปิดลิงก์ที่มี <code>?team=team05</code>) แล้วกด <b>เริ่ม</b> · เปิดหน้านี้ค้างไว้ อยู่แท็บหลังได้ · เปิดหน้าเดียวต่อกลุ่ม</li>
-    <li>ใน <code>cp3_06_modbus_frame.py</code> ตั้ง <code>WIFI_SSID</code> <code>WIFI_PASS</code> และ <code>TEAM</code> ให้ตรงกับหน้านี้ แล้วรันบนบอร์ดหรือ BENTO Emulator</li>
+    <li>พิมพ์ชื่อผู้ใช้กับรหัสผ่านบนบัตร (หรือเปิดลิงก์ที่มี <code>?user=&lt;ชื่อผู้ใช้&gt;</code> แล้วพิมพ์แค่รหัสผ่าน) แล้วกด <b>เริ่ม</b> · เปิดหน้านี้ค้างไว้ อยู่แท็บหลังได้ · เปิดหน้าเดียวต่อบัญชี</li>
+    <li>ใน <code>cp3_06_modbus_frame.py</code> ตั้ง <code>WIFI_SSID</code> <code>WIFI_PASS</code> <code>USERNAME</code> และ <code>PASSWORD</code> (บัญชีเดียวกับหน้านี้) แล้วรันบนบอร์ดหรือ BENTO Emulator</li>
     <li>กด <b>SW5</b> = FC03 อ่าน HR0–HR2 · กด <b>SW6</b> = FC06 สลับปั๊ม → 12 ไบต์บนจอบอร์ดคือกรอบ "ขาไป" ในข้อ 4 ทุกไบต์ · คำตอบกลับถึงบอร์ด = "ยืนยันแล้ว"</li>
     <li>กด <b>ถอดสาย PLC</b> แล้วกด SW6 → บอร์ดขึ้น <code>plc_offline</code> และสถานะปั๊มเป็น <b>--</b> (ไม่รู้ ไม่เดาว่าสำเร็จ)</li>
     <li>ใส่น้ำในถัง <b>5</b> กด <b>เปิด PLC ใหม่</b> แล้วกด SW6 สั่งเปิด → บอร์ดขึ้น <b>"PLC ปฏิเสธ 4"</b> (ระบบป้องกันถังแห้ง)</li>
@@ -274,13 +275,10 @@
 <script>
 "use strict";
 // ===== 0) ค่าตั้ง (แก้ได้) =====
-const ROOT = "bento-aiot";
-const BROKERS = {                                  // ต้องตรงกับ BROKER บนบอร์ด (หน้าเว็บต่อทาง WebSocket ที่ broker เดียวกัน)
-  hivemq: "wss://broker.hivemq.com:8884/mqtt",
-  mosquitto: "wss://test.mosquitto.org:8081/mqtt",
-};
-const BROKER_HOSTS = { "broker.hivemq.com": "hivemq", "test.mosquitto.org": "mosquitto" };   // ?broker= ใส่ชื่อ host แบบในไฟล์บอร์ดก็ได้
-const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;      // team01..team99
+const ROOT = "bento";                              // หัวข้อ = bento/<ชื่อผู้ใช้>/modbus/req | resp (เหมือน T_REQ / T_RESP บนบอร์ด)
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker เดียวกับ BROKER บนบอร์ด ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443) บอร์ดจริงใช้ TLS พอร์ต 8886
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;      // รูปแบบชื่อผู้ใช้ (เหมือน farm_web.html)
+const RECONNECT_MS = 5000;                         // ต่อใหม่ห่างกัน 5 วิ (12 ครั้ง/นาที) ต่ำกว่าเพดาน 15 ครั้งใน 1 นาทีต่อ client id
 
 // PLC: ชื่อและค่าเดียวกับ core/app/modbus_plc_sim.py
 const UNIT_ID = 1;                                 // เลขเครื่องของ PLC ตัวนี้
@@ -312,7 +310,7 @@ const ERR_TEXT = { bad_req: "เกตเวย์ปฏิเสธ: อ่า�
                    too_big: "เกตเวย์ปฏิเสธ: ขออ่านเกิน " + MAX_QTY + " ช่อง", plc_offline: "ต่อ PLC ไม่ได้ (ถอดสายอยู่)",
                    bad_reply: "PLC ตอบผิดรูป" };
 const LOG_MAX = 400;                               // บรรทัดที่เก็บในแต่ละหน้าต่างบันทึก
-const LINE_MAX = 2000;                             // บรรทัดยาวเกินนี้ (กรอบขยะยาว ๆ จาก broker สาธารณะ) แสดงแค่ต้นบรรทัด
+const LINE_MAX = 2000;                             // บรรทัดยาวเกินนี้ (กรอบขยะยาว ๆ ที่ใครส่งมาก็ได้) แสดงแค่ต้นบรรทัด
 const FRAMES_MAX = 30;                             // กรอบล่าสุดที่แสดง
 
 const $ = (id) => document.getElementById(id);
@@ -754,11 +752,11 @@ function readTank() {
   return Number.isFinite(v) ? Math.max(0.0, Math.min(100.0, v)) : null;
 }
 
-function readForm() { return { team: $("team").value.trim().toLowerCase(), broker: $("broker").value, tank: readTank() }; }
+function readForm() { return { user: $("user").value.trim().toLowerCase(), pass: $("pass").value, tank: readTank() }; }
 
 function checkSettings(c) {
-  if (!TEAM_RE.test(c.team)) return "ใส่เลขกลุ่ม team01 ถึง team99 เช่น team05 (ตรงกับ TEAM บนบอร์ด)";
-  if (!own(BROKERS, c.broker)) return "เลือก broker";
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(c.user) || !c.pass) return "ใส่ชื่อผู้ใช้ (ดูที่ /me ตรงกับ USERNAME บนบอร์ด) กับรหัสผ่านบนบัตรให้ครบ";
   if (c.tank === null) return "น้ำในถังตอนเปิด PLC ต้องเป็นตัวเลข 0 ถึง 100";
   return "";
 }
@@ -772,33 +770,48 @@ function start() {
   if (err) { setStatus("ตั้งค่ายังไม่ครบ", "bad"); return; }
   if (typeof mqtt === "undefined" || !mqtt || typeof mqtt.connect !== "function") { setStatus("โหลด mqtt.js ไม่ได้ เช็กเน็ตแล้วโหลดหน้าใหม่", "bad"); return; }
   $("tank").value = String(cfg.tank);
-  const tReq = ROOT + "/" + cfg.team + "/modbus/req", tResp = ROOT + "/" + cfg.team + "/modbus/resp";
-  // client id สุ่มท้ายเสมอ ถ้าซ้ำกับบอร์ดหรือแอปอื่น broker จะเตะตัวที่ต่อก่อนหลุด
-  const clientId = "modbus-bridge-" + cfg.team + "-" + randomHex(3);
+  const tReq = ROOT + "/" + cfg.user + "/modbus/req", tResp = ROOT + "/" + cfg.user + "/modbus/resp";
+  // client id สุ่มท้ายเสมอ ถ้าซ้ำกับบอร์ดหรือแอปอื่นของบัญชีเดียวกัน broker จะเตะตัวที่ต่อก่อนหลุด (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  const clientId = "modbus-bridge-" + randomHex(4);
   let client;
   try {
-    client = mqtt.connect(BROKERS[cfg.broker], { clientId, clean: true, keepalive: 30, connectTimeout: 10000,
-      reconnectPeriod: 3000, resubscribe: false, protocolVersion: 4 });   // หลุดแล้วต่อใหม่เองทุก 3 วิ
+    client = mqtt.connect(BROKER_URL, { clientId, username: cfg.user, password: cfg.pass, clean: true, keepalive: 30, connectTimeout: 10000,
+      reconnectPeriod: RECONNECT_MS, resubscribe: false, protocolVersion: 4 });   // หลุดแล้วต่อใหม่เองทุก 5 วิ
   } catch (e) {
+    $("pass").value = "";
     setStatus("ต่อ broker ไม่ได้", "bad");
     return;
   }
+  $("pass").value = "";                            // ไม่เก็บรหัสผ่านไว้ในช่อง (mqtt.js ถือไว้ในการเชื่อมต่อเท่านั้น)
+  delete cfg.pass;                                 // และไม่เก็บไว้ในตัวแปรของหน้านี้
   run = { cfg, client, tReq, tResp, t0: nowMs() };
   plcPowerOn(cfg.tank);                            // เหมือนเปิด modbus_plc_sim.py ก่อน แล้วจึงเปิดเกตเวย์
-  addLine("gwLog", "Modbus bridge " + cfg.team + " | " + tReq + " -> PLC ในหน้านี้ -> " + tResp);
+  addLine("gwLog", "Modbus bridge " + cfg.user + " | " + tReq + " -> PLC ในหน้านี้ -> " + tResp);
   // สมัครทุกครั้งที่ต่อติด หลุดแล้วต่อใหม่ก็ยังฟังอยู่ (เหมือน on_connect ของ Python)
   client.on("connect", () => {
     if (!run || run.client !== client) return;
     client.subscribe(tReq, { qos: 0 });
     gwLog("ต่อ broker แล้ว ฟัง " + tReq);
-    setStatus("ทำงานอยู่ · ฟัง " + cfg.team + "/modbus/req", "ok");
+    setStatus("ทำงานอยู่ · ฟัง " + cfg.user + "/modbus/req", "ok");
   });
   client.on("reconnect", () => { if (run && run.client === client) setStatus("หลุด กำลังต่อใหม่...", "warn"); });
   client.on("offline", () => { if (run && run.client === client) setStatus("หลุด กำลังต่อใหม่...", "warn"); });
   client.on("message", (topic, payload) => onMessage(client, topic, payload));
+  client.on("error", (err) => {
+    if (!run || run.client !== client) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที) เหมือน modbus_bridge.py
+    if (err && (err.code === 4 || err.code === 5)) {
+      stop();
+      const msg = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด เริ่ม ใหม่";
+      setStatus("หยุดแล้ว · ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก", "bad");
+      showMsg(msg);
+      return;
+    }
+    setStatus("ผิดพลาด: " + firstChars(String(err && err.message), 120), "bad");
+  });
   $("tReqShow").textContent = tReq;
   $("tRespShow").textContent = tResp;
-  setStatus("กำลังต่อ " + BROKERS[cfg.broker].replace(/^wss:\/\//, "").replace(/\/mqtt$/, "") + " ...", "warn");
+  setStatus("กำลังต่อ " + BROKER_URL.replace(/^wss:\/\//, "").replace(/\/mqtt$/, "") + " ...", "warn");
   updateButtons();
   updateUi();
 }
@@ -834,15 +847,11 @@ function togglePlc() {
 }
 
 function loadFromUrl() {
-  // ?team=team05&broker=mosquitto&tank=12 · ค่าผิดไม่ใช้ และบอกว่าผิดตรงไหน
+  // ?user=<ชื่อผู้ใช้>&tank=12 · ใส่ได้แค่ชื่อผู้ใช้กับถัง รหัสผ่านไม่ใส่ในลิงก์ · ค่าผิดไม่ใช้ และบอกว่าผิดตรงไหน
   const q = new URLSearchParams(location.search), notes = [];
-  const team = (q.get("team") || "").trim().toLowerCase();
-  if (TEAM_RE.test(team)) $("team").value = team;
-  else if (q.has("team")) notes.push("เลขกลุ่มในลิงก์ใช้ไม่ได้ (ต้องเป็น team01 ถึง team99)");
-  const b = (q.get("broker") || "").trim().toLowerCase();
-  if (own(BROKERS, b)) $("broker").value = b;
-  else if (own(BROKER_HOSTS, b)) $("broker").value = BROKER_HOSTS[b];
-  else if (q.has("broker")) notes.push("broker ในลิงก์ไม่รู้จัก ใช้ HiveMQ (เลือกได้ hivemq หรือ mosquitto)");
+  const user = (q.get("user") || "").trim().toLowerCase();
+  if (USER_OK.test(user)) $("user").value = user;
+  else if (user) notes.push("ชื่อผู้ใช้ในลิงก์ใช้ไม่ได้ (ใช้ตัวพิมพ์เล็ก ตัวเลข _ - เท่านั้น)");
   if (q.has("tank")) {
     $("tank").value = String(q.get("tank")).slice(0, 24);
     const v = readTank();
@@ -852,7 +861,7 @@ function loadFromUrl() {
   showMsg(notes.join(" · "));
 }
 
-// ===== 5) หน้าจอ (textContent เสมอ ข้อความจาก broker สาธารณะเป็นของใครก็ได้ ไม่ถูกรันเป็นโค้ด) =====
+// ===== 5) หน้าจอ (textContent เสมอ ข้อความที่เข้ามาอาจผิดพลาดได้ ไม่ถูกรันเป็นโค้ด) =====
 function setStatus(text, tone) { $("status").textContent = text; $("status").style.color = "var(--" + tone + ")"; }   // ok / warn / bad / dim
 function showMsg(text) { $("formMsg").textContent = text; }
 function fmtT(sec) { return sec.toFixed(1).padStart(6) + " วิ  "; }        // "%6.1f วิ  " แบบ log() ของ Python
@@ -976,6 +985,7 @@ function showExchange(ms, res, body) {
 }
 
 $("start").addEventListener("click", start);
+$("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") start(); });
 $("stop").addEventListener("click", stop);
 $("plcPower").addEventListener("click", togglePlc);
 loadFromUrl();

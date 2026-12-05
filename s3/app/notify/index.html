@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <!--
   s3/app/notify/index.html - ส่งแจ้งเตือนฟาร์มเข้ามือถือผ่าน ntfy (และ Telegram ถ้าตั้งไว้) จากหน้าเว็บ ไม่ต้องรัน Python
-  เปิดแบบนี้: .../s3/app/notify/index.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม) หรือพิมพ์เลขกลุ่มในช่องบนหน้า
+  เปิดแบบนี้: .../s3/app/notify/index.html?user=<ชื่อผู้ใช้>  หรือพิมพ์ชื่อผู้ใช้ในช่องบนหน้า แล้วพิมพ์รหัสผ่านบนบัตร
+  broker: broker.bentoedge.com (wss://broker.bentoedge.com/mqtt พอร์ต 443) ต้องมีบัญชี ชื่อผู้ใช้ดูที่ /me
+    รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+    รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ (ไม่ลง localStorage ไม่ใส่ในลิงก์) ล้างช่องทันทีหลังสั่งต่อ · ลิงก์ใส่ได้เฉพาะ ?user=
   วิธีใช้ทีละขั้น: README_th.md ในโฟลเดอร์นี้
-  พอร์ตมาจาก apps/notify/ntfy_bridge.py ตัวเดิม (เลิกใช้แล้ว นิสิตไม่ต้องรัน Python): ฟัง bento-aiot/<ทีม>/event (และ /telemetry ถ้าเปิดกฎ telemetry)
+  พอร์ตมาจาก apps/notify/ntfy_bridge.py (ตัวส่งต่อแบบ Python ที่ยังใช้ได้ แต่หน้านี้ไม่ต้องติดตั้งอะไร): ฟัง bento/<ชื่อผู้ใช้>/event (และ /telemetry ถ้าเปิดกฎ telemetry)
     แปลเป็นข้อความไทยชุดเดียวกัน ระดับความสำคัญ (priority) และ tag เดียวกัน เว้นต่อเรื่องและมีเพดานต่อชั่วโมงเหมือนกัน
     แล้วส่งเข้าหัวข้อ ntfy ของกลุ่ม มือถือที่ติดตั้งแอป ntfy และ subscribe หัวข้อนั้นจะเด้งทันที
   ใช้ได้กับไฟล์บอร์ด S2 (sf2_02 sf2_03 sf2_04 sf2_06) และ S3: sf3_06 (ผล AI ทางหัวข้อ ai อย่างเดียว ไม่ส่ง event)
     และ sf3_08 (ภารกิจ AI ในฟาร์ม 7 ภารกิจ สัญญาข้อ 3.11)
   เพิ่มจากตัว Python (ตามสัญญาข้อ 3.9 / 3.10 / 3.11):
-    - ฟัง bento-aiot/<ทีม>/ai (เปิดเป็นค่าเริ่มต้น ปิดได้)
+    - ฟัง bento/<ชื่อผู้ใช้>/ai (เปิดเป็นค่าเริ่มต้น ปิดได้)
     - บอร์ดที่ตัดสินเอง (ส่งคีย์ alarm: sf3_08 และบอร์ดข้อ 3.10) เชื่อบอร์ดก่อน: หนึ่งเหตุการณ์ = แจ้งเตือนหนึ่งใบ
       เตือนจาก event ai_alarm_start · ถ้า event ไม่มาใน 3 วินาที (เปิดหน้ากลางทาง หรือ event หาย) จึงเตือนจาก alarm ที่เปลี่ยนเป็น 1
     - บอร์ดที่ไม่ส่ง alarm (sf3_06 ข้อ 3.9) หน้านี้นับเอง: ป้ายอันตรายอย่างน้อย 3 ใน 5 ผลล่าสุด
@@ -19,7 +22,8 @@
   ข้อจำกัด: หน้านี้ต้องเปิดค้างไว้บนเครื่องที่ต่อเน็ต ปิดหน้าเมื่อไร แจ้งเตือนก็หยุด (เหมือนตัว Python ที่ต้องรันค้างไว้)
   อ้างอิง ntfy (Publish as JSON): https://docs.ntfy.sh/publish/  POST JSON ไปที่ราก https://ntfy.sh/ ไม่ใช่ https://ntfy.sh/<topic>
   อ้างอิง Telegram: https://core.telegram.org/bots/api#sendmessage
-  ความเป็นส่วนตัว: broker และ ntfy.sh เป็นบริการสาธารณะ ชื่อหัวข้อ ntfy คือรหัสผ่าน ห้ามส่งชื่อคน เบอร์โทร ที่อยู่ หรือรหัสผ่าน
+  ความเป็นส่วนตัว: ntfy.sh เป็นบริการสาธารณะ ชื่อหัวข้อ ntfy คือรหัสผ่าน · broker ห้องเรียนต้องมีบัญชี แต่ข้อความยังไปถึงผู้ดูแล broker
+    ห้ามส่งชื่อคน เบอร์โทร ที่อยู่ หรือรหัสผ่านผ่านหน้านี้
   TODO ของกลุ่ม: แก้ข้อความไทยใน Translator ให้เป็นภาษาของกลุ่ม / เพิ่ม event ของกลุ่มเองให้มีหัวข้อแจ้งเตือนสวย ๆ
 -->
 <html lang="th">
@@ -140,7 +144,7 @@
     <div class="logo" aria-hidden="true">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
     </div>
-    <div><h1>แจ้งเตือนฟาร์มเข้ามือถือ</h1><p class="sub">Smart Farm · S2 + S3 · ฟัง MQTT ของกลุ่ม แล้วส่งต่อเข้ามือถือ (ntfy · Telegram)</p></div>
+    <div><h1>แจ้งเตือนฟาร์มเข้ามือถือ</h1><p class="sub">Smart Farm · S2 + S3 · ฟัง MQTT ของเรา แล้วส่งต่อเข้ามือถือ (ntfy · Telegram)</p></div>
   </div>
   <div class="conn">
     <button id="go" class="primary" type="button">เริ่มส่งแจ้งเตือน</button>
@@ -162,16 +166,16 @@
 <form id="settings" class="col" novalidate>
 <fieldset id="cfg">
   <section class="panel" aria-labelledby="h-team">
-    <h2 id="h-team">1. กลุ่มและ broker</h2>
+    <h2 id="h-team">1. บัญชีห้องเรียน <span class="hint">broker.bentoedge.com</span></h2>
     <div class="grid2">
-      <label class="field" for="team"><span>เลขกลุ่ม (team01–team99)</span>
-        <input id="team" placeholder="team05" maxlength="6" autocomplete="off" spellcheck="false"></label>
-      <label class="field" for="broker"><span>broker (ต้องตรงกับ BROKER บนบอร์ด)</span>
-        <select id="broker">
-          <option value="hivemq">HiveMQ (ค่าเริ่มต้น)</option>
-          <option value="mosquitto">Mosquitto (สำรอง เมื่อผู้สอนประกาศ)</option>
-        </select></label>
+      <label class="field" for="user"><span>ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด ดูที่ /me)</span>
+        <input id="user" maxlength="64" placeholder="ชื่อผู้ใช้" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field" for="pass"><span>รหัสผ่านบนบัตร</span>
+        <input id="pass" type="password" autocomplete="off" aria-describedby="passHint"></label>
     </div>
+    <p id="passHint" class="hint">รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me
+       (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ล้างช่องทันทีที่กดเริ่ม
+       (กด หยุด แล้วเริ่มใหม่ต้องพิมพ์ใหม่) · ใส่ชื่อผู้ใช้ล่วงหน้าได้ index.html?user=&lt;ชื่อผู้ใช้&gt;</p>
   </section>
 
   <section class="panel" aria-labelledby="h-ntfy">
@@ -182,7 +186,7 @@
       <button id="newTopic" type="button">สุ่มชื่อใหม่</button>
       <button id="copyTopic" type="button">คัดลอก</button>
     </div>
-    <p class="hint">ชื่อหัวข้อนี้ <b>คือรหัสผ่าน</b> ใครรู้ชื่อก็อ่านแจ้งเตือนของกลุ่มได้ ตั้งให้ยาวและเดายาก แชร์เฉพาะคนในกลุ่ม</p>
+    <p class="hint">ชื่อหัวข้อนี้ <b>คือรหัสผ่าน</b> ใครรู้ชื่อก็อ่านแจ้งเตือนของกลุ่มได้ ตั้งให้ยาวและเดายาก แชร์เฉพาะคนที่ต้องรับแจ้งเตือน</p>
     <p id="subWrap" hidden>ลิงก์ subscribe: <a id="subLink" target="_blank" rel="noopener noreferrer"></a></p>
     <ol class="steps">
       <li>ติดตั้งแอป <b>ntfy</b> บนมือถือ (Google Play / App Store)</li>
@@ -217,13 +221,13 @@
     <p class="hint">ntfy.sh ให้ส่งได้ราววันละ 250 ข้อความต่อผู้ส่ง (นับตามเน็ตที่ใช้ ห้องเรียนที่ใช้เน็ตเดียวกันจึงใช้โควตาร่วมกัน) ช่วงเว้นและเพดานนี้จึงสำคัญ</p>
     <label class="field" for="click"><span>แตะแจ้งเตือนแล้วเปิดลิงก์นี้</span>
       <input id="click" type="url" autocomplete="off" spellcheck="false"></label>
-    <p class="hint">ค่าเริ่มต้นคือหน้า ai_farm.html ของกลุ่ม (โฟลเดอร์ s3/app) · ต้องเปิดหน้านี้จากลิงก์ https (GitHub Pages) ลิงก์จึงใช้บนมือถือได้
+    <p class="hint">ค่าเริ่มต้นคือหน้า ai_farm.html (โฟลเดอร์ s3/app) · ต้องเปิดหน้านี้จากลิงก์ https (GitHub Pages) ลิงก์จึงใช้บนมือถือได้
        · ลบให้ว่าง = แตะแล้วไม่เปิดอะไร</p>
   </section>
 
   <section class="panel" aria-labelledby="h-ai">
     <h2 id="h-ai">4. ผล AI และภารกิจ AI บนบอร์ด <span class="hint">sf3_06 · sf3_08 (S3) · หัวข้อ ai</span></h2>
-    <label class="check" for="aiOn"><input type="checkbox" id="aiOn" checked> ฟังผล AI ด้วย (หัวข้อ bento-aiot/&lt;ทีม&gt;/ai)</label>
+    <label class="check" for="aiOn"><input type="checkbox" id="aiOn" checked> ฟังผล AI ด้วย (หัวข้อ bento/&lt;ชื่อผู้ใช้&gt;/ai)</label>
     <h3>บอร์ดที่ตัดสินเอง (ส่งคีย์ alarm: sf3_08 สัญญาข้อ 3.11 · บอร์ดข้อ 3.10)</h3>
     <p class="hint">หน้านี้เชื่อบอร์ดก่อน <b>หนึ่งเหตุการณ์ = แจ้งเตือนหนึ่งใบ</b>: เตือนจาก event ai_alarm_start (ยืนยันสองทาง lvl 2 = ด่วนที่สุด)
        แล้วอีกหนึ่งใบตอนจบ (รับทราบแล้ว / กลับมาปกติ) · ไม่นับ 3 ใน 5 เองซ้ำ</p>
@@ -298,10 +302,10 @@
   <section class="panel" aria-labelledby="h-privacy">
     <h2 id="h-privacy">ความเป็นส่วนตัว</h2>
     <ul class="privacy">
-      <li>broker MQTT และ ntfy.sh เป็นบริการ <b>สาธารณะ</b> ใครก็อ่านได้ถ้ารู้ชื่อหัวข้อ</li>
+      <li>ntfy.sh เป็นบริการ <b>สาธารณะ</b> ใครก็อ่านได้ถ้ารู้ชื่อหัวข้อ · broker ห้องเรียนต้องมีบัญชี แต่ข้อความยังไปถึงผู้ดูแล broker</li>
       <li>ชื่อหัวข้อ ntfy <b>คือรหัสผ่าน</b> ของแจ้งเตือนกลุ่ม อย่าโพสต์ในที่สาธารณะ ถ้าหลุดให้กด สุ่มชื่อใหม่ แล้ว subscribe ใหม่</li>
       <li>ห้ามส่งชื่อคน เบอร์โทร ที่อยู่ หรือรหัสผ่านใด ๆ ผ่านบอร์ด แอป หรือหน้านี้</li>
-      <li>ค่าที่ตั้งเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น (Telegram token เก็บเฉพาะเมื่อติ๊ก "จำไว้")</li>
+      <li>ค่าที่ตั้งเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น (Telegram token เก็บเฉพาะเมื่อติ๊ก "จำไว้") · รหัสผ่าน broker ไม่ถูกเก็บเลย</li>
     </ul>
   </section>
 </div>
@@ -311,20 +315,19 @@
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 // ===== 0) ค่าตั้งต้น (แก้ได้) =====
-const ROOT = "bento-aiot";                                       // ต้นชื่อหัวข้อ (สัญญาข้อ 2)
-const BROKERS = {                                                 // ต้องตรงกับ BROKER บนบอร์ด (สัญญาข้อ 1)
-  hivemq: "wss://broker.hivemq.com:8884/mqtt",
-  mosquitto: "wss://test.mosquitto.org:8081/mqtt",
-};
-// หน้าที่เปิดเมื่อแตะแจ้งเตือน (ค่าเริ่มต้น): หน้า ai_farm.html ของกลุ่ม ในโฟลเดอร์ s3/app เหนือหน้านี้หนึ่งชั้น
+const ROOT = "bento";                                            // ต้นชื่อหัวข้อ bento/<ชื่อผู้ใช้>/... (สัญญาข้อ 2)
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";            // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const RECONNECT_MS = 5000;                                       // ต่อใหม่ห่างกันเท่านี้ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดียวกัน จะต่อไม่ได้ 5 นาที)
+// หน้าที่เปิดเมื่อแตะแจ้งเตือน (ค่าเริ่มต้น): หน้า ai_farm.html ในโฟลเดอร์ s3/app เหนือหน้านี้หนึ่งชั้น
 // คิดจากที่อยู่ของหน้านี้เอง (ไม่เขียนชื่อเว็บตายตัว) ดู autoClick()
-const TEAM_PAGE = "../ai_farm.html";
-const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;                     // team01..team99 เหมือนตัว Python
+const FARM_PAGE = "../ai_farm.html";
+const USER_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;                    // ชื่อผู้ใช้ (พิมพ์เล็ก ตัวเลข _ -) เหมือน ntfy_bridge.py
 const TOPIC_RE = /^[A-Za-z0-9_-]{1,64}$/;                        // ชื่อหัวข้อ ntfy ที่ใช้ได้ (ตามเอกสาร ntfy)
 const TG_TOKEN_RE = /^[0-9]{5,16}:[A-Za-z0-9_-]{30,64}$/;        // รูปแบบ token จาก @BotFather (กันอักษรแปลกเข้าไปใน URL)
 const TG_CHAT_RE = /^(-?[0-9]{1,20}|@[A-Za-z0-9_]{5,32})$/;
 const STALE_S = 15;                                               // สัญญาข้อ 3.6 / 3.7
 const MAX_PAYLOAD_B = 2048;                                       // ข้อความใหญ่กว่านี้ไม่อ่าน (เหมือนตัว Python)
+const TOPIC_USER_MAX = 20;                                        // ใช้ชื่อผู้ใช้ได้กี่ตัวในชื่อหัวข้อ ntfy ที่สุ่ม (ชื่อหัวข้อรวมต้องไม่เกิน 64)
 const QUEUE_MAX = 50;                                             // คิวรอส่ง เต็มแล้วทิ้ง (เหมือนตัว Python)
 const LOG_MAX = 100;                                              // บรรทัดบันทึกที่เก็บไว้
 const TEST_GAP_MS = 5000;                                         // กดส่งทดสอบซ้ำได้เมื่อพ้น 5 วินาที (กันเผลอกดรัวจนโควตาหมด)
@@ -369,7 +372,7 @@ function has(d, key) { return Object.prototype.hasOwnProperty.call(d, key); }
 // อ่านคีย์แบบ d.get(คีย์, ค่าแทน) ของ Python: ไม่มีคีย์นี้ในข้อความ = ได้ค่าแทน
 function get(d, key, dflt) { return has(d, key) ? d[key] : dflt; }
 
-// รับเฉพาะตัวเลขจริงในช่วง (ข้อความจาก broker สาธารณะเป็นของใครก็ได้) เหมือน num() ของ Python
+// รับเฉพาะตัวเลขจริงในช่วง (ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้) เหมือน num() ของ Python
 function num(v, lo = -1e9, hi = 1e9) {
   return typeof v === "number" && lo <= v && v <= hi ? v : null;
 }
@@ -401,8 +404,8 @@ function pyJson(v) {
 // พอร์ตจาก class Translator ใน ntfy_bridge.py ทีละฟังก์ชัน ข้อความไทย priority และ tag ชุดเดียวกัน
 // priority ของ ntfy: 1 ต่ำสุด · 2 ต่ำ · 3 ปกติ · 4 สูง · 5 ด่วนที่สุด · tag ที่ตรงชื่ออีโมจิจะขึ้นเป็นรูป
 class Translator {
-  constructor(team, opt) {
-    this.team = team;
+  constructor(user, opt) {
+    this.user = user;
     this.opt = opt;              // ค่าตั้งจากฟอร์ม: allEvents, soilMin, tankMin, tempMax, dangerLabels, aiNeed, aiWin
     this.cropLevel = new Map();  // พืช -> ระดับล่าสุด (เตือน "กลับมาปกติ" เฉพาะตอนเคยแย่)
     this.active = {};            // กฎ telemetry ที่กำลังเข้าเงื่อนไข (เตือนตอนเพิ่งเข้าเท่านั้น)
@@ -424,7 +427,7 @@ class Translator {
 
   // now = เวลาตอนรับข้อความ (วินาที) ใช้กับกฎ "หนึ่งเหตุการณ์ = แจ้งเตือนหนึ่งใบ"
   event(d, now = nowS()) {
-    const e = get(d, "event"), t = this.team;
+    const e = get(d, "event"), t = this.user;
     if (e === "sw6") {
       return ["sw6", "มีคนกดเรียกที่ฟาร์ม", "ปุ่ม SW6 บนบอร์ด " + t, 4, ["bell"]];
     }
@@ -502,7 +505,7 @@ class Translator {
       if (v === null || limit === null) continue;
       const hit = op === "<" ? v < limit : v > limit;
       if (hit && !this.active[key]) {
-        out.push([key, title, label + " " + pyStr(v) + " " + unit + " (เกณฑ์ " + op + " " + pyStr(limit) + ") · " + this.team, prio, tags]);
+        out.push([key, title, label + " " + pyStr(v) + " " + unit + " (เกณฑ์ " + op + " " + pyStr(limit) + ") · " + this.user, prio, tags]);
       }
       this.active[key] = hit;
     }
@@ -605,10 +608,10 @@ class Translator {
     this.endSent = true;
     const by = get(d, "by");
     const why = by === "ack" ? "มีคนรับทราบการเตือนแล้ว" : by === "clear" ? "เหตุหายไปเอง" : "บอร์ดหยุดเตือนแล้ว";
-    return ["ai_alarm_end", this.prefix(d) + ": " + (by === "ack" ? "รับทราบแล้ว" : "กลับมาปกติ"), why + " · " + this.team, 2, ["white_check_mark"]];
+    return ["ai_alarm_end", this.prefix(d) + ": " + (by === "ack" ? "รับทราบแล้ว" : "กลับมาปกติ"), why + " · " + this.user, 2, ["white_check_mark"]];
   }
 
-  // ---- ข้อความภาษาไทย (ทุกช่องตรวจชนิดก่อนใช้ ข้อความจาก broker สาธารณะเป็นของใครก็ได้) ----
+  // ---- ข้อความภาษาไทย (ทุกช่องตรวจชนิดก่อนใช้ ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้) ----
   // ชื่อภารกิจจาก m (ข้อ 3.11) · ไม่มี m = บอร์ด AI ทั่วไป (ข้อ 3.10)
   prefix(d) {
     const m = get(d, "m");
@@ -639,7 +642,7 @@ class Translator {
     return typeof m === "string" && m ? this.missionText(d, now) : this.aiInfo(d);
   }
 
-  // เช่น "สั่นผิดปกติ · ยืนยันสองทาง: AI 91 % + ค่าสั่น 2.31 > 1.5 m/s² · team05"
+  // เช่น "สั่นผิดปกติ · ยืนยันสองทาง: AI 91 % + ค่าสั่น 2.31 > 1.5 m/s² · <ชื่อผู้ใช้>"
   // event ไม่มีค่ากฎในตัว จึงเติมจากข้อความสถานะล่าสุดของภารกิจเดียวกัน ถ้าเพิ่งได้ยินและเห็นเหตุแล้ว (lvl 1 ขึ้นไป)
   // สถานะที่ยังปกติ (lvl 0) เป็นของก่อนเกิดเหตุ ใช้ไม่ได้ จะได้ไม่เขียนว่า "ค่าสั่น 0.4 < 1.5" ในข้อความเตือน
   missionText(d, now) {
@@ -656,16 +659,16 @@ class Translator {
     else if (agree === "rule") how = "กฎฝ่ายเดียว: " + (rulePart || "กฎบอกว่าเกิดเหตุ") + " · AI ยังไม่เห็น";
     else how = aiPart + (rulePart ? " · " + rulePart : "");
     const what = this.meaning(get(d, "label"));
-    return (what ? what + " · " : "") + how + " · " + this.team;
+    return (what ? what + " · " : "") + how + " · " + this.user;
   }
 
-  // ข้อความของ AI ข้อ 3.9 / 3.10: โมเดล ป้าย (ความหมาย) ความมั่นใจ และกลุ่ม
+  // ข้อความของ AI ข้อ 3.9 / 3.10: โมเดล ป้าย (ความหมาย) ความมั่นใจ และชื่อผู้ใช้
   aiInfo(d) {
     const text = (v, n) => (typeof v === "string" && v ? cut(v, n) : "ไม่ทราบ");
     const conf = num(get(d, "conf"), 0, 100), what = this.labelText(get(d, "label"));
     const label = text(get(d, "label"), 24);
     return "โมเดล " + text(get(d, "model"), 40) + " · ป้าย " + label + (what && what !== label ? " (" + what + ")" : "")
-      + " · มั่นใจ " + (conf === null ? "ไม่ทราบ" : conf + " %") + " · " + this.team;
+      + " · มั่นใจ " + (conf === null ? "ไม่ทราบ" : conf + " %") + " · " + this.user;
   }
 }
 
@@ -785,7 +788,7 @@ function resetCounts() {
   }
 }
 
-// ใช้ textContent เสมอ ข้อความจาก broker สาธารณะเป็นของใครก็ได้ จะไม่ถูกรันเป็นโค้ด
+// ใช้ textContent เสมอ ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้ จะไม่ถูกรันเป็นโค้ด
 function log(text) {
   const box = $("log"), line = document.createElement("div");
   line.textContent = clock() + "  " + text;
@@ -808,8 +811,7 @@ function numField(id) {
 
 function readForm() {
   return {
-    team: $("team").value.trim().toLowerCase(),
-    broker: $("broker").value,
+    user: $("user").value.trim().toLowerCase(),
     server: $("server").value.trim().replace(/\/+$/, ""),
     topic: $("topic").value.trim(),
     telemetry: $("telemetry").checked,
@@ -833,9 +835,10 @@ function isWebUrl(s) {
 }
 
 // คืนข้อความบอกว่าผิดตรงไหน ("" = ใช้ได้) · ห้ามใส่ token ในข้อความนี้
-function checkSettings(c) {
-  if (!TEAM_RE.test(c.team)) return "ใส่เลขกลุ่ม team01 ถึง team99 เช่น team05";
-  if (!get(BROKERS, c.broker)) return "เลือก broker";
+// withLogin = true ตอนกดเริ่ม (ต้องมีรหัสผ่านบัตรสำหรับต่อ broker) · ส่งทดสอบไม่ต่อ broker จึงไม่ต้องมีรหัสผ่าน
+function checkSettings(c, withLogin = false) {
+  if (!USER_RE.test(c.user)) return "ใส่ชื่อผู้ใช้ให้ถูก (พิมพ์เล็ก ตัวเลข _ - ดูที่ /me)";
+  if (withLogin && !$("pass").value) return "ใส่รหัสผ่านบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me)";
   if ((!c.dryRun || c.topic) && !TOPIC_RE.test(c.topic)) {
     return "ตั้งชื่อหัวข้อ ntfy ก่อน (กด สุ่มชื่อใหม่) ใช้ได้เฉพาะอังกฤษ ตัวเลข - _ ไม่เกิน 64 ตัว";
   }
@@ -862,7 +865,7 @@ function checkSettings(c) {
   return "";
 }
 
-const SAVED = ["team", "broker", "server", "topic", "telemetry", "soilMin", "tankMin", "tempMax", "silentS",
+const SAVED = ["user", "server", "topic", "telemetry", "soilMin", "tankMin", "tempMax", "silentS",
                "cooldown", "perHour", "allEvents", "aiOn", "dangerLabels", "aiNeed", "aiWin", "aiSilentS", "alarmWaitS", "lvl1On", "voiceOk", "drillDone", "click", "tgChat", "remember", "dryRun"];
 let storageOk = true;
 
@@ -886,41 +889,42 @@ function loadSettings() {
   for (const k of SAVED.concat(["tgToken"])) {
     const v = get(s, k);
     if (v === undefined || (typeof v === "object" && v !== null)) continue;
+    if (k === "click" && String(v).includes("team=")) continue;     // ลิงก์อัตโนมัติรุ่นเก่า (ใช้เลขกลุ่ม) ทิ้ง ใช้ลิงก์ใหม่แทน
     if (k === "tgToken" && get(s, "remember") !== true) continue;   // token อ่านคืนเฉพาะเมื่อเคยติ๊ก "จำไว้"
     const el = $(k);
     if (el.type === "checkbox") el.checked = v === true;
     else el.value = v === null ? "" : String(v);
   }
-  // ?team=team05 ในลิงก์ชนะค่าที่จำไว้
-  const fromUrl = (new URLSearchParams(location.search).get("team") || "").trim().toLowerCase();
-  if (TEAM_RE.test(fromUrl)) $("team").value = fromUrl;
-  if (get(s, "click") === undefined) $("click").value = autoClick($("team").value.trim().toLowerCase());
+  // ?user=<ชื่อผู้ใช้> ในลิงก์ชนะค่าที่จำไว้ (ลิงก์ใส่ได้เฉพาะชื่อผู้ใช้ ห้ามใส่รหัสผ่าน)
+  const fromUrl = (new URLSearchParams(location.search).get("user") || "").trim().toLowerCase();
+  if (USER_RE.test(fromUrl)) $("user").value = fromUrl;
+  if (get(s, "click") === undefined || String(get(s, "click")).includes("team=")) $("click").value = autoClick($("user").value.trim().toLowerCase());
 }
 
-// ลิงก์หน้า ai_farm.html ของกลุ่ม คิดจากที่อยู่ของหน้านี้ (บน GitHub Pages ได้ .../s3/app/ai_farm.html)
+// ลิงก์หน้า ai_farm.html คิดจากที่อยู่ของหน้านี้ (บน GitHub Pages ได้ .../s3/app/ai_farm.html)
 // เปิดหน้านี้จากเครื่องตัวเอง (file:// หรือ http://localhost) มือถือเปิดลิงก์นั้นไม่ได้ จึงเว้นว่าง
-// ถ้าช่องลิงก์ยังเป็นค่าอัตโนมัติ เปลี่ยนเลขกลุ่มแล้วลิงก์เปลี่ยนตาม
-function teamPageBase() {
+// ถ้าช่องลิงก์ยังเป็นค่าอัตโนมัติ เปลี่ยนชื่อผู้ใช้แล้วลิงก์เปลี่ยนตาม
+function farmPageBase() {
   try {
-    const u = new URL(TEAM_PAGE, location.href);
+    const u = new URL(FARM_PAGE, location.href);
     return u.protocol === "https:" ? u.origin + u.pathname : "";
   } catch (e) { return ""; }
 }
-function autoClick(team) {
-  const base = teamPageBase();
-  return base && TEAM_RE.test(team) ? base + "?team=" + team : base;
+function autoClick(user) {
+  const base = farmPageBase();
+  return base && USER_RE.test(user) ? base + "?user=" + user : base;
 }
 function isAutoClick(v) {
-  const base = teamPageBase(), p = base + "?team=";
-  return !!base && (v === base || (v.startsWith(p) && /^team\d{2}$/.test(v.slice(p.length))));
+  const base = farmPageBase(), p = base + "?user=";
+  return !!base && (v === base || (v.startsWith(p) && USER_RE.test(v.slice(p.length))));
 }
 
 // ชื่อหัวข้อสุ่มด้วย crypto.getRandomValues (สุ่มแบบเดายาก ไม่ใช่ Math.random) 12 ไบต์ = เลขฐานสิบหก 24 ตัว
-function randomTopic(team) {
+function randomTopic(user) {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return "farm-" + (TEAM_RE.test(team) ? team + "-" : "") + hex;
+  return "farm-" + (USER_RE.test(user) ? user.slice(0, TOPIC_USER_MAX) + "-" : "") + hex;
 }
 
 function updateSubLink() {
@@ -933,7 +937,7 @@ function updateSubLink() {
   }
 }
 
-// ===== 7) ทำงาน: ต่อ MQTT ฟังหัวข้อของกลุ่ม แปล กันสแปม แล้วส่ง =====
+// ===== 7) ทำงาน: ต่อ MQTT ฟังหัวข้อของเรา แปล กันสแปม แล้วส่ง =====
 let run = null;                  // ตอนทำงาน: { cfg, tr, limit, client, timer, lastTelemetry, silent, lastAi, aiSilent }
 
 function notify(item) {
@@ -951,8 +955,8 @@ function notify(item) {
 
 function onMessage(client, topic, payload) {
   if (!run || run.client !== client) return;
-  const base = ROOT + "/" + run.cfg.team + "/";
-  // รับเฉพาะหัวข้อของกลุ่มเราเท่านั้น ชื่อต้องตรงทุกตัวอักษร
+  const base = ROOT + "/" + run.cfg.user + "/";
+  // รับเฉพาะหัวข้อของเราเท่านั้น ชื่อต้องตรงทุกตัวอักษร
   const kind = topic === base + "event" ? "event"
     : topic === base + "ai" && run.cfg.aiOn ? "ai"
     : topic === base + "telemetry" && run.cfg.telemetry ? "telemetry" : "";
@@ -972,7 +976,7 @@ function onMessage(client, topic, payload) {
     run.lastAi = nowS();                             // ได้ยินแล้ว ("หยุดอยู่" และ "rule-only" ก็นับ: ข้อ 3.10 / 3.11 ส่งมาเพื่อบอกว่าไม่ได้เงียบ)
     if (run.aiSilent) {
       run.aiSilent = false;
-      log("AI กลับมาส่งผลแล้ว (" + run.cfg.team + ")");
+      log("AI กลับมาส่งผลแล้ว (" + run.cfg.user + ")");
     }
     for (const item of items) {                      // ai ส่งทุก 2 วินาที บันทึกเฉพาะตอนต้องเตือน
       log("ai: " + cut(pyJson(d), 120) + " -> " + item[1]);
@@ -982,7 +986,7 @@ function onMessage(client, topic, payload) {
     run.lastTelemetry = nowS();
     if (run.silent) {
       run.silent = false;
-      notify(["back", "บอร์ดกลับมาแล้ว", "ได้ยิน telemetry ของ " + run.cfg.team + " อีกครั้ง", 2, ["white_check_mark"]]);
+      notify(["back", "บอร์ดกลับมาแล้ว", "ได้ยิน telemetry ของ " + run.cfg.user + " อีกครั้ง", 2, ["white_check_mark"]]);
     }
     for (const item of run.tr.telemetry(d)) notify(item);
   }
@@ -994,7 +998,7 @@ function checkSilent() {
   const c = run.cfg, last = run.lastTelemetry;
   if (c.telemetry && c.silentS !== null && last !== null && !run.silent && nowS() - last > Math.max(c.silentS, STALE_S)) {
     run.silent = true;
-    notify(["silent", "บอร์ดเงียบ", "ไม่ได้ยิน telemetry ของ " + c.team + " เกิน " + c.silentS + " วินาที", 4, ["warning"]]);
+    notify(["silent", "บอร์ดเงียบ", "ไม่ได้ยิน telemetry ของ " + c.user + " เกิน " + c.silentS + " วินาที", 4, ["warning"]]);
   }
   // alarm เป็น 1 มาแล้วแต่ event ai_alarm_start ไม่มา -> เตือนจาก alarm (หนึ่งเหตุการณ์ยังเป็นหนึ่งใบ)
   if (c.aiOn) {
@@ -1006,45 +1010,60 @@ function checkSilent() {
   // AI เงียบ: นับเฉพาะหลังได้ยินผลแรกแล้ว เตือนครั้งเดียว ได้ยินใหม่จึงเตือนได้อีก (สัญญาข้อ 3.9 แนะนำราว 6 วินาที)
   if (c.aiOn && c.aiSilentS !== null && run.lastAi !== null && !run.aiSilent && nowS() - run.lastAi > c.aiSilentS) {
     run.aiSilent = true;
-    notify(["ai_silent", "AI เงียบ", "ไม่ได้ยินผล AI ของ " + c.team + " เกิน " + c.aiSilentS + " วินาที", 4, ["warning"]]);
+    notify(["ai_silent", "AI เงียบ", "ไม่ได้ยินผล AI ของ " + c.user + " เกิน " + c.aiSilentS + " วินาที", 4, ["warning"]]);
   }
 }
 
 function start() {
-  const cfg = readForm(), err = checkSettings(cfg);
+  const cfg = readForm(), err = checkSettings(cfg, true);
   showMsg(err);
   if (err) { setStatus("ตั้งค่ายังไม่ครบ", "bad"); return; }
   if (typeof mqtt === "undefined") { setStatus("โหลด mqtt.js ไม่ได้ เช็กเน็ตแล้วโหลดหน้าใหม่", "bad"); return; }
   saveSettings();
   resetCounts();
-  const base = ROOT + "/" + cfg.team + "/";
+  const base = ROOT + "/" + cfg.user + "/";
   const subs = [base + "event"].concat(cfg.telemetry ? [base + "telemetry"] : [], cfg.aiOn ? [base + "ai"] : []);
   if (cfg.topic && cfg.topic.length < 16) log("ระวัง: ชื่อหัวข้อ ntfy สั้น เดาง่าย ใครรู้ชื่อก็อ่านแจ้งเตือนของกลุ่มได้ (ควรยาว 16 ตัวขึ้นไป)");
   log((cfg.dryRun ? "ntfy: dry-run ไม่ส่งจริง" : "ntfy: หัวข้อตั้งแล้ว (ยาว " + cfg.topic.length + " ตัว ไม่แสดงชื่อ)")
       + " | Telegram: " + (cfg.tgToken && cfg.tgChat ? "เปิด" : "ไม่ได้ตั้ง"));
-  // client id สุ่มท้ายเสมอ ถ้าซ้ำกับบอร์ดหรือแอปอื่น broker จะเตะตัวที่ต่อก่อนหลุด (สัญญาข้อ 5.2)
-  const clientId = "farm-ntfy-" + cfg.team + "-" + Math.random().toString(16).slice(2, 8).padEnd(6, "0");
+  // client id สุ่มท้ายเสมอ ถ้าซ้ำกับบอร์ดหรือแท็บอื่น broker จะเตะตัวที่ต่อก่อนหลุด (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  const clientId = "farm-ntfy-" + Math.random().toString(16).slice(2, 10).padEnd(8, "0");
   let client;
   try {
-    client = mqtt.connect(BROKERS[cfg.broker], { clientId, clean: true, keepalive: 30, connectTimeout: 10000,
-      reconnectPeriod: 3000, resubscribe: false, protocolVersion: 4 });   // หลุดแล้วต่อใหม่เองทุก 3 วิ
+    // รหัสผ่านอ่านจากช่องตอนนี้ครั้งเดียว ไม่เก็บใน cfg ไม่ลง localStorage แล้วล้างช่องทันที
+    client = mqtt.connect(BROKER_URL, { clientId, username: cfg.user, password: $("pass").value, clean: true, keepalive: 30,
+      connectTimeout: 10000, reconnectPeriod: RECONNECT_MS, resubscribe: false, protocolVersion: 4 });
   } catch (e) {
     setStatus("ต่อ broker ไม่ได้", "bad");
     return;
   }
-  run = { cfg, tr: new Translator(cfg.team, cfg), limit: new RateLimit(cfg.cooldown, cfg.perHour),
+  $("pass").value = "";
+  run = { cfg, tr: new Translator(cfg.user, cfg), limit: new RateLimit(cfg.cooldown, cfg.perHour),
           client, timer: setInterval(checkSilent, 1000), lastTelemetry: null, silent: false, lastAi: null, aiSilent: false };
   // ต่อใหม่เมื่อไรต้อง subscribe ใหม่ จึงอยู่ใน "connect"
   client.on("connect", () => {
     if (!run || run.client !== client) return;
     client.subscribe(subs, { qos: 0 });
-    setStatus("ต่อแล้ว · ฟัง " + subs.length + " หัวข้อของ " + cfg.team, "ok");
+    setStatus("ต่อแล้ว · ฟัง " + subs.length + " หัวข้อของ " + cfg.user, "ok");
     log("ต่อแล้ว ฟัง " + subs.join(", ") + " | กด หยุด เพื่อหยุด");
   });
   client.on("reconnect", () => { if (run && run.client === client) setStatus("หลุด กำลังต่อใหม่...", "warn"); });
   client.on("offline", () => { if (run && run.client === client) setStatus("หลุด กำลังต่อใหม่...", "warn"); });
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (!run || run.client !== client) return;
+    if (err && (err.code === 4 || err.code === 5)) {
+      stop();
+      const m = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกดเริ่มใหม่";
+      showMsg(m);
+      setStatus("broker ไม่รับบัญชี", "bad");
+      log(m);
+    } else {
+      log("ผิดพลาด: " + cut(String((err && err.message) || "Error"), 120));
+    }
+  });
   client.on("message", (topic, payload) => onMessage(client, topic, payload));
-  setStatus("กำลังต่อ " + BROKERS[cfg.broker].replace(/^wss:\/\//, "").replace(/\/mqtt$/, "") + " ...", "warn");
+  setStatus("กำลังต่อ " + BROKER_URL.replace(/^wss:\/\//, "").replace(/\/mqtt$/, "") + " ...", "warn");
   $("cfg").disabled = true;
   $("go").textContent = "หยุด";
   $("go").className = "danger";
@@ -1068,7 +1087,7 @@ function sendTest() {
   showMsg(err);
   if (err) return;
   saveSettings();
-  const title = "ทดสอบแจ้งเตือนฟาร์ม", message = "ถ้าเห็นข้อความนี้บนมือถือ แปลว่าต่อ ntfy ได้แล้ว · " + cfg.team;
+  const title = "ทดสอบแจ้งเตือนฟาร์ม", message = "ถ้าเห็นข้อความนี้บนมือถือ แปลว่าต่อ ntfy ได้แล้ว · " + cfg.user;
   push(cfg, title, message, 3, ["seedling"]);
   showLocal("test", title, message);
   $("testBtn").disabled = true;
@@ -1137,8 +1156,8 @@ $("go").addEventListener("click", () => (run ? stop() : start()));
 $("testBtn").addEventListener("click", sendTest);
 $("settings").addEventListener("submit", (e) => e.preventDefault());   // กด Enter ในช่องไม่ให้โหลดหน้าใหม่
 $("settings").addEventListener("input", (e) => {
-  if (e.target === $("team") && isAutoClick($("click").value.trim())) {
-    $("click").value = autoClick($("team").value.trim().toLowerCase());
+  if (e.target === $("user") && isAutoClick($("click").value.trim())) {
+    $("click").value = autoClick($("user").value.trim().toLowerCase());
   }
   updateSubLink();
   saveSettings();
@@ -1146,7 +1165,7 @@ $("settings").addEventListener("input", (e) => {
 $("settings").addEventListener("change", saveSettings);
 $("newTopic").addEventListener("click", () => {
   if ($("topic").value.trim() && !confirm("เปลี่ยนชื่อหัวข้อแล้ว ต้อง subscribe ชื่อใหม่ในแอป ntfy อีกครั้ง เปลี่ยนเลยไหม?")) return;
-  $("topic").value = randomTopic($("team").value.trim().toLowerCase());
+  $("topic").value = randomTopic($("user").value.trim().toLowerCase());
   updateSubLink();
   saveSettings();
   showMsg("");

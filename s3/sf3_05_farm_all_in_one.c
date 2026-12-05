@@ -10,8 +10,12 @@
  * สุดคือ JSON ใบล่าสุดที่ส่งขึ้น MQTT แอปสั่งกลับได้:
  * {"cmd":"pump","on":1,"sec":10} {"cmd":"pump","on":0} {"cmd":"beep"}
  * {"cmd":"ack"} กฎทั้งหมดอยู่บนบอร์ด เน็ตหลุดฟาร์มก็ไม่หยุด
- * ต้องแก้ก่อนรัน: WIFI_SSID WIFI_PASS TEAM (broker ไม่เข้ารหัส
- * ห้ามส่งของลับ)
+ * ต้องแก้ก่อนรัน: WIFI_SSID WIFI_PASS USERNAME PASSWORD broker ห้องเรียน
+ * ต้องมีบัญชี ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me รหัสผ่านใช้รหัส
+ * บนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่
+ * ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ห้ามเก็บ
+ * รหัสจริงลงไฟล์ ภาษา C ยังไม่มี TLS: ไฟล์นี้ใช้พอร์ต 1884 (ไม่เข้ารหัส
+ * ทางสาย) ห้ามส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS)
  *
  * All five pillars in one program: the greenhouse (SHT40, DPS368
  * and a fan), the vegetable plot (VR2 is the simulated soil, with a
@@ -22,8 +26,15 @@
  * water; tap the report button. The bottom line is the last JSON
  * sent over MQTT, and the app can send the commands above back. The
  * rules live on the board, so the farm keeps working offline. Edit
- * WIFI_SSID, WIFI_PASS and TEAM before running; the broker is not
- * encrypted, so send nothing secret.
+ * WIFI_SSID, WIFI_PASS, USERNAME and PASSWORD before running; the
+ * classroom broker needs an account. The user name is on
+ * broker.bentoedge.com/me; the password is the one on the card. With
+ * no card, a lost card or a forgotten password, press the button to
+ * request a new MQTT password at /me (the new one is shown once and
+ * the old one stops working at once). Never keep the real password
+ * in the file. The C library has no TLS yet: this file uses port 1884
+ * (not encrypted on the wire), so send nothing secret; the .py uses
+ * port 8886 with TLS.
  *
  * Twin of sf3_05_farm_all_in_one.py
  * (aiot-development-for-smart-farm/s3/sf3_05_farm_all_in_one.py).
@@ -37,6 +48,12 @@
  *     nested values by their brackets, and finds cmd, on and sec. It
  *     compares strings byte for byte (no escapes); a payload only
  *     MicroPython's looser reader accepts is treated as not JSON.
+ *   - The C library has no TLS yet (bento_mqtt.h: BENTO_MQTT_F_TLS is
+ *     reserved). PORT is 1884 and USE_TLS is false: plain TCP with the
+ *     account; the .py uses PORT 8886 and USE_TLS True. With USE_TLS
+ *     true the connect returns BENTO_E_UNSUPPORTED and the note says
+ *     so. The library keeps a client id to 23 bytes, so CLIENT_ID is
+ *     USERNAME + "-farm" cut to 23 (the .py cuts to 31).
  *   - wifi.connect() and mqtt.connect() wait inside the binding; here
  *     they are started and polled, so Stop ends a wait. A broker
  *     link that fails to subscribe is closed (the original leaves
@@ -76,12 +93,18 @@
 /* ---- แก้ก่อนรัน: settings (MISRA deviation CT02) ---- */
 static const char WIFI_SSID[] = "<ชื่อ Hotspot ของกลุ่ม>";  /* no spaces */
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>"; /* 8+ chars */
-static const char TEAM[] = "teamXX"; /* team01-team99, as in the app */
+/* from broker.bentoedge.com/me, all lowercase */
+static const char USERNAME[] = "<ชื่อผู้ใช้>";
+/* the card's password; never keep the real one in the file */
+static const char PASSWORD[] = "<รหัสผ่านบนบัตร>";
 
-static const char BROKER[] =
-    "broker.hivemq.com"; /* or test.mosquitto.org */
-/* CLIENT_ID = bento-farm-TEAM-xxxx (a random tail), built in main() */
-/* BASE = bento-aiot/TEAM/, the MQTT topics, built in make_topic() */
+static const char BROKER[] = "broker.bentoedge.com"; /* no change */
+/* C has no TLS yet: port 1884 plain with the account (the .py uses
+ * 8886 with TLS) */
+static const uint16_t PORT = 1884U;
+static const bool USE_TLS = false;
+/* CLIENT_ID = USERNAME + "-farm", cut to 23 bytes, built in main() */
+/* BASE = bento/USERNAME/, the MQTT topics, built in make_topic() */
 /* lower, upper */
 static const char *const BUTTON_NAMES[] = {"SW5",
                                            "SW6"}; /* .py: BTN_NAMES */
@@ -103,6 +126,9 @@ enum {
 };
 /* ---- end of settings ---- */
 
+/* The values of USERNAME and PASSWORD that nobody has edited yet. */
+static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
+static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 static const char OFFLINE[] = "ออฟไลน์ (ทำงานต่อ)";
 
 /* Hardware, network and timing. */
@@ -134,14 +160,11 @@ enum {
     BUTTON_POLL_MS = 20,
     BEEP_MS = 120,
     SCREEN_SETTLE_MS = 200,
-    MQTT_PORT = 1883,
     KEEPALIVE_S = 60,
     NET_POLL_MS = 50,
-    TEAM_CHARS = 6,
-    TEAM_PREFIX = 4,
-    ID_SUFFIX_MASK = 0xFFFF,
-    CLIENT_ID_BYTES = 40,
-    TOPIC_BYTES = 64,
+    CLIENT_FULL_BYTES = 80, /* the user name (64 at most) and "-farm" */
+    CLIENT_ID_BYTES = 24,   /* BENTO_MQTT_CLIENT_ID_MAX 23 and the NUL */
+    TOPIC_BYTES = 128,      /* BENTO_MQTT_TOPIC_MAX */
     TEXT_BYTES = 128,
     JSON_SHOWN = 76, /* the bottom line shows this much */
     JSON_LINE_BYTES = 512
@@ -696,23 +719,38 @@ static bool decide(farm_t *farm, bool near)
 static void copy_text(char *out, size_t cap, const char *text,
                       size_t limit)
 {
-    const size_t length =
-        bento_ui_utf8_prefix_length(text, strlen(text), limit);
+    size_t length = bento_ui_utf8_prefix_length(text, strlen(text), limit);
 
-    (void)snprintf(out, cap, "%.*s", (int)length, text);
+    if (length > (cap - 1U)) {
+        length = cap - 1U; /* the buffer is the hard limit */
+    }
+    (void)memcpy(out, text, length);
+    out[length] = '\0';
 }
 
-/* team01-team99: "team", two digits, not team00. Another team's
- * name would make the broker kick that team's board off. */
-static bool team_is_set(void)
+/* Both USERNAME and PASSWORD edited. Without them the broker refuses,
+ * and connecting too often (over 15 times in a minute with one client
+ * id) blocks the id for 5 minutes. */
+static bool account_is_set(void)
 {
-    const char *digits = &TEAM[TEAM_PREFIX];
-    bool good = (strlen(TEAM) == (size_t)TEAM_CHARS) &&
-                (strncmp(TEAM, "team", (size_t)TEAM_PREFIX) == 0);
+    return (strcmp(USERNAME, USER_UNSET) != 0) &&
+           (strcmp(PASSWORD, PASS_UNSET) != 0);
+}
 
-    good = good && (digits[0] >= '0') && (digits[0] <= '9') &&
-           (digits[1] >= '0') && (digits[1] <= '9');
-    return good && (strcmp(TEAM, "team00") != 0);
+/* USERNAME + "-farm" cut to what the library keeps (the .py keeps
+ * 31, the library 23). */
+static void make_client_id(char *out, size_t cap)
+{
+    char full[CLIENT_FULL_BYTES];
+    size_t length;
+
+    (void)snprintf(full, sizeof(full), "%s-farm", USERNAME);
+    length = strlen(full);
+    if (length > (cap - 1U)) {
+        length = cap - 1U;
+    }
+    (void)memcpy(out, full, length);
+    out[length] = '\0';
 }
 
 /* Is this the reTerminal? The dict order of json.dumps depends on
@@ -737,7 +775,7 @@ static bool on_reterminal(void)
 
 static void make_topic(char *topic, size_t cap, const char *leaf)
 {
-    (void)snprintf(topic, cap, "bento-aiot/%s/%s", TEAM, leaf);
+    (void)snprintf(topic, cap, "bento/%s/%s", USERNAME, leaf);
 }
 
 /* Waits for a started WiFi connect; Stop cancels it. */
@@ -782,8 +820,9 @@ static bento_status_t join_wifi(void)
     return status;
 }
 
-/* mqtt.connect(BROKER, port=1883, client_id=, keepalive=60). A
- * connect that fails gives its client back at once. */
+/* mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=, username=,
+ * password=, keepalive=60). A connect that fails gives its client
+ * back at once. */
 static bento_status_t open_broker(farm_t *farm)
 {
     bento_mqtt_config_t config;
@@ -793,10 +832,15 @@ static bento_status_t open_broker(farm_t *farm)
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);
-    config.port = (uint16_t)MQTT_PORT;
+    config.port = PORT;
     config.keepalive_s = (uint16_t)KEEPALIVE_S;
     config.client_id = farm->client_id;
     config.client_id_len = (uint32_t)strlen(farm->client_id);
+    config.user = USERNAME;
+    config.user_len = (uint32_t)strlen(USERNAME);
+    config.pass = PASSWORD;
+    config.pass_len = (uint32_t)strlen(PASSWORD);
+    config.flags = USE_TLS ? BENTO_MQTT_F_TLS : 0U; /* refused: no TLS */
     status = bento_mqtt_open_start(&config, &farm->broker);
     waiting = status == BENTO_OK;
     while (waiting) {
@@ -843,8 +887,23 @@ static bento_status_t connect_all(farm_t *farm)
     return step;
 }
 
-/* The BENTO Emulator has no MQTT from C yet: one line on the screen
- * and on the Console; the farm then runs offline. */
+/* BENTO_E_UNSUPPORTED has two causes: USE_TLS is true (the C library
+ * has no TLS) or the BENTO Emulator has no MQTT from C yet. One line
+ * on the screen and on the Console; the farm then runs offline. */
+static void show_tls_gap(const farm_screen_t *screen)
+{
+    static const char tls_text[] =
+        "C ยังไม่มี TLS: ตั้ง PORT = 1884 กับ USE_TLS = false";
+    const rect_t place = {GAP_X, GAP_Y, 0, 0};
+    bento_ui_id_t unused;
+
+    (void)printf("%s / The C library has no TLS yet: set PORT to 1884 "
+                 "and USE_TLS to false.\n",
+                 tls_text);
+    (void)add_label(screen->ui, tls_text, &place, COLOR_WARN, TEXT_PX,
+                    &unused);
+}
+
 static void show_emulator_gap(const farm_screen_t *screen)
 {
     static const char gap_text[] = "MQTT จาก C ยังไม่มีใน BENTO Emulator "
@@ -860,8 +919,8 @@ static void show_emulator_gap(const farm_screen_t *screen)
                     &unused);
 }
 
-/* Without a real TEAM nothing connects (client ids would clash).
- * farm->online false is offline; only Stop is an error. */
+/* Without a real USERNAME and PASSWORD nothing connects. farm->online
+ * false is offline; only Stop is an error. */
 static bento_status_t go_online(const farm_screen_t *screen,
                                 farm_t *farm)
 {
@@ -869,18 +928,23 @@ static bento_status_t go_online(const farm_screen_t *screen,
     bento_status_t step = BENTO_E_FAILED;
 
     farm->online = false;
-    if (!team_is_set()) {
-        (void)snprintf(text, sizeof(text), "แก้ TEAM ก่อน: %s", OFFLINE);
+    if (!account_is_set()) {
+        (void)snprintf(text, sizeof(text),
+                       "แก้ USERNAME กับ PASSWORD ก่อน: %s", OFFLINE);
         show_note(screen, text, COLOR_WARN);
     } else {
         show_note(screen, "ต่อ WiFi...", COLOR_WARN);
         drain_events(screen->ui); /* the note shows before the wait */
         step = connect_all(farm);
-        if (step == BENTO_E_UNSUPPORTED) {
+        if ((step == BENTO_E_UNSUPPORTED) && USE_TLS) {
+            show_tls_gap(screen);
+        } else if (step == BENTO_E_UNSUPPORTED) {
             show_emulator_gap(screen);
+        } else {
+            /* connected, or refused for another reason */
         }
         farm->online = step == BENTO_OK;
-        (void)snprintf(text, sizeof(text), "ออนไลน์ %s", TEAM);
+        (void)snprintf(text, sizeof(text), "ออนไลน์ %s", USERNAME);
         show_note(screen, farm->online ? text : OFFLINE,
                   farm->online ? COLOR_OK : COLOR_WARN);
     }
@@ -947,7 +1011,7 @@ static void write_telemetry(const farm_t *farm, const char *by)
             ", \"id\": \"%s\", \"temp_c\": %s, \"pump\": %d"
             ", \"by\": \"%s\", \"hpa\": %s, \"fan\": %d"
             ", \"intruder\": %d, \"rh\": %s}",
-            farm->soil, farm->count, farm->reports, TEAM,
+            farm->soil, farm->count, farm->reports, USERNAME,
             texts.temperature, farm->pump ? 1 : 0, by, texts.pressure,
             farm->fan ? 1 : 0, farm->inside ? 1 : 0, texts.humidity);
     } else {
@@ -958,7 +1022,7 @@ static void write_telemetry(const farm_t *farm, const char *by)
             ", \"hpa\": %s, \"soil\": %" PRId32 ", \"rh\": %s"
             ", \"fan\": %d, \"temp_c\": %s, \"pump\": %d, \"n\": "
             "%" PRId32 "}",
-            farm->inside ? 1 : 0, farm->count, by, TEAM, texts.pressure,
+            farm->inside ? 1 : 0, farm->count, by, USERNAME, texts.pressure,
             farm->soil, texts.humidity, farm->fan ? 1 : 0,
             texts.temperature, farm->pump ? 1 : 0, farm->reports);
     }
@@ -996,7 +1060,7 @@ static bento_status_t announce_pen(const farm_screen_t *screen,
         (void)snprintf(
             g_json_line, sizeof(g_json_line),
             "{\"event\": \"%s\", \"id\": \"%s\", \"cm\": %s}",
-            farm->inside ? "intruder" : "clear", TEAM, distance);
+            farm->inside ? "intruder" : "clear", USERNAME, distance);
         send(farm, "event", g_json_line);
     }
     return status;
@@ -1772,10 +1836,7 @@ int main(void)
     (void)memset(g_json_line, 0, sizeof(g_json_line));
     (void)memset(&screen, 0, sizeof(screen));
     (void)memset(&farm, 0, sizeof(farm));
-    /* a random tail, so an old session's id does not clash */
-    (void)snprintf(farm.client_id, sizeof(farm.client_id),
-                   "bento-farm-%s-%04" PRIx32, TEAM,
-                   bento_time_ticks_ms() & (uint32_t)ID_SUFFIX_MASK);
+    make_client_id(farm.client_id, sizeof(farm.client_id));
     screen.ui = bento_runtime_get_ui();
     /* a build without sound refuses it, as hasattr() skips it */
     (void)bento_ui_sfx_volume_set(screen.ui, SPEAKER);

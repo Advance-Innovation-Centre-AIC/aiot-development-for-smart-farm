@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <!--
   s3/app/ai_farm.html - หน้าเว็บของทีมสำหรับ "ภารกิจ AI ในฟาร์ม" คาบ 3 ไม่ต้องติดตั้งอะไร เปิดในเบราว์เซอร์ได้เลย (มือถือก็ได้)
-  เปิดแบบนี้: .../s3/app/ai_farm.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม)
+  เปิดแบบนี้: .../s3/app/ai_farm.html?user=<ชื่อผู้ใช้>  แล้วพิมพ์รหัสผ่านบนบัตรบนหน้า กด ต่อ
     ?mission=barn   เลือกภารกิจไว้ก่อนบอร์ดส่งข้อมูล (pump siren barn night voice worker drill)
-    ?broker=mosquitto   ใช้ broker สำรองเมื่อผู้สอนประกาศ
-    ?sim=1   เปิดบอร์ดจำลองทันที (ไม่มีบอร์ด หรือใช้ BENTO Emulator ที่ไม่มีโมเดลจาก Store)
-  ฟัง  bento-aiot/<ทีม>/ai  /event  /plc/state   ส่ง  ai/cmd (รับทราบ) และ ai/feedback (คนตอบว่าเตือนถูกไหม)
+    ?sim=1   เปิดบอร์ดจำลองทันทีที่ต่อได้ (ไม่มีบอร์ด หรือใช้ BENTO Emulator ที่ไม่มีโมเดลจาก Store)
+  broker: broker.bentoedge.com (wss://broker.bentoedge.com/mqtt พอร์ต 443) ต้องมีบัญชี ชื่อผู้ใช้ดูที่ /me
+    รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+    รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ (ไม่ลง localStorage ไม่ใส่ในลิงก์) ล้างช่องทันทีหลังสั่งต่อ · ลิงก์ใส่ได้เฉพาะ ?user=
+  ฟัง  bento/<ชื่อผู้ใช้>/ai  /event  /plc/state   ส่ง  ai/cmd (รับทราบ) และ ai/feedback (คนตอบว่าเตือนถูกไหม)
   ทุกอย่างตามสัญญา s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11, 4.2 และ 5
   บอร์ดจำลองในหน้านี้ส่งข้อความแบบเดียวกับ sf3_08 (ข้อ 3.11) ด้วย client id ของตัวเอง หน้าแจ้งเตือนและแอปของกลุ่มจึงเห็นเหมือนบอร์ดจริง
-  broker สาธารณะ ใครก็อ่านและส่งได้: หน้านี้ตรวจทุกค่าที่รับมา และแสดงด้วย textContent เท่านั้น ห้ามส่งชื่อคนหรือข้อมูลส่วนตัว
+    (บัญชีหนึ่งต่อ broker ได้พร้อมกัน 5 การเชื่อมต่อ: หน้านี้ใช้ 1 และบอร์ดจำลองอีก 1)
+  ข้อความมาจากโปรแกรมของเราเอง แต่ผู้ดูแล broker อ่านได้: หน้านี้ตรวจทุกค่าที่รับมา และแสดงด้วย textContent เท่านั้น ห้ามส่งชื่อคนหรือข้อมูลส่วนตัว
   ผู้สอนแก้ค่าได้ที่ SETTINGS / MISSIONS / SIM ต้นสคริปต์
 -->
 <html lang="th">
@@ -71,7 +74,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"], select, textarea {
     min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -223,14 +226,14 @@
     </div>
     <div><h1>ภารกิจ AI ในฟาร์ม</h1><p class="sub">Smart Farm · Session 3 · AI บนบอร์ดคู่กับกฎที่เราเขียนเอง แล้วให้คนตอบว่าเตือนถูกไหม</p></div>
   </div>
-  <div class="conn">
-    <label class="bar" for="team"><span class="muted small">ทีม</span>
-      <input id="team" size="7" maxlength="6" placeholder="team05" autocomplete="off" spellcheck="false" aria-label="เลขทีม เช่น team05"></label>
-    <select id="broker" aria-label="broker (ต้องตรงกับ BROKER บนบอร์ด)"></select>
-    <button id="go" class="primary" type="button">ต่อ</button>
+  <form id="login" class="conn">
+    <input id="user" size="14" maxlength="64" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+    <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+    <button id="go" class="primary" type="submit">ต่อ</button>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
-  </div>
+  </form>
 </header>
+<p class="muted small" style="margin:0 0 12px">ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ · ใส่ชื่อผู้ใช้ล่วงหน้าได้ ai_farm.html?user=&lt;ชื่อผู้ใช้&gt;</p>
 
 <ol id="journey" class="journey" aria-label="เส้นทางของภารกิจ 7 ขั้น">
   <li id="j1"><span id="j1dot" class="dot">1</span><span><b>เลือกภารกิจ</b><small id="j1note">เลือกในการ์ดภารกิจ หรือแก้ MISSION ในไฟล์บอร์ด</small></span></li>
@@ -385,8 +388,8 @@
 
 <section id="sim" class="panel sim wide" aria-labelledby="h-sim" data-on="0">
   <h2 id="h-sim">บอร์ดจำลอง <span class="hint">ไม่มีบอร์ด หรือใช้ BENTO Emulator (ไม่มีโมเดลจาก Store) ก็เดินครบทุกขั้น</span></h2>
-  <p class="simwarn"><b>อย่าเปิดพร้อมบอร์ดจริงที่ใช้เลขทีมเดียวกัน</b> บอร์ดจำลองส่งข้อความขึ้น broker จริงในชื่อทีมนี้ (หัวข้อ ai, event และ plc/cmd)
-     หน้าแจ้งเตือนและแอปของกลุ่มจะเห็นเหมือนบอร์ดจริง · ถ้ามีบอร์ดจริงส่งเข้าทีมเดียวกันด้วย ข้อมูลจะปนกันจนอ่านไม่ออก</p>
+  <p class="simwarn"><b>อย่าเปิดพร้อมบอร์ดจริงที่ใช้ชื่อผู้ใช้เดียวกัน</b> บอร์ดจำลองส่งข้อความขึ้น broker จริงในบัญชีนี้ (หัวข้อ ai, event และ plc/cmd)
+     หน้าแจ้งเตือนและแอปของกลุ่มจะเห็นเหมือนบอร์ดจริง · ถ้ามีบอร์ดจริงส่งเข้าบัญชีเดียวกันด้วย ข้อมูลจะปนกันจนอ่านไม่ออก</p>
   <div class="bar">
     <button id="simToggle" type="button" class="primary" aria-pressed="false">เปิดบอร์ดจำลอง</button>
     <label class="bar" for="simMission"><span class="muted small">ภารกิจ (MISSION)</span><select id="simMission"></select></label>
@@ -410,22 +413,19 @@
 </main>
 <p class="small muted" style="margin-top:16px">ลิงก์: <a id="classLink" href="#" target="_blank" rel="noopener noreferrer">ผู้สอนดูทั้งห้อง (ai_class.html)</a>
   · <a id="contractLink" href="#" target="_blank" rel="noopener noreferrer">สัญญา MQTT ข้อ 3.11</a>
-  · broker สาธารณะ ใครก็อ่านได้ ห้ามส่งชื่อคนหรือข้อมูลส่วนตัว</p>
+  · ผู้ดูแล broker อ่านข้อความได้ ห้ามส่งชื่อคนหรือข้อมูลส่วนตัว</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 "use strict";
-// ===== 0) ค่าตั้ง: ผู้สอนแก้ที่นี่ หรือส่งลิงก์ ?team=team05&broker=mosquitto&mission=barn&sim=1 =====
+// ===== 0) ค่าตั้ง: ผู้สอนแก้ที่นี่ หรือส่งลิงก์ ?user=<ชื่อผู้ใช้>&mission=barn&sim=1 =====
 const SETTINGS = {
-  ROOT: "bento-aiot",                                             // ต้นชื่อหัวข้อ (สัญญาข้อ 2)
-  BROKERS: {                                                      // ต้องตรงกับ BROKER บนบอร์ด (สัญญาข้อ 1) · เลือกด้วย ?broker=<ชื่อ>
-    hivemq: { url: "wss://broker.hivemq.com:8884/mqtt", th: "HiveMQ" },
-    mosquitto: { url: "wss://test.mosquitto.org:8081/mqtt", th: "Mosquitto (สำรอง)" },
-  },
-  DEFAULT_BROKER: "hivemq",
-  CONNECT_TIMEOUT_MS: 10000,      // broker ไม่ตอบรับใน 10 วิ = เลิกรอ แล้วลองใหม่ (HiveMQ สาธารณะเงียบไปเฉย ๆ เป็นพัก ๆ)
-  RECONNECT_MS: 2000,             // หลุดแล้วรอเท่านี้ก่อนต่อใหม่ · ทุกครั้งใช้ client id ใหม่ ไม่ต่อด้วยชื่อที่ broker ยังค้างอยู่
+  ROOT: "bento",                                                  // หัวข้อ bento/<ชื่อผู้ใช้>/... (สัญญาข้อ 2)
+  BROKER_URL: "wss://broker.bentoedge.com/mqtt",                  // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+  BROKER_TH: "broker.bentoedge.com",
+  CONNECT_TIMEOUT_MS: 10000,      // broker ไม่ตอบรับใน 10 วิ = เลิกรอ แล้วลองใหม่
+  RECONNECT_MS: 5000,             // หลุดแล้วรอเท่านี้ก่อนต่อใหม่ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดียวกัน จะต่อไม่ได้ 5 นาที)
   AI_SILENT_S: 6,                 // ไม่ได้ยินผล AI เกินนี้ = "AI เงียบ" (สัญญาข้อ 3.9)
   CONF_MIN: 60,                   // เส้นเกณฑ์บนแถบความมั่นใจ (สัญญาข้อ 3.11: อย่างน้อย 60 %)
   ALARMS_PER_HOUR_GUIDE: 6,       // แนวทาง ISA-18.2: ราว 6 การเตือนต่อชั่วโมงต่อผู้ดูแลหนึ่งคน
@@ -442,7 +442,7 @@ const SETTINGS = {
   TRAINER_URL: "",                // ลิงก์ BENTO Edge AI Trainer ที่ผู้สอนแจก (ว่าง = ไม่ขึ้นลิงก์)
   CLASS_URL: "ai_class.html",                                    // หน้ารวมของผู้สอน: ดูทั้งห้อง
   CONTRACT_URL: "https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md",
-  STORE_PREFIX: "ai-farm",        // ชื่อที่เก็บในเบราว์เซอร์ (ประวัติและขั้นตอน แยกตามทีม)
+  STORE_PREFIX: "ai-farm",        // ชื่อที่เก็บในเบราว์เซอร์ (ประวัติและขั้นตอน แยกตามชื่อผู้ใช้ ไม่เก็บรหัสผ่าน)
 };
 
 // ภารกิจ 7 แบบ ตรงกับตารางสัญญาข้อ 3.11 (model = ชื่อที่บอร์ดรายงาน · fallback = ตัวสำรองในตัวเมื่อยังไม่ได้ deploy / ใน Emulator)
@@ -542,7 +542,7 @@ const SIM = {
 // ===== 1) ตัวช่วยเล็ก ๆ =====
 const $ = (id) => document.getElementById(id);
 const MISSION_KEYS = Object.keys(MISSIONS);
-const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;                     // team01..team99
+const USER_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;                    // ชื่อผู้ใช้ (พิมพ์เล็ก ตัวเลข _ -)
 const LABEL_RE = /^[A-Za-z][A-Za-z0-9_. -]{0,31}$/;              // ป้ายจากบอร์ด (หรือ "-")
 const MODEL_RE = /^[A-Za-z][A-Za-z0-9_. /-]{0,47}$/;             // ชื่อโมเดล (หรือ "" = หยุดอยู่)
 const EVENT_RE = /^[a-z0-9_]{1,32}$/;
@@ -564,7 +564,7 @@ function stamp(ms) { const d = new Date(ms); return d.getFullYear() + "-" + pad2
 function rnd(n) { let s = ""; while (s.length < n) s += Math.random().toString(16).slice(2); return s.slice(0, n); }
 function fmt(v, dp) { return v === null || v === undefined ? "-" : String(Number(Number(v).toFixed(dp))); }
 function thLabel(l) { if (typeof l !== "string") return "-"; const k = l.toLowerCase(); return has(LABEL_TH, k) ? LABEL_TH[k] : l; }
-function topic(kind) { return SETTINGS.ROOT + "/" + team + "/" + kind; }
+function topic(kind) { return SETTINGS.ROOT + "/" + user + "/" + kind; }
 function utf8Bytes(text) { return new TextEncoder().encode(text).length; }
 
 // อ่านค่าที่รับมาแบบไม่ไว้ใจ: ชนิดหรือช่วงผิด = null (ถือว่าไม่มีค่านั้น)
@@ -708,7 +708,7 @@ function agreementRate(c) { const total = c.both + c.ai + c.rule + c.none; retur
 function falseShare(f) { const d = f.true + f.false; return d ? f.false / d : null; }
 
 // CSV สำหรับ BENTO Edge AI Trainer: UTF-8 มี BOM (Excel อ่านไทยถูก) · ช่องที่มี " , หรือขึ้นบรรทัดใหม่ ครอบด้วย "
-const CSV_COLUMNS = ["time", "team", "m", "model", "n", "label", "conf", "p2", "c2", "rk", "rv", "rl", "agree", "lvl", "alarm", "v"];
+const CSV_COLUMNS = ["time", "user", "m", "model", "n", "label", "conf", "p2", "c2", "rk", "rv", "rl", "agree", "lvl", "alarm", "v"];
 function csvCell(v) {
   if (v === null || v === undefined) return "";
   let t = String(v);
@@ -716,7 +716,7 @@ function csvCell(v) {
   return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
 }
 function csvRow(r) {
-  return [stamp(r.t), r.team, r.m, r.model, r.n, r.label, r.conf, r.p2, r.c2, r.rk, r.rv, r.rl, r.agree, r.lvl, r.alarm, r.v].map(csvCell).join(",");
+  return [stamp(r.t), r.user, r.m, r.model, r.n, r.label, r.conf, r.p2, r.c2, r.rk, r.rv, r.rl, r.agree, r.lvl, r.alarm, r.v].map(csvCell).join(",");
 }
 // แถวที่ลง CSV: ตอบแล้วหรือบอร์ดเตือน · n เดียวกันเหลือแถวที่ตอบล่าสุด (สัญญาข้อ 3.11: นับคำตอบล่าสุดของ n นั้น)
 // n เริ่ม 1 ใหม่ทุกครั้งที่บอร์ดรัน จึงแยกตามรอบที่หน้านี้เห็น (run) ไม่งั้นข้อความที่ 42 ของเมื่อวานจะทับของวันนี้
@@ -732,7 +732,7 @@ function csvPick(rows) {
 function buildCsv(rows) { return "\uFEFF" + [CSV_COLUMNS.join(",")].concat(rows.map(csvRow)).join("\r\n") + "\r\n"; }
 
 // ===== 4) สถานะของหน้า =====
-let team = "", brokerKey = SETTINGS.DEFAULT_BROKER, viewer = null;
+let user = "", viewer = null;
 function freshView() {
   return {
     chosen: null, boardM: null, last: null, lastAt: null, lastWall: null, silent: false,
@@ -761,7 +761,7 @@ function storageFail() {
   $("storeNote").hidden = false;
   $("storeNote").textContent = "เบราว์เซอร์นี้จำประวัติไม่ได้ (โหมดส่วนตัว?) ปิดหน้าแล้วประวัติหาย ดาวน์โหลด CSV เก็บไว้ก่อน";
 }
-function keyFor(kind) { return SETTINGS.STORE_PREFIX + "-" + team + "-" + kind; }
+function keyFor(kind) { return SETTINGS.STORE_PREFIX + "-" + user + "-" + kind; }
 function newUid() { return rnd(10); }
 // แถวที่อ่านคืนจากเบราว์เซอร์ก็ตรวจซ้ำ (หน้าอื่นในเว็บเดียวกันเขียนทับได้)
 function sanitizeRow(o) {
@@ -770,7 +770,7 @@ function sanitizeRow(o) {
   if (t === null) return null;
   const model = get(o, "model");
   return {
-    uid: vStr(o, "uid", /^[a-z0-9]{1,16}$/) || newUid(), t, team: vStr(o, "team", TEAM_RE) || team,
+    uid: vStr(o, "uid", /^[a-z0-9]{1,16}$/) || newUid(), t, user: vStr(o, "user", USER_RE) || user,
     run: vStr(o, "run", /^[a-z0-9]{1,16}$/) || "old", vAt: vNum(o, "vAt", 0, 1e14),
     m: vOne(o, "m", MISSION_KEYS), model: typeof model === "string" && (model === "" || MODEL_RE.test(model)) ? model : null,
     n: vInt(o, "n", 0, 1e9), label: isLabel(get(o, "label")) ? o.label : null, conf: vInt(o, "conf", 0, 100),
@@ -787,8 +787,8 @@ function loadTeamState() {
   view.journey = {};
   if (journey && typeof journey === "object") for (let i = 1; i <= 7; i++) if (journey[i] === true) view.journey[i] = true;
 }
-function saveRows() { if (TEAM_RE.test(team)) storeSet(keyFor("rows"), JSON.stringify(view.rows.slice(-SETTINGS.HISTORY_MAX))); }
-function saveJourney() { if (TEAM_RE.test(team)) storeSet(keyFor("journey"), JSON.stringify(view.journey)); }
+function saveRows() { if (USER_RE.test(user)) storeSet(keyFor("rows"), JSON.stringify(view.rows.slice(-SETTINGS.HISTORY_MAX))); }
+function saveJourney() { if (USER_RE.test(user)) storeSet(keyFor("journey"), JSON.stringify(view.journey)); }
 
 // ===== 6) วาดหน้าจอ (textContent เท่านั้น) =====
 function setStatus(text, tone) { $("status").textContent = text; $("status").style.color = "var(--" + tone + ")"; }
@@ -813,8 +813,8 @@ function renderJourney() {
     $("j" + i).setAttribute("data-done", done ? "1" : "0");
     $("j" + i + "dot").textContent = done ? "✓" : String(i);
   }
-  $("notifyLink").href = SETTINGS.NOTIFY_URL + (TEAM_RE.test(team) ? "?team=" + team : "");
-  $("plcLink").href = $("farmLink").href = SETTINGS.FARM_WEB_URL + (TEAM_RE.test(team) ? "?team=" + team : "");
+  $("notifyLink").href = SETTINGS.NOTIFY_URL + (USER_RE.test(user) ? "?user=" + user : "");
+  $("plcLink").href = $("farmLink").href = SETTINGS.FARM_WEB_URL + (USER_RE.test(user) ? "?user=" + user : "");
   const mis = MISSIONS[currentMission()], s = view.last;
   let j2 = "ติ๊กเองเมื่อบอร์ดรายงานชื่อโมเดลของภารกิจ";
   if (mis && s && s.model === mis.model) j2 = "บอร์ดรายงาน " + mis.model + " แล้ว";
@@ -1062,7 +1062,7 @@ function renderAll() { renderJourney(); renderMission(); renderLive(); renderAla
 
 // ===== 7) ประวัติ: ทุกช่วงที่ระดับ ≥ 1 และทุกการเตือน = หนึ่งแถว ให้คนตอบ =====
 function rowFrom(s, wall) {
-  return { uid: newUid(), t: wall, team, run: view.run, m: s.m, model: s.model, n: s.n, label: s.label, conf: s.conf, p2: s.p2, c2: s.c2,
+  return { uid: newUid(), t: wall, user, run: view.run, m: s.m, model: s.model, n: s.n, label: s.label, conf: s.conf, p2: s.p2, c2: s.c2,
            rk: s.rk, rv: s.rv, rl: s.rl, agree: s.agree, lvl: s.lvl, alarm: 0, v: "", vAt: null };   // alarm ติดโดย alarmBegin
 }
 function pushRow(r) {
@@ -1107,8 +1107,8 @@ function answer(uid, v) {
   r.vAt = Date.now();
   saveRows();
   // ส่งตามสัญญาข้อ 3.11 ลำดับคีย์ตามตัวอย่าง (บอร์ดไม่ฟัง หน้าอื่นของทีมฟังได้)
-  const msg = JSON.stringify({ id: r.team, n: r.n, m: r.m, v, lvl: r.lvl, agree: r.agree, label: r.label, conf: r.conf });
-  if (viewer && viewer.connected && r.team === team) {
+  const msg = JSON.stringify({ id: r.user, n: r.n, m: r.m, v, lvl: r.lvl, agree: r.agree, label: r.label, conf: r.conf });
+  if (viewer && viewer.connected && r.user === user) {
     viewer.publish(topic("ai/feedback"), msg, { qos: 0, retain: false });
     setStatus("ส่งคำตอบแล้ว (ai/feedback)", "ok");
   } else {
@@ -1198,20 +1198,20 @@ function handleEvent(e, wall) {
   renderAll();
 }
 function onViewerMessage(tp, payload) {
-  const base = SETTINGS.ROOT + "/" + team + "/";
+  const base = SETTINGS.ROOT + "/" + user + "/";
   const kind = tp === base + "ai" ? "ai" : tp === base + "event" ? "event" : tp === base + "plc/state" ? "plc" : "";
   if (!kind) return;
   const d = readJson(payload);
   if (!d) return;
   const now = nowMs(), wall = Date.now();
   if (kind === "ai") {
-    const s = parseStatus(d, team);
+    const s = parseStatus(d, user);
     if (!s) return;
     if (sim.on && !sim.sent.includes(JSON.stringify(d))) view.foreignAt = now;   // มีบอร์ดอื่นส่งเข้าทีมนี้ด้วย
     handleStatus(s, now, wall);
     renderSimBanner();
   } else if (kind === "event") {
-    const e = parseEvent(d, team);
+    const e = parseEvent(d, user);
     if (e) handleEvent(e, wall);
   } else {
     const p = parsePlc(d);
@@ -1219,17 +1219,17 @@ function onViewerMessage(tp, payload) {
   }
 }
 function connect() {
-  const t = $("team").value.trim().toLowerCase();
-  if (!TEAM_RE.test(t)) { setStatus("ใส่เลขทีม team01–team99 เช่น team05", "bad"); return; }
+  const t = $("user").value.trim().toLowerCase();
+  const pw = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_RE.test(t) || !pw) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
   if (typeof mqtt === "undefined") { setStatus("โหลด mqtt.js ไม่ได้ เช็กเน็ตแล้วโหลดหน้าใหม่", "bad"); return; }
-  const b = $("broker").value;
-  brokerKey = has(SETTINGS.BROKERS, b) ? b : SETTINGS.DEFAULT_BROKER;
-  if (t !== team) {
+  if (t !== user) {
     const auto = sim.auto;
     simStop();
     sim.auto = auto;
     histSig = null;
-    team = t;
+    user = t;
     const chosen = view.chosen;
     view = freshView();
     view.chosen = chosen;
@@ -1237,30 +1237,41 @@ function connect() {
     loadTeamState();
     if (chosen) tick(1);
   }
-  storeSet(SETTINGS.STORE_PREFIX + "-team", team);
+  storeSet(SETTINGS.STORE_PREFIX + "-user", user);
   if (viewer) viewer.end(true);
-  // client id สุ่มท้ายเสมอ (สัญญาข้อ 5.2) ถ้าซ้ำกับบอร์ดหรือแอปอื่น broker จะเตะตัวที่ต่อก่อนหลุด
-  const c = mqtt.connect(SETTINGS.BROKERS[brokerKey].url, { clientId: "ai-farm-" + team + "-" + rnd(6), clean: true, keepalive: 30,
+  // client id สุ่มทุกครั้งที่กด ต่อ ไม่ชนกับบอร์ดหรือแท็บอื่น (ซ้ำกันเมื่อไร broker จะเตะตัวที่ต่อก่อนหลุด)
+  const c = mqtt.connect(SETTINGS.BROKER_URL, { clientId: "ai-farm-" + rnd(8), username: t, password: pw, clean: true, keepalive: 30,
     connectTimeout: SETTINGS.CONNECT_TIMEOUT_MS, reconnectPeriod: SETTINGS.RECONNECT_MS, protocolVersion: 4 });
+  $("pass").value = "";                                         // ไม่เก็บรหัสผ่านไว้ในช่อง (mqtt.js ถือไว้ในหน่วยความจำเท่านั้น)
   viewer = c;
   view.tries = 0;
   c.on("connect", () => {
     if (viewer !== c) return;
     view.tries = 0;
     c.subscribe([topic("ai"), topic("event"), topic("plc/state")], { qos: 0 });
-    setStatus("ต่อแล้ว · " + SETTINGS.ROOT + "/" + team + " (" + SETTINGS.BROKERS[brokerKey].th + ")", "ok");
+    setStatus("ต่อแล้ว · " + SETTINGS.ROOT + "/" + user + " (" + SETTINGS.BROKER_TH + ")", "ok");
     if (sim.auto) { sim.auto = false; simStart(); }
   });
   c.on("reconnect", () => {
     if (viewer !== c) return;
-    c.options.clientId = "ai-farm-" + team + "-" + rnd(6);      // ชื่อใหม่ทุกครั้งที่ต่อใหม่ (mqtt.js ใช้ชื่อนี้ในข้อความ CONNECT ถัดไป)
     view.tries += 1;
-    setStatus("ยังต่อ broker ไม่ได้ · ลองใหม่ครั้งที่ " + view.tries + " (broker สาธารณะตอบช้าเป็นพัก ๆ รอได้ หน้าลองต่อเอง)", "warn");
+    setStatus("ยังต่อ broker ไม่ได้ · ลองใหม่ครั้งที่ " + view.tries + " (หน้านี้ลองต่อเอง ห่างกัน " + SETTINGS.RECONNECT_MS / 1000 + " วินาที)", "warn");
   });
   c.on("offline", () => { if (viewer === c) setStatus("หลุด กำลังต่อใหม่...", "warn"); });
-  c.on("error", () => {});                                      // เช่น connack timeout: mqtt.js ต่อใหม่เอง สถานะขึ้นที่ reconnect
+  c.on("error", (err) => {
+    if (viewer !== c) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที) · error อื่น (เช่น connack timeout) mqtt.js ต่อใหม่เอง
+    if (err && (err.code === 4 || err.code === 5)) {
+      viewer = null;
+      c.end(true);
+      const auto = sim.auto;                                    // ?sim=1 ยังรออยู่ เริ่มต่อเมื่อต่อสำเร็จครั้งถัดไป
+      simStop();
+      sim.auto = auto;
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", "bad");
+    }
+  });
   c.on("message", (tp, payload) => { if (viewer === c) onViewerMessage(tp, payload); });
-  setStatus("กำลังต่อ " + SETTINGS.BROKERS[brokerKey].th + " ...", "warn");
+  setStatus("กำลังต่อ " + SETTINGS.BROKER_TH + " ...", "warn");
   renderAll();
 }
 // รับทราบ: {"cmd":"ack"} ทาง ai/cmd · ห่างจากคำสั่งก่อนหน้าอย่างน้อย CMD_GAP_MS (กดรัวก็ส่งใบเดียว)
@@ -1300,7 +1311,7 @@ function downloadCsv() {
   const blob = new Blob([buildCsv(rows)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob), a = document.createElement("a"), d = new Date();
   a.href = url;
-  a.download = "ai_farm_" + (team || "team") + "_" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".csv";
+  a.download = "ai_farm_" + (user || "user") + "_" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1309,7 +1320,7 @@ function downloadCsv() {
   tick(7);
 }
 function clearHistory() {
-  if (!view.rows.length || !confirm("ล้างประวัติและคำตอบทั้งหมดของ " + team + " ในเครื่องนี้? (ดาวน์โหลด CSV ก่อนถ้ายังอยากเก็บ)")) return;
+  if (!view.rows.length || !confirm("ล้างประวัติและคำตอบทั้งหมดของ " + user + " ในเครื่องนี้? (ดาวน์โหลด CSV ก่อนถ้ายังอยากเก็บ)")) return;
   view.rows = [];
   view.openRow = null;
   histSig = null;
@@ -1447,7 +1458,7 @@ function simPublish(kind, obj) {
   simLog(kind + "  " + text);
   return true;
 }
-function simEvent(name, keys) { simPublish("event", Object.assign({ id: team, event: name, m: sim.mission }, keys || {})); }
+function simEvent(name, keys) { simPublish("event", Object.assign({ id: user, event: name, m: sim.mission }, keys || {})); }
 // Ai.poll: ผลใหม่ -> ป้าย / อันดับสอง / นับ 3 ใน 5 (และฝนของ night)
 function simPollAi(g) {
   const a = sim.ai, ms = SIM.MS[sim.mission];
@@ -1557,7 +1568,7 @@ function simReport(now) {
   if (!sim.client || !sim.client.connected) return;
   sim.n += 1;
   const a = sim.ai;
-  simPublish("ai", { id: team, n: sim.n, m: sim.mission, model: simModel(), label: a.label, conf: a.conf, p2: a.p2, c2: a.c2, ms: a.ms,
+  simPublish("ai", { id: user, n: sim.n, m: sim.mission, model: simModel(), label: a.label, conf: a.conf, p2: a.p2, c2: a.c2, ms: a.ms,
     rk: sim.rk, rule: sim.rule, rv: sim.rv, rl: sim.rl, agree: sim.agree, lvl: sim.lvl, alarm: sim.alarm.on ? 1 : 0 });
   sim.tSent = now; sim.sentKey = key; sim.force = false;
 }
@@ -1634,16 +1645,16 @@ function simOnMessage(tp, payload) {
 }
 function simStart() {
   if (sim.on) return;
-  if (!TEAM_RE.test(team) || !viewer) { $("simState").textContent = "ใส่เลขทีมแล้วกด ต่อ ก่อนเปิดบอร์ดจำลอง"; sim.auto = true; return; }
+  if (!USER_RE.test(user) || !viewer) { $("simState").textContent = "ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด ต่อ ก่อนเปิดบอร์ดจำลอง"; sim.auto = true; return; }
   sim.mission = isMission($("simMission").value) ? $("simMission").value : sim.mission;
   sim.ruleOnly = $("simRuleOnly").checked;
   simReset(nowMs());
   // client id ของบอร์ดจำลองเอง ไม่ชนกับหน้านี้และบอร์ดจริง (สัญญาข้อ 5.2)
-  const c = mqtt.connect(SETTINGS.BROKERS[brokerKey].url, { clientId: "ai-sim-" + team + "-" + rnd(4), clean: true, keepalive: 30,
-    connectTimeout: SETTINGS.CONNECT_TIMEOUT_MS, reconnectPeriod: SETTINGS.RECONNECT_MS, protocolVersion: 4 });
+  // บัญชีเดียวกับหน้านี้: ใช้ชื่อกับรหัสที่ mqtt.js ของหน้านี้ถือไว้ในหน่วยความจำ ไม่ต้องพิมพ์ใหม่และไม่ได้เก็บที่อื่น
+  const c = mqtt.connect(SETTINGS.BROKER_URL, { clientId: "ai-sim-" + rnd(8), username: viewer.options.username, password: viewer.options.password,
+    clean: true, keepalive: 30, connectTimeout: SETTINGS.CONNECT_TIMEOUT_MS, reconnectPeriod: SETTINGS.RECONNECT_MS, protocolVersion: 4 });
   sim.client = c;
-  c.on("reconnect", () => { if (sim.client === c) c.options.clientId = "ai-sim-" + team + "-" + rnd(4); });
-  c.on("error", () => {});
+  c.on("error", (err) => { if (sim.client === c && err && (err.code === 4 || err.code === 5)) { simLog("broker ไม่รับบัญชี หยุดบอร์ดจำลอง"); simStop(); } });
   sim.on = true;
   view.foreignAt = null;
   c.on("connect", () => { if (sim.client === c) { c.subscribe(topic("ai/cmd"), { qos: 0 }); simLog("บอร์ดจำลองต่อแล้ว ฟัง ai/cmd"); } });
@@ -1724,8 +1735,8 @@ function renderSimBanner() {
   const foreign = view.foreignAt !== null && nowMs() - view.foreignAt < 30000;
   b.style.borderColor = foreign ? "var(--bad)" : "";
   b.textContent = foreign
-    ? "พบข้อความ ai จากที่อื่นในทีม " + team + " (บอร์ดจริง หรือหน้านี้อีกแท็บ) ข้อมูลกำลังปนกัน · ปิดบอร์ดจำลอง หรือเปลี่ยนเลขทีม"
-    : "บอร์ดจำลองกำลังส่งข้อมูลเข้าทีม " + team + " · อย่าเปิดพร้อมบอร์ดจริงเลขทีมเดียวกัน";
+    ? "พบข้อความ ai จากที่อื่นในบัญชี " + user + " (บอร์ดจริง หรือหน้านี้อีกแท็บ) ข้อมูลกำลังปนกัน · ปิดบอร์ดจำลอง หรือใช้อีกบัญชี"
+    : "บอร์ดจำลองกำลังส่งข้อมูลเข้าบัญชี " + user + " · อย่าเปิดพร้อมบอร์ดจริงที่ใช้ชื่อผู้ใช้เดียวกัน";
 }
 
 // ===== 11) ต่อปุ่มและเริ่มหน้า =====
@@ -1736,11 +1747,8 @@ function fillSelect(sel, withBlank) {
 }
 function init() {
   const p = new URLSearchParams(location.search);
-  const pTeam = (p.get("team") || "").trim().toLowerCase(), pBroker = (p.get("broker") || "").trim().toLowerCase();
+  const pTeam = (p.get("user") || "").trim().toLowerCase();
   const pMission = (p.get("mission") || "").trim().toLowerCase();
-  const bsel = $("broker");
-  for (const [k, b] of Object.entries(SETTINGS.BROKERS)) { const o = el("option", "", b.th); o.value = k; bsel.append(o); }
-  bsel.value = has(SETTINGS.BROKERS, pBroker) ? pBroker : SETTINGS.DEFAULT_BROKER;
   fillSelect($("missionPick"), true);
   fillSelect($("simMission"), false);
   $("storeLink").href = SETTINGS.STORE_URL;
@@ -1752,16 +1760,15 @@ function init() {
     a.href = SETTINGS.TRAINER_URL; a.target = "_blank"; a.rel = "noopener noreferrer";
     $("trainerWrap").append(a);
   }
-  const remembered = storeGet(SETTINGS.STORE_PREFIX + "-team") || "";
-  const t = TEAM_RE.test(pTeam) ? pTeam : TEAM_RE.test(remembered) ? remembered : "";
-  $("team").value = t;
-  const farm = SETTINGS.FARM_WEB_URL + (t ? "?team=" + t : "");
+  const remembered = storeGet(SETTINGS.STORE_PREFIX + "-user") || "";
+  const t = USER_RE.test(pTeam) ? pTeam : USER_RE.test(remembered) ? remembered : "";
+  $("user").value = t;
+  const farm = SETTINGS.FARM_WEB_URL + (t ? "?user=" + t : "");
   $("plcLink").href = farm;
   $("farmLink").href = farm;
   if (isMission(pMission)) { view.chosen = pMission; sim.mission = pMission; }
   if (p.get("sim") === "1") sim.auto = true;
-  $("go").addEventListener("click", connect);
-  $("team").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+  $("login").addEventListener("submit", (e) => { e.preventDefault(); connect(); });
   $("ackBtn").addEventListener("click", sendAck);
   $("csvBtn").addEventListener("click", downloadCsv);
   $("clearHist").addEventListener("click", clearHistory);
@@ -1778,11 +1785,10 @@ function init() {
   $("simSw6").addEventListener("click", () => simButton(6));
   $("simSw5").addEventListener("click", () => simButton(5));
   setInterval(checkSilent, 500);
-  if (t) { team = t; loadTeamState(); if (view.chosen) tick(1); }
+  if (t) { user = t; loadTeamState(); if (view.chosen) tick(1); }
   renderSimButtons();
   renderSim();
-  renderAll();
-  if (t) connect();
+  renderAll();            // ไม่ต่อเองตอนเปิดหน้า: ต้องพิมพ์รหัสผ่านก่อน แล้วกด ต่อ
 }
 init();
 </script>

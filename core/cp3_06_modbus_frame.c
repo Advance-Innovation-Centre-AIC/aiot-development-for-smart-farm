@@ -7,7 +7,13 @@
  * และ socket จึงส่งกรอบเป็น hex ขึ้น MQTT ให้ gateway (หน้าเว็บ
  * core/app/modbus_plc.html) แล้วรอคำตอบที่มี n ตรงกันภายใน REPLY_MS
  * ไม่มีคำตอบ = "ไม่รู้" ไม่เดาว่าสำเร็จ ยังไม่ตั้ง WiFi = โหมดดูกรอบ
- * แก้ WIFI_SSID WIFI_PASS และ TEAM ก่อนรัน เล่น 5 นาทีแล้วจบเอง
+ * แก้ WIFI_SSID WIFI_PASS USERNAME และ PASSWORD ก่อนรัน (รหัสผ่านใช้รหัส
+ * บนบัตรที่ผู้สอนแจก ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน
+ * MQTT ใหม่ ที่ /me ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที
+ * ชื่อผู้ใช้ดูที่ /me) broker ห้องเรียน broker.bentoedge.com ต้องมีบัญชี
+ * ไลบรารี C ยังไม่มี TLS จึงใช้พอร์ต 1884 แบบไม่เข้ารหัส (ไฟล์ .py ใช้
+ * พอร์ต 8886 TLS) ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
+ * เล่น 5 นาทีแล้วจบเอง
  *
  * SW5 (the lower button) sends FC03, read HR0 to HR2; SW6 (the upper
  * one) sends FC06, toggle the pump in HR0. The screen shows the 12
@@ -16,13 +22,29 @@
  * over MQTT to a gateway (the page core/app/modbus_plc.html) and waits
  * REPLY_MS for the answer with the same n. No answer means unknown,
  * never success. Without WiFi settings the program only shows frames.
- * Set WIFI_SSID, WIFI_PASS and TEAM before running. The program ends by
- * itself after five minutes.
+ * Set WIFI_SSID, WIFI_PASS, USERNAME and PASSWORD before running (the
+ * password is the one on the card the teacher hands out; if you got no
+ * card, lost it or forgot it, press "ขอรหัสผ่าน MQTT ใหม่" at /me: the
+ * new password shows once and the old one stops working at once; the
+ * user name is shown at /me). The class broker broker.bentoedge.com
+ * needs an account. The C library has no TLS yet, so this file uses
+ * port 1884, not encrypted, with the account (the .py uses port 8886
+ * with TLS). The broker's operator can still read the messages: send
+ * no secrets. The program ends by itself after five minutes.
  *
  * Twin of cp3_06_modbus_frame.py
  * (aiot-development-for-smart-farm/core/cp3_06_modbus_frame.py).
  * Style: CLEAN_C.md.
  * Differs from the original:
+ *   - PORT is 1884 and USE_TLS is false: the C library has no TLS yet
+ *     (BENTO_MQTT_F_TLS answers BENTO_E_UNSUPPORTED). The .py uses
+ *     port 8886 with TLS. The login (USERNAME, PASSWORD) is the same.
+ *     If USE_TLS is set to true the program says so on the screen and
+ *     runs in the frame-view mode. The traffic is not encrypted: send
+ *     no secrets.
+ *   - The client id is (USERNAME + "-mb") cut to 23 characters, the
+ *     length the C library takes; the .py cuts at 31. There is one
+ *     connect, as in the .py, with no clock suffix on the id.
  *   - There is no struct module in C: the frame is written byte by
  *     byte, big-endian, as struct.pack(">HHHBBHH") lays it out. A
  *     value outside 0-65535 is packed as its low 16 bits, where
@@ -70,11 +92,19 @@
 #include "bento_wifi.h"
 
 /* ---- แก้ก่อนรัน: settings (MISRA deviation CT02) ---- */
-/* Set these before running. Left as "<...>", the program only shows
- * frames. TEAM must match the team in modbus_plc.html. */
+/* Set these four before running. Left as "<...>", WIFI_SSID makes the
+ * program only show frames. USERNAME is from broker.bentoedge.com/me
+ * (all lower case) and must be the one modbus_plc.html is connected
+ * with. PASSWORD is the one on the card; if you got no card, press
+ * "ขอรหัสผ่าน MQTT ใหม่" at /me. Never save the real password into a
+ * file you hand in: put the placeholder back first. */
 static const char WIFI_SSID[] = "<ชื่อ Hotspot ของกลุ่ม>";
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>";
-static const char TEAM[] = "teamXX";
+static const char USERNAME[] = "<ชื่อผู้ใช้>";
+static const char PASSWORD[] = "<รหัสผ่านบนบัตร>";
+/* the placeholders above, as the check compares them */
+static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
+static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 enum {
     UNIT_ID = 1,     /* the PLC's unit id in the MBAP header */
     REPLY_MS = 3000, /* .py: RESP_MS; wait this long for the gateway */
@@ -83,26 +113,30 @@ enum {
     SPEAKER = 40,    /* speaker volume, 0-100 % */
     VOLUME = 25      /* tone velocity, 0-127 (about 20 %) */
 };
-/* the broker chosen in modbus_plc.html */
-static const char BROKER[] = "broker.hivemq.com";
-/* CLIENT_ID = bento-mb-TEAM-<clock>, built in main() */
-/* T_REQ = bento-aiot/TEAM/modbus/req, built in main() */
-/* T_RESP = bento-aiot/TEAM/modbus/resp, built in main() */
+/* the broker modbus_plc.html connects to: leave it */
+static const char BROKER[] = "broker.bentoedge.com";
+/* The C library has no TLS yet: port 1884, plain, with the account.
+ * (The .py uses port 8886 with TLS.) Keep USE_TLS false:
+ * true makes the program say so and show frames only. */
+static const uint16_t PORT = 1884U;
+static const bool USE_TLS = false;
+/* CLIENT_ID = (USERNAME + "-mb") cut to 23, built in main() */
+/* T_REQ = "bento/" + USERNAME + "/modbus/req", built in main() */
+/* T_RESP = "bento/" + USERNAME + "/modbus/resp", built in main() */
 /* ---- end of settings ---- */
 
 /* The network. */
 enum {
-    PORT = 1883,      /* MQTT, not encrypted */
     KEEPALIVE_S = 60, /* silent longer, the broker may drop us */
     WIFI_SLICE_MS = 50,
     MQTT_SLICE_MS = 20,
-    CLIENT_TAIL_MASK = 0xFFFF, /* four hex digits from the clock */
-    TEAM_PREFIX = 4,           /* "team" before the digits */
-    TOPIC_BYTES = 48,          /* "bento-aiot/<TEAM>/modbus/resp" */
-    CLIENT_ID_BYTES = 24,      /* 23 bytes and the NUL */
+    NAME_BYTES = 80,           /* USERNAME and "-mb", before the cut */
+    TOPIC_BYTES = 96,          /* "bento/" + 64 + "/modbus/resp" */
+    CLIENT_ID_CHARS = 23,      /* the longest client id the library takes */
+    CLIENT_ID_BYTES = 24,      /* and its NUL */
     PAYLOAD_BYTES = 128,       /* the request with any int32_t n */
     PAYLOAD_KEEP = 128,        /* the gateway's answers are shorter */
-    TOPIC_KEEP = 64            /* the one topic this program hears */
+    TOPIC_KEEP = 96            /* the one topic this program hears */
 };
 
 /* The Modbus frame. */
@@ -881,20 +915,44 @@ static bento_status_t add_card(bento_ui_t *ui, rect_t box,
 
 /* ---- the connection ---- */
 
-static bool team_is_set(void)
+/* What stops the online mode before any network: the account still
+ * has its placeholders, or USE_TLS asks for what the C library cannot
+ * do. */
+static const char *setup_problem(void)
 {
-    const char *digits = &TEAM[TEAM_PREFIX];
-    bool good = digits[0] != '\0';
-    uint32_t i;
+    const char *problem = NULL;
 
-    for (i = 0U; digits[i] != '\0'; i++) {
-        good = good && is_digit((uint8_t)digits[i]);
+    if ((strcmp(USERNAME, USER_UNSET) == 0) ||
+        (strcmp(PASSWORD, PASS_UNSET) == 0)) {
+        problem = "แก้ USERNAME กับ PASSWORD ก่อน";
+    } else if (USE_TLS) {
+        (void)printf("USE_TLS is true, but the C library has no TLS "
+                     "yet: set PORT = 1884 and USE_TLS = false.\n");
+        problem = "C ยังไม่มี TLS: ตั้ง PORT = 1884 และ USE_TLS = false";
+    } else {
+        /* nothing wrong: go on to the network */
     }
-    return good;
+    return problem;
 }
 
-/* mqtt.connect() with the client id made at the start. Only Stop is
- * an error. */
+/* (USERNAME + "-mb")[:23]: the .py cuts at 31, the C library takes 23. */
+static void build_client_id(char *client_id)
+{
+    char full[NAME_BYTES];
+    size_t len;
+
+    (void)snprintf(full, sizeof(full), "%s-mb", USERNAME);
+    len = strlen(full);
+    if (len > (size_t)CLIENT_ID_CHARS) {
+        len = (size_t)CLIENT_ID_CHARS;
+    }
+    (void)memcpy(client_id, full, len);
+    client_id[len] = '\0';
+}
+
+/* mqtt.connect() with the client id made at the start: one connect,
+ * as in the .py (more than 15 in a minute with the same client id is
+ * blocked for 5 minutes). Only Stop is an error. */
 static bento_status_t open_broker(modbus_t *app, bool *linked)
 {
     bento_mqtt_config_t config;
@@ -904,10 +962,14 @@ static bento_status_t open_broker(modbus_t *app, bool *linked)
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);
-    config.port = (uint16_t)PORT;
+    config.port = PORT;
     config.keepalive_s = (uint16_t)KEEPALIVE_S;
     config.client_id = app->client_id;
     config.client_id_len = (uint32_t)strlen(app->client_id);
+    config.user = USERNAME;
+    config.user_len = (uint32_t)strlen(USERNAME);
+    config.pass = PASSWORD;
+    config.pass_len = (uint32_t)strlen(PASSWORD);
     status = bento_mqtt_open_start(&config, &app->broker);
     started = status == BENTO_OK;
     if (started) {
@@ -965,10 +1027,11 @@ static bento_status_t show_emulator_gap(bento_ui_t *ui)
  * after the connect). *problem stays NULL when every step passed. */
 static bento_status_t connect_farm(modbus_t *app, const char **problem)
 {
-    bool passed = team_is_set();
     bento_status_t status = BENTO_OK;
+    bool passed;
 
-    *problem = passed ? NULL : "แก้ TEAM ก่อน";
+    *problem = setup_problem();
+    passed = *problem == NULL;
     if (passed) {
         /* the label must be up before the join blocks the screen */
         show(app->screen.ui, app->screen.result, "ต่อ WiFi...",
@@ -985,7 +1048,7 @@ static bento_status_t connect_farm(modbus_t *app, const char **problem)
     }
     if ((status == BENTO_OK) && (*problem == NULL)) {
         passed = passed && subscribe_reply(app);
-        *problem = passed ? NULL : "broker ไม่ตอบ";
+        *problem = passed ? NULL : "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี";
     }
     return status;
 }
@@ -1452,15 +1515,11 @@ int main(void)
 
     (void)memset(&app, 0, sizeof(app));
     app.screen.ui = bento_runtime_get_ui();
-    /* a new tail on every run, so a quick rerun never clashes with
-     * the old session */
-    (void)snprintf(app.client_id, sizeof(app.client_id),
-                   "bento-mb-%s-%04" PRIx32, TEAM,
-                   bento_time_ticks_ms() & (uint32_t)CLIENT_TAIL_MASK);
+    build_client_id(app.client_id);
     (void)snprintf(app.topic_request, sizeof(app.topic_request),
-                   "bento-aiot/%s/modbus/req", TEAM);
+                   "bento/%s/modbus/req", USERNAME);
     (void)snprintf(app.topic_reply, sizeof(app.topic_reply),
-                   "bento-aiot/%s/modbus/resp", TEAM);
+                   "bento/%s/modbus/resp", USERNAME);
     /* a board without ui.volume answers BENTO_E_UNSUPPORTED and is
      * skipped as the .py skips it; elsewhere it waits for no answer */
     (void)bento_ui_sfx_volume_set(app.screen.ui, SPEAKER);
