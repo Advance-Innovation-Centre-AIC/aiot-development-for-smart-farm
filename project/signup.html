@@ -1,4 +1,14 @@
 <!doctype html>
+<!--
+  signup.html - เลือกเรื่องโปรเจกต์ Smart Farm (25 เรื่อง เรื่องละ 1 กลุ่ม ใครกดก่อนได้ก่อน)
+  เปิดแล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+  กับรหัสรุ่น (ผู้สอนบอก หรือดูที่ /me) แล้วกด ต่อ · ใส่ล่วงหน้าได้: signup.html?user=<ชื่อผู้ใช้>&class=<รหัสรุ่น>
+  รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์ (ในลิงก์ใส่ได้แค่ ?user= กับ ?class=)
+  ส่งและฟังที่พื้นที่กลางของรุ่น class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim (ทุกคนในรุ่นอ่านได้ จึงส่งแค่ชื่อผู้ใช้กับเลขเรื่อง)
+  broker ห้องเรียนไม่เก็บข้อความค้าง (retain) ในพื้นที่รุ่น: หน้านี้ส่งเรื่องที่เลือกซ้ำทุก CLAIM_BEAT_MS (มิลลิวินาที) ตราบที่หน้าเปิดอยู่
+  และจำสิ่งที่เห็นไว้ในหน้า ผู้สอนเปิดหน้านี้ค้างไว้ตลอดคาบ แล้วยืนยันรายชื่อสุดท้ายจากไฟล์ CSV
+  ผู้สอน: ใส่ชื่อผู้ใช้ของตัวเองใน TEACHERS ด้านล่าง จึงเห็นปุ่ม ปิดรับ / เปิดรับอีกครั้ง (หน้าอื่นเชื่อคำสั่งปิดรับจากชื่อใน TEACHERS เท่านั้น)
+-->
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -11,6 +21,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif}
 header{padding:16px;border-bottom:1px solid var(--line)}h1{font-size:1.35rem;margin:0 0 4px}.sub{color:var(--dim);font-size:.92rem}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}
+form.bar{padding:0}
 input{background:#0f1529;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;width:9em}
 button{background:#22305a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}button.pri{background:var(--me);border-color:var(--me);color:#06122a;font-weight:700}
@@ -20,7 +31,7 @@ main{padding:0 16px 24px}.kit{margin:16px 0 6px;font-weight:700;color:var(--dim)
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .s{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .s.taken{border-color:#3a2a2a}.s.mine{border-color:var(--me);box-shadow:0 0 0 1px var(--me) inset}
-.t{font-weight:700}.n{color:var(--dim);font-weight:600;margin-right:6px}.st{font-size:.9rem;color:var(--dim)}
+.t{font-weight:700}.n{color:var(--dim);font-weight:600;margin-right:6px}.st{font-size:.9rem;color:var(--dim);overflow-wrap:anywhere}
 .st.free{color:var(--ok)}.st.taken{color:var(--bad)}.st.mine{color:var(--me)}
 #msg{margin:0 16px;padding:10px 12px;border-radius:8px;display:none}#msg.show{display:block}
 #msg.ok{background:#11331f;color:#8ef0b4}#msg.bad{background:#3a1416;color:#ffb4b4}#msg.info{background:#1a2442;color:#bcd0ff}
@@ -34,26 +45,31 @@ main{padding:0 16px 24px}.kit{margin:16px 0 6px;font-weight:700;color:var(--dim)
   <div class="sub">25 เรื่อง · เรื่องละ 1 กลุ่ม · ใครกดก่อนได้ก่อน · เปลี่ยนเรื่องได้จนกว่าผู้สอนจะปิดรับ</div>
 </header>
 <div class="bar">
-  <label for="team">กลุ่ม</label><input id="team" placeholder="team05" maxlength="6" autocomplete="off">
-  <button id="save">ใช้เลขกลุ่มนี้</button>
-  <span id="conn" class="chip">กำลังต่อ broker…</span>
+  <form id="login" class="bar">
+    <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+    <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+    <input id="classcode" size="10" placeholder="รหัสรุ่น" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="รหัสรุ่น ผู้สอนบอก หรือดูที่ /me">
+    <button type="submit" id="go" class="pri">ต่อ</button>
+  </form>
+  <span id="conn" class="chip">ยังไม่ได้ต่อ</span>
   <span id="lockchip" class="chip">เปิดรับ</span>
   <button id="csv">ดาวน์โหลด CSV</button>
   <span id="teacher" style="display:none"><button id="lock">ปิดรับ</button> <button id="unlock">เปิดรับอีกครั้ง</button></span>
 </div>
+<p class="note">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <div id="msg"></div>
 <main id="list"></main>
-<p class="note">ระบบนี้ใช้ broker สาธารณะของคอร์ส (ไม่เข้ารหัส) จึงส่งแค่เลขกลุ่มกับเลขเรื่อง ห้ามใส่ชื่อคนหรือข้อมูลส่วนตัว · ถ้าสองกลุ่มกดเรื่องเดียวกัน ระบบถือเวลาที่กดก่อน · ผู้สอนยืนยันรายชื่อสุดท้ายจากไฟล์ CSV</p>
+<p class="note">ระบบนี้ใช้ broker ห้องเรียน (ต้องมีบัญชี ทางเข้ารหัส wss) แต่ข้อความอยู่ในพื้นที่กลางของรุ่น ทุกคนในรุ่นอ่านได้ จึงส่งแค่ชื่อผู้ใช้กับเลขเรื่อง ห้ามใส่ชื่อคนหรือข้อมูลส่วนตัว · ให้ตัวแทนกลุ่มคนเดียวกดเลือก · ถ้าสองกลุ่มกดเรื่องเดียวกัน ระบบถือเวลาที่กดก่อน · broker ไม่เก็บข้อความค้างไว้ให้ หน้านี้จึงส่งเรื่องที่เลือกซ้ำเป็นระยะ ให้เปิดหน้านี้ค้างไว้ตอนเลือก · ผู้สอนยืนยันรายชื่อสุดท้ายจากไฟล์ CSV</p>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 // ---- ตั้งค่า (ผู้สอนแก้ได้) ----
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";      // สำรอง: "wss://test.mosquitto.org:8081/mqtt"
-const qs = new URLSearchParams(location.search);
-// เปลี่ยนต่อรุ่น เพื่อไม่ปนกับรุ่นอื่น · ?root=bento-aiot/test/<ชื่อ> ใช้ทดสอบเท่านั้น
-const ROOT = new RegExp("^bento-aiot/test/[a-z0-9_]{1,32}$").test(qs.get("root") || "") ? qs.get("root") : "bento-aiot/sf2569/signup";
-const MAX_TEAM = 22;
-const OPEN_FROM = Date.UTC(2026, 9, 1);                       // เวลาที่ก่อนหน้านี้ถือว่าผิด (กันใส่เวลาปลอม)
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;           // ชื่อผู้ใช้ (เหมือน farm_web.html)
+const CLASS_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;    // รหัสรุ่น (ไม่รับ + # / ที่เป็น wildcard ของ MQTT)
+const TEACHERS = [];                                    // ชื่อผู้ใช้ของผู้สอน (ผู้สอนใส่เอง) เฉพาะชื่อเหล่านี้ปิดรับ/เปิดรับได้
+const CLAIM_BEAT_MS = 15000;                            // ส่งเรื่องที่เลือกซ้ำทุกเท่านี้ (broker ไม่เก็บข้อความค้างในพื้นที่รุ่น)
+const OPEN_FROM = Date.UTC(2026, 9, 1);                 // เวลาที่ก่อนหน้านี้ถือว่าผิด (กันใส่เวลาปลอม)
 const KITS = { A: "A · เฝ้าอากาศ + เตือน + รับทราบ", B: "B · สั่งเครื่องจากมือถือ + กฎปลอดภัย", C: "C · การสั่นผิดปกติ + หยุดเครื่อง (กฎธรรมดา ไม่ใช้ AI)", D: "D · เรดาร์จับผู้บุกรุก (กฎธรรมดา ไม่ใช้ AI)" };
 const STORIES = [
   [1,"กล่องขนส่งผลไม้ห้องเย็น","A"],[2,"รถส่งผลผลิตถึงตลาด","A"],[3,"ไซโลข้าวเปลือก","A"],[8,"เล้าไก่กันความเครียดฝูง","A"],
@@ -65,42 +81,42 @@ const STORIES = [
   [5,"คอกปศุสัตว์กลางคืน","D"],[25,"ประตูโกดังกันขโมย","D"]
 ];
 // ---- สถานะ ----
-const claims = new Map();   // team -> {story, ts}
-let locked = false, myTeam = "", client = null;
+const claims = new Map();   // ชื่อผู้ใช้ -> {story, ts}
+let locked = false, me = "", area = "", client = null, stopped = false;
+let myClaim = null, beat = null, lockBeat = null;   // myClaim = {story, ts} ของเราเอง ส่งซ้ำทุก CLAIM_BEAT_MS
 const $ = (id) => document.getElementById(id);
-const validTeam = (t) => new RegExp("^team(0[1-9]|[1-9][0-9])$").test(t) && Number(t.slice(4)) <= MAX_TEAM;
-try { myTeam = localStorage.getItem("sf_team") || ""; } catch (e) {}
-if (validTeam(qs.get("team") || "")) myTeam = qs.get("team");
-$("team").value = myTeam;
-if (qs.get("teacher") === "1") $("teacher").style.display = "";
+const qs = new URLSearchParams(location.search);
+$("user").value = (qs.get("user") || "").trim().toLowerCase();    // ใส่ชื่อผู้ใช้ล่วงหน้าได้ รหัสผ่านต้องพิมพ์เองทุกครั้ง
+$("classcode").value = (qs.get("class") || "").trim();
 
 function owners() {
-  // เรื่อง -> ผู้ชนะ (เวลาเก่าสุด ถ้าเท่ากันเลขกลุ่มน้อยกว่าชนะ)
+  // เรื่อง -> ผู้ชนะ (เวลาเก่าสุด ถ้าเท่ากันชื่อผู้ใช้ที่น้อยกว่าชนะ)
   const best = new Map();
-  for (const [team, c] of claims) {
+  for (const [user, c] of claims) {
     const cur = best.get(c.story);
-    if (!cur || c.ts < cur.ts || (c.ts === cur.ts && team < cur.team)) best.set(c.story, { team, ts: c.ts });
+    if (!cur || c.ts < cur.ts || (c.ts === cur.ts && user < cur.user)) best.set(c.story, { user, ts: c.ts });
   }
   return best;
 }
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "show " + kind; }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const isOnline = () => !!client && client.connected;
 
 function render() {
-  const own = owners(), mine = claims.get(myTeam);
+  const own = owners(), mine = claims.get(me);
   const list = $("list"); list.replaceChildren();
   for (const k of Object.keys(KITS)) {
     list.append(el("div", "kit", KITS[k]));
     const grid = el("div", "grid");
     for (const [n, name] of STORIES.filter((s) => s[2] === k)) {
-      const o = own.get(n), isMine = o && o.team === myTeam;
+      const o = own.get(n), isMine = !!o && o.user === me;
       const card = el("div", "s" + (isMine ? " mine" : o ? " taken" : ""));
       const t = el("div", "t"); t.append(el("span", "n", String(n)), document.createTextNode(name)); card.append(t);
       const st = el("div", "st " + (isMine ? "mine" : o ? "taken" : "free"),
-        isMine ? "กลุ่มของเรา (" + myTeam + ")" : o ? "มีเจ้าของแล้ว: " + o.team : "ว่าง");
+        isMine ? "กลุ่มของเรา (" + me + ")" : o ? "มีเจ้าของแล้ว: " + o.user : "ว่าง");
       card.append(st);
       const btn = el("button", isMine ? "" : "pri", isMine ? "ยกเลิกเรื่องนี้" : "เลือกเรื่องนี้");
-      btn.disabled = locked || !client || !client.connected || !validTeam(myTeam) || (!!o && !isMine);
+      btn.disabled = locked || !isOnline() || !me || (!!o && !isMine);
       btn.onclick = () => isMine ? release() : claim(n);
       card.append(btn);
       grid.append(card);
@@ -109,74 +125,126 @@ function render() {
   }
   $("lockchip").textContent = locked ? "ปิดรับแล้ว" : "เปิดรับ";
   $("lockchip").className = "chip " + (locked ? "off" : "on");
-  if (mine && own.get(mine.story) && own.get(mine.story).team !== myTeam) {
+  $("teacher").style.display = me && TEACHERS.includes(me) ? "" : "none";
+  if (mine && own.get(mine.story) && own.get(mine.story).user !== me) {
     say("เรื่อง " + mine.story + " มีกลุ่มอื่นกดก่อน กรุณาเลือกเรื่องอื่น", "bad");
   }
 }
+function pub(sub, obj) {
+  if (!isOnline()) return false;
+  client.publish(area + "/" + me + "/" + sub, JSON.stringify(obj), { qos: 1 });
+  return true;
+}
+function sendClaim() { if (myClaim) pub("claim", { story: myClaim.story, ts: myClaim.ts }); }
 function claim(n) {
-  if (!validTeam(myTeam)) { say("ใส่เลขกลุ่มก่อน เช่น team05", "bad"); return; }
+  if (!me) { say("ต่อ broker ด้วยชื่อผู้ใช้กับรหัสผ่านก่อน", "bad"); return; }
   const o = owners().get(n);
-  if (o && o.team !== myTeam) { say("เรื่องนี้มีเจ้าของแล้ว", "bad"); return; }
-  const body = JSON.stringify({ team: myTeam, story: n, ts: Date.now() });
-  client.publish(ROOT + "/claims/" + myTeam, body, { qos: 1, retain: true }, (err) => {
-    if (err) { say("ส่งไม่สำเร็จ ลองใหม่", "bad"); return; }
-    say("ส่งแล้ว กำลังตรวจว่าได้เรื่อง " + n + " หรือไม่…", "info");
-    setTimeout(() => {
-      const w = owners().get(n);
-      if (w && w.team === myTeam) say("ได้เรื่อง " + n + " แล้ว", "ok");
-      else say("เรื่อง " + n + " มีกลุ่มอื่นกดก่อน กรุณาเลือกเรื่องอื่น", "bad");
-    }, 2500);
-  });
+  if (o && o.user !== me) { say("เรื่องนี้มีเจ้าของแล้ว", "bad"); return; }
+  myClaim = { story: n, ts: Date.now() };
+  claims.set(me, myClaim);
+  if (!pub("claim", { story: n, ts: myClaim.ts })) { say("ส่งไม่สำเร็จ ลองใหม่", "bad"); return; }
+  say("ส่งแล้ว กำลังตรวจว่าได้เรื่อง " + n + " หรือไม่…", "info");
+  render();
+  setTimeout(() => {
+    const w = owners().get(n);
+    if (w && w.user === me) say("ได้เรื่อง " + n + " แล้ว", "ok");
+    else say("เรื่อง " + n + " มีกลุ่มอื่นกดก่อน กรุณาเลือกเรื่องอื่น", "bad");
+  }, 2500);
 }
 function release() {
-  client.publish(ROOT + "/claims/" + myTeam, "", { qos: 1, retain: true }, () => say("ยกเลิกแล้ว เลือกเรื่องใหม่ได้", "info"));
+  myClaim = null;
+  claims.delete(me);
+  pub("claim", { story: 0, ts: Date.now() });   // story 0 = ไม่เลือกเรื่องไหน
+  say("ยกเลิกแล้ว เลือกเรื่องใหม่ได้", "info");
+  render();
 }
-$("save").onclick = () => {
-  const t = $("team").value.trim().toLowerCase();
-  if (!validTeam(t)) { say("เลขกลุ่มต้องเป็น team01 ถึง team" + String(MAX_TEAM).padStart(2, "0"), "bad"); return; }
-  myTeam = t; try { localStorage.setItem("sf_team", t); } catch (e) {}
-  say("ใช้กลุ่ม " + t, "info"); render();
-};
 $("csv").onclick = () => {
-  const own = owners(), rows = [["story", "name", "kit", "team", "claimed_at"]];
+  const own = owners(), rows = [["story", "name", "kit", "username", "claimed_at"]];
   for (const [n, name, k] of [...STORIES].sort((a, b) => a[0] - b[0])) {
     const o = own.get(n);
-    rows.push([n, name, k, o ? o.team : "", o ? new Date(o.ts).toISOString() : ""]);
+    rows.push([n, name, k, o ? o.user : "", o ? new Date(o.ts).toISOString() : ""]);
   }
   const csv = "﻿" + rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const a = el("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "project_signup.csv"; a.click();
 };
-$("lock").onclick = () => client.publish(ROOT + "/lock", JSON.stringify({ locked: true, ts: Date.now() }), { qos: 1, retain: true });
-$("unlock").onclick = () => client.publish(ROOT + "/lock", JSON.stringify({ locked: false, ts: Date.now() }), { qos: 1, retain: true });
+function setLock(v) {
+  locked = v;
+  pub("lock", { locked: v, ts: Date.now() });
+  clearInterval(lockBeat);
+  lockBeat = v ? setInterval(() => pub("lock", { locked: true, ts: Date.now() }), CLAIM_BEAT_MS) : null;   // หน้าที่เปิดทีหลังจะได้รู้ว่าปิดรับแล้ว
+  render();
+}
+$("lock").onclick = () => setLock(true);
+$("unlock").onclick = () => setLock(false);
 
 function onMessage(topic, payload) {
-  const text = payload.toString();
-  if (topic === ROOT + "/lock") {
-    try { locked = !!JSON.parse(text).locked; } catch (e) { locked = false; }
-    render(); return;
+  // class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim หรือ /lock · ชื่อผู้ใช้มาจากหัวข้อ (broker ให้แต่ละคนส่งได้เฉพาะหัวข้อของตัวเอง)
+  if (payload.length > 256 || !topic.startsWith(area + "/")) return;
+  const parts = topic.slice(area.length + 1).split("/");
+  if (parts.length !== 2 || !USER_OK.test(parts[0])) return;
+  const [user, kind] = parts;
+  let c;
+  try { c = JSON.parse(payload.toString()); } catch (e) { return; }
+  if (!c || typeof c !== "object" || Array.isArray(c)) return;
+  if (kind === "lock") {
+    if (TEACHERS.includes(user) && typeof c.locked === "boolean") { locked = c.locked; render(); }
+    return;
   }
-  const team = topic.slice((ROOT + "/claims/").length);
-  if (!validTeam(team)) return;
-  if (!text) { claims.delete(team); render(); return; }
-  try {
-    const c = JSON.parse(text), ok = STORIES.some((s) => s[0] === c.story);
-    if (c.team === team && ok && typeof c.ts === "number" && c.ts >= OPEN_FROM && c.ts <= Date.now() + 60000) {
-      claims.set(team, { story: c.story, ts: c.ts });
-    } else { claims.delete(team); }
-  } catch (e) { claims.delete(team); }
+  if (kind !== "claim") return;
+  if (user === me) return;   // ของเราเอง จำไว้ในหน้านี้แล้ว
+  const timeOk = typeof c.ts === "number" && c.ts >= OPEN_FROM && c.ts <= Date.now() + 60000;
+  if (c.story === 0 && timeOk) claims.delete(user);
+  else if (timeOk && STORIES.some((s) => s[0] === c.story)) {
+    const cur = claims.get(user);
+    if (!cur || cur.story !== c.story || c.ts < cur.ts) claims.set(user, { story: c.story, ts: c.ts });   // ส่งซ้ำเรื่องเดิมไม่ขยับเวลา
+  }
   render();
 }
 function connect() {
-  client = mqtt.connect(BROKER_URL, { clientId: "sf-signup-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
-  client.on("connect", () => {
+  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value, code = $("classcode").value.trim();
+  // ชื่อผู้ใช้ผิดรูปแบบ ไม่มีรหัสผ่าน หรือรหัสรุ่นผิดรูปแบบ ไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(user) || !pass) { say("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
+  if (!CLASS_OK.test(code)) { say("ใส่รหัสรุ่น (ผู้สอนบอก หรือดูที่ /me)", "bad"); return; }
+  if (client) client.end(true);
+  clearInterval(beat); clearInterval(lockBeat);
+  stopped = false;
+  me = user; area = "class/" + code;
+  history.replaceState(null, "", "?" + new URLSearchParams({ user, class: code }).toString());   // รหัสผ่านไม่ใส่ในลิงก์
+  const c = mqtt.connect(BROKER_URL, { clientId: "sf-signup-" + Math.random().toString(16).slice(2, 10),
+                                       username: user, password: pass, connectTimeout: 20000, reconnectPeriod: 5000 });
+  client = c;
+  $("pass").value = "";   // ไม่เก็บรหัสผ่านไว้ในช่อง
+  $("conn").textContent = "กำลังต่อ broker…"; $("conn").className = "chip";
+  c.on("connect", () => {
+    if (c !== client) return;
     $("conn").textContent = "ต่อ broker แล้ว"; $("conn").className = "chip on";
-    client.subscribe([ROOT + "/claims/+", ROOT + "/lock"], { qos: 1 }); render();
+    c.subscribe([area + "/+/claim", area + "/+/lock"], { qos: 1 });
+    sendClaim();
+    beat = setInterval(sendClaim, CLAIM_BEAT_MS);
+    render();
   });
-  client.on("close", () => { $("conn").textContent = "หลุดจาก broker กำลังต่อใหม่"; $("conn").className = "chip off"; render(); });
-  client.on("message", onMessage);
+  c.on("close", () => {
+    if (c !== client || stopped) return;
+    clearInterval(beat);
+    $("conn").textContent = "หลุดจาก broker กำลังต่อใหม่"; $("conn").className = "chip off"; render();
+  });
+  c.on("error", (err) => {
+    if (c !== client) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      c.end(true);
+      $("conn").textContent = "ต่อไม่ได้"; $("conn").className = "chip off";
+      say("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", "bad");
+      render();
+    } else {
+      say("ผิดพลาด: " + String((err && err.message) || err).slice(0, 120), "bad");
+    }
+  });
+  c.on("message", onMessage);
 }
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 render();
-connect();
 </script>
 </body>
 </html>

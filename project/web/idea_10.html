@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <!--
   idea_10.html - ห้องบ่มกล้วย: แถบสีเปลือก 5 ขั้น เวลาพร้อมขายโดยประมาณ และแถบช่วงอุณหภูมิ
-  เปิดแบบนี้: web/idea_10.html?team=team05  (หรือพิมพ์ทีมในช่องบนหน้า)
-  ฟัง bento-aiot/<ทีม>/# (บอร์ดส่ง /event เมื่อระดับเปลี่ยน) ส่งคำสั่งเข้า bento-aiot/<ทีม>/cmd
+  เปิดหน้านี้แล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) แล้วกด ต่อ
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์) ใส่ชื่อผู้ใช้ล่วงหน้าได้: idea_10.html?user=<ชื่อผู้ใช้>
+  ฟัง bento/<ชื่อผู้ใช้>/# (บอร์ดส่ง /event เมื่อระดับเปลี่ยน) ส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd
   คีย์จากบอร์ด: id crop level alert temp_c rh sun_c + ripe_pct out_s (ดู project/idea_10_banana_ripening.py)
   กฎฝั่งแอป: level 2 = ป้ายแดง "บ่มหลุดช่วง" และบอกว่าเวลาพร้อมขายเลื่อนออกไป
-  broker สาธารณะ ไม่มีรหัสผ่าน ใครก็อ่านและสั่งได้ ห้ามส่งของลับ
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
 -->
 <html lang="th">
 <head>
@@ -57,11 +58,15 @@
     <p class="sub">สีเปลือกถึงขั้นไหน และพร้อมขายเมื่อไร</p>
   </div>
   <div class="row">
-    <input id="team" size="10" placeholder="team05" aria-label="ชื่อทีม">
-    <button id="go">ต่อ</button>
+    <form id="login" class="row">
+      <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+      <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+      <button type="submit" id="go">ต่อ</button>
+    </form>
     <span id="conn" class="sub">ยังไม่ต่อ</span>
   </div>
 </header>
+<p class="sub" style="margin:8px 0 0">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <div id="alarm" role="alert"></div>
 
 <section class="card">
@@ -107,8 +112,8 @@
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const LEVEL_TH = ["บ่มอยู่ พอดี", "เริ่มหลุดช่วง", "หลุดช่วงมาก"];
 const LEVEL_VAR = ["--ok", "--warn", "--bad"];
 const ALERT_TH = { ok: "พอดี", cold: "ห้องเย็นไป", hot: "ห้องร้อนไป", dry: "เปลือกแห้ง", wet: "ชื้นเกิน" };
@@ -118,12 +123,12 @@ const PEEL = [["#3e8e41", "เขียว"], ["#8dbf3a", "เขียวอม
 const T_MIN = 12, T_MAX = 40;                   // ช่วงที่วาดบนแถบอุณหภูมิ
 const $ = (id) => document.getElementById(id);
 const rows = [];
-let client = null, team = "", crop = CROPS.hom;
+let client = null, user = "", area = "", crop = CROPS.hom;   // area = พื้นที่ของเรา bento/<ชื่อผู้ใช้>
+let stopped = false;   // true เมื่อบัญชีไม่ถูก: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
 
 function num(v) { return (typeof v === "number" && Number.isFinite(v)) ? v : null; }
 function str(v, max) { return typeof v === "string" ? v.slice(0, max || 40) : ""; }
 function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-function okTeam(t) { return /^team[0-9a-z_]{2,16}$/i.test(t) && t !== "teamXX" && t !== "team00"; }
 function alertTh(code) { return str(code, 60).split("+").map((c) => ALERT_TH[c] || c).join(" + "); }
 function setConn(t, ok) { $("conn").textContent = t; $("conn").style.color = cssVar(ok ? "--ok" : "--warn"); }
 function xOf(c) { return Math.max(0, Math.min(320, (c - T_MIN) * 320 / (T_MAX - T_MIN))); }
@@ -198,20 +203,35 @@ function onMessage(topic, payload) {
 }
 
 function connect() {
-  team = $("team").value.trim();
-  if (!okTeam(team)) { setConn("ใส่ทีม เช่น team05", false); return; }
-  history.replaceState(null, "", "?team=" + encodeURIComponent(team));
+  const typed = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(typed) || !pass) { setConn("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", false); return; }
+  user = typed;
+  area = "bento/" + user;
+  stopped = false;
   if (client) client.end(true);
-  client = mqtt.connect(BROKER_URL, { clientId: "idea10-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
+  client = mqtt.connect(BROKER_URL, { clientId: "idea10-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000,
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
   setConn("กำลังต่อ...", false);
-  client.on("connect", () => { setConn("ต่อแล้ว " + team, true); client.subscribe(ROOT + "/" + team + "/#"); });
-  client.on("close", () => setConn("หลุด กำลังต่อใหม่...", false));
+  client.on("connect", () => { setConn("ต่อแล้ว (" + area + ")", true); client.subscribe(area + "/#"); });
+  client.on("close", () => { if (!stopped) setConn("หลุด กำลังต่อใหม่...", false); });
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      client.end(true);
+      setConn("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", false);
+    } else {
+      setConn("ผิดพลาด: " + String(err.message).slice(0, 120), false);
+    }
+  });
   client.on("message", onMessage);
 }
 
 function toBoard(obj) {
   if (!client || !client.connected) { $("cmdMsg").textContent = "ยังไม่ได้ต่อ broker"; return; }
-  client.publish(ROOT + "/" + team + "/cmd", JSON.stringify(obj));
+  client.publish(area + "/cmd", JSON.stringify(obj));
   $("cmdMsg").textContent = "ส่งแล้ว: " + JSON.stringify(obj);
 }
 
@@ -226,12 +246,12 @@ function downloadCsv() {
   const text = [head.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "banana_" + team + ".csv";
+  a.href = url; a.download = "banana_" + user + ".csv";
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
 
-$("go").addEventListener("click", connect);
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 $("ack").addEventListener("click", () => toBoard({ cmd: "ack" }));
 $("set").addEventListener("click", () => {
   const v = Number($("thi").value);
@@ -242,9 +262,9 @@ $("set").addEventListener("click", () => {
 $("csv").addEventListener("click", downloadCsv);
 
 buildPeel(); drawPeel(0); drawBand();
-team = new URLSearchParams(location.search).get("team") || "";
-$("team").value = team;
-if (okTeam(team)) connect(); else setConn("ใส่ทีมแล้วกด ต่อ", false);
+const fromUrl = new URLSearchParams(location.search).get("user");
+if (fromUrl) $("user").value = fromUrl;
+setConn("ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด ต่อ", false);
 </script>
 </body>
 </html>

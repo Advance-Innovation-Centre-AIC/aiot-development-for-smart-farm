@@ -6,7 +6,10 @@
 <title>พ่นหมอกโรงกล้วยไม้</title>
 <!--
   เรื่อง 16 · พ่นหมอกโรงกล้วยไม้ (คู่กับ project/idea_16_orchid_mist.py)
-  เปิดแบบนี้: idea_16.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม)
+  เปิดหน้านี้แล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) แล้วกด ต่อ
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์) ใส่ชื่อผู้ใช้ล่วงหน้าได้: idea_16.html?user=<ชื่อผู้ใช้>
+  ฟัง bento/<ชื่อผู้ใช้>/telemetry และส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd (ชุดเดียวกับบอร์ด)
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
   ภาพหลัก: มาตรครึ่งวงกลมความชื้นอากาศ แบ่งช่วง แห้ง / พอดี / ชื้นเกิน + แถบหยดหมอก 12 รอบล่าสุด
   กฎของหน้านี้: ความชื้นต่ำกว่า 50 % ติดกัน 3 รายงาน และหมอกไม่ได้พ่นอยู่ = ขึ้นป้าย "ควรพ่นหมอก"
                พร้อมปุ่มพ่นสั้น 10 วินาที (หน้าเว็บไม่สั่งเอง คนต้องกดเอง)
@@ -76,11 +79,15 @@ footer { max-width: 560px; margin: auto; padding: 16px; color: var(--dim); font-
   <h1>โรงกล้วยไม้ พ่นหมอกจากมือถือ</h1>
   <p>ความชื้นอากาศตกตอนบ่าย ใบและรากเหี่ยว ดูจากที่นี่แล้วสั่งพ่นได้เลย</p>
   <div class="teamrow">
-    <label class="muted">ทีม <input id="team" size="10" autocomplete="off"></label>
-    <button id="go" class="alt">เชื่อมต่อ</button>
+    <form id="login" class="teamrow">
+      <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+      <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+      <button type="submit" id="go" class="alt">ต่อ</button>
+    </form>
     <span id="status" class="muted">ยังไม่ต่อ</span>
   </div>
 </header>
+<p class="muted" style="margin:8px 16px 0">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <main>
   <div id="advice"><b id="advice_t">อากาศแห้ง 3 รายงานติด ควรพ่นหมอก</b><button id="quick" class="mist">พ่น 10 วินาที</button></div>
   <section class="card">
@@ -123,16 +130,17 @@ footer { max-width: 560px; margin: auto; padding: 16px; color: var(--dim); font-
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 "use strict";
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const RH_DRY = 50, RH_WET = 90, DRY_RUN = 3, SLOTS = 12;
 const NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
 const rows = [];
 const bursts = [];        // เวลาเริ่มพ่นแต่ละรอบ (ใหม่สุดท้ายสุด)
 let client = null, lastAt = 0, dryStreak = 0, lastCount = null;
-let team = new URLSearchParams(location.search).get("team") || "";
-$("team").value = team;
+let user = "", area = "";   // area = พื้นที่ของเรา bento/<ชื่อผู้ใช้>
+let stopped = false;   // true เมื่อบัญชีไม่ถูก: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
+{ const fromUrl = new URLSearchParams(location.search).get("user"); if (fromUrl) $("user").value = fromUrl; }
 
 function setStatus(text, ok) { const s = $("status"); s.textContent = text; s.className = ok ? "ok" : "bad"; }
 function num(v, lo, hi) { return (typeof v === "number" && isFinite(v) && v >= lo && v <= hi) ? Math.round(v) : null; }
@@ -218,7 +226,7 @@ setInterval(() => {
 
 function send(obj) {
   if (!client || !client.connected) { setStatus("ยังไม่ต่อ broker", false); return; }
-  client.publish(ROOT + "/" + team + "/cmd", JSON.stringify(obj));
+  client.publish(area + "/cmd", JSON.stringify(obj));
   setStatus("ส่ง " + JSON.stringify(obj), true);
 }
 
@@ -234,20 +242,36 @@ function downloadCsv() {
   const text = [head.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "orchid_mist_" + team + ".csv";
+  a.href = url; a.download = "orchid_mist_" + user + ".csv";
   document.body.append(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
 
 function connect() {
-  team = $("team").value.trim();
-  if (!/^team[0-9a-z_]{2,20}$/.test(team) || team === "team00") { setStatus("ใส่เลขทีม เช่น team05", false); return; }
+  const typed = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(typed) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", false); return; }
+  user = typed;
+  area = "bento/" + user;
+  stopped = false;
   if (client) client.end(true);
   lastCount = null;
-  client = mqtt.connect(BROKER_URL, { clientId: "idea16-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
+  client = mqtt.connect(BROKER_URL, { clientId: "idea16-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000,
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
   setStatus("กำลังต่อ...", false);
-  client.on("connect", () => { setStatus("ต่อแล้ว " + ROOT + "/" + team, true); client.subscribe(ROOT + "/" + team + "/#"); });
-  client.on("close", () => setStatus("หลุด กำลังต่อใหม่...", false));
+  client.on("connect", () => { setStatus("ต่อแล้ว (" + area + ")", true); client.subscribe(area + "/#"); });
+  client.on("close", () => { if (!stopped) setStatus("หลุด กำลังต่อใหม่...", false); });
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      client.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", false);
+    } else {
+      setStatus("ผิดพลาด: " + String(err.message).slice(0, 120), false);
+    }
+  });
   client.on("message", (topic, payload) => {
     let d = null;
     try { d = JSON.parse(payload.toString()); } catch (e) { d = null; }
@@ -256,7 +280,7 @@ function connect() {
 }
 
 function mist(sec) { send({ cmd: "pump", on: 1, sec }); }
-$("go").onclick = connect;
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 $("on").onclick = () => {
   const s = Number($("sec").value);
   mist(Number.isInteger(s) && s > 0 ? Math.min(s, 30) : 10);
@@ -268,7 +292,7 @@ $("sayb").onclick = () => send({ cmd: "say", text: $("say").value.replace(/[^ -~
 $("csv").onclick = downloadCsv;
 drawGauge(null);
 drawDrops();
-if (team) connect(); else setStatus("ใส่เลขทีมแล้วกดเชื่อมต่อ", false);
+setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด ต่อ", false);
 </script>
 </body>
 </html>

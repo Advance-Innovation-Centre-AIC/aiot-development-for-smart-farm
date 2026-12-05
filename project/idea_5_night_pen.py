@@ -4,14 +4,15 @@
 # จอ: นาฬิกากะกลางคืน + เวลาสงบ + บันทึก 3 ครั้งล่าสุดของคืนนี้ · ไซเรนซ้ำทุก BEEP_MS จนรับทราบ
 # ทีมต้องแก้ 3 อย่าง: 1) MIN_CM SPAN_CM CONFIRM_N จากการลองเดินเอง 2) หัวจอและป้าย 3) คำบนจอไฟ RGB และเสียง
 # MQTT (ใหม่ ไม่มีในสัญญา) ทาง event เฉพาะตอนเกิด · รับ cmd {"cmd":"ack"} อย่างเดียว:
-#   {"id":"team05","event":"intruder","count":3,"cm":120,"shift_s":1830,"quiet_s":600}
-#   {"id":"team05","event":"clear","count":3}  {"id":"team05","event":"armed","on":0}
-#   {"id":"team05","event":"ack","by":"app","count":3} (by app/sw6)
+#   {"id":"user01","event":"intruder","count":3,"cm":120,"shift_s":1830,"quiet_s":600}
+#   {"id":"user01","event":"clear","count":3}  {"id":"user01","event":"armed","on":0}
+#   {"id":"user01","event":"ack","by":"app","count":3} (by app/sw6)
 #   คีย์เพิ่ม: shift_s = เฝ้ามากี่วินาทีแล้วคืนนี้ · quiet_s = สงบมากี่วินาทีก่อนครั้งนี้
 # เกณฑ์ = ค่าสาธิต ไม่ใช่ระบบรักษาความปลอดภัยจริง
 #
 # ลองเล่น : ถอยห่างตอนเริ่ม แล้วเดินเข้าหา · VR3 = รั้วคอก · SW5 = เปิด/ปิดเฝ้า · SW6 = รับทราบ
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM · Emulator: VR1 = ระยะเป้า, Shake = เคลื่อนไหว
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD · Emulator: VR1 = ระยะเป้า, Shake = เคลื่อนไหว
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 
 import buttons
 import json
@@ -26,11 +27,15 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-farm-" + TEAM       # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC_EVENT = "bento-aiot/" + TEAM + "/event"
-TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-pen")[:31]  # ไม่เกิน 31 ตัว
+TOPIC_EVENT = "bento/" + USERNAME + "/event"
+TOPIC_CMD = "bento/" + USERNAME + "/cmd"
 BEEP_MS = 5000  # ไซเรนซ้ำทุกกี่ ms จนมีคนรับทราบ
 MIN_CM, SPAN_CM = 50, 200  # VR3 ตั้งรั้วคอกได้ 50-250 cm
 CONFIRM_N = 3  # ต้องเห็นติดกันกี่รอบถึงเชื่อ (1 ขึ้นไป)
@@ -160,26 +165,29 @@ def mmss(sec):
 
 # ---- 3b) เครือข่าย ----
 def connect_broker(w):
-    for n in (1, 2, 3):
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def go_online(w):
     # "" = ต่อแล้ว · ไม่ได้ = เฝ้าออฟไลน์ต่อ
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit() or TEAM == "team00":
-        return "แก้ TEAM ก่อน"
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        return "แก้ USERNAME กับ PASSWORD ก่อน"
     say(w, "ต่อ WiFi... จอนิ่งได้", COL_WARN)
     ui.poll()
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "WiFi ไม่ติด"
-    if not connect_broker(w) or not mqtt.subscribe(TOPIC_CMD):
-        return "broker ไม่ตอบ"
+    linked = connect_broker(w)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):  # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
@@ -310,7 +318,7 @@ def on_arm(w, g, sw5):
         g.armed, g.inside, g.streak, g.acked = armed, False, 0, True
         show_arm(w, armed)
         beep(76)
-        send(w, g, {"id": TEAM, "event": "armed", "on": 1 if armed else 0})
+        send(w, g, {"id": USERNAME, "event": "armed", "on": 1 if armed else 0})
 
 
 def on_ack(w, g, by):
@@ -319,7 +327,7 @@ def on_ack(w, g, by):
         g.acked = True
         say(w, "รับทราบแล้ว (" + by + ")", COL_SAFE)
         beep(76)
-        send(w, g, {"id": TEAM, "event": "ack", "by": by, "count": g.count})
+        send(w, g, {"id": USERNAME, "event": "ack", "by": by, "count": g.count})
 
 
 def on_radar(w, g, ok):
@@ -341,12 +349,12 @@ def decide(w, g, cm, alert_cm):
         w["log"].text("  ".join(g.log))
         w["n"].text("คืนนี้ %d ครั้ง" % g.count)
         g.acked, g.t_beep = False, now
-        send(w, g, {"id": TEAM, "event": "intruder", "count": g.count, "cm": cm,
+        send(w, g, {"id": USERNAME, "event": "intruder", "count": g.count, "cm": cm,
                     "shift_s": shift, "quiet_s": quiet})
         siren()
     elif was and not g.inside:
         g.acked, g.t_quiet = True, now
-        send(w, g, {"id": TEAM, "event": "clear", "count": g.count})
+        send(w, g, {"id": USERNAME, "event": "clear", "count": g.count})
         beep(79, 84)
 
 

@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <!--
   idea_20.html - เครื่องให้อาหารปลา: นาฬิกามื้ออาหาร ถังอาหาร และสมุดมื้อ สั่งให้อาหารจากมือถือ
-  เปิดแบบนี้: web/idea_20.html?team=team05  (หรือพิมพ์เลขกลุ่มในช่องบนหน้า)
-  ฟัง bento-aiot/<ทีม>/# · ส่งคำสั่งเข้า bento-aiot/<ทีม>/cmd · คู่กับบอร์ด project/idea_20_fish_feeder.py
+  เปิดแบบนี้: web/idea_20.html แล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่าน แล้วกด ต่อ
+  ใส่ชื่อผู้ใช้ล่วงหน้าได้: idea_20.html?user=<ชื่อผู้ใช้>
+  รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์)
+  ฟัง bento/<ชื่อผู้ใช้>/# · ส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd · คู่กับบอร์ด project/idea_20_fish_feeder.py
   คีย์ telemetry: soil = อาหารเหลือในบ่อ (VR1) · tank = อาหารในถังเก็บ (VR4) · pump = เครื่องให้อาหาร 0/1
                   meals = ให้ไปกี่มื้อ · next_s = อีกกี่วินาทีถึงมื้อถัดไป (0 = ถึงเวลา)
   กฎฝั่งแอป: บอร์ดเงียบเกิน 15 วินาที = ขึ้น "บอร์ดเงียบ" (telemetry ส่งทุก 5 วินาที)
   แอปคิดเอง: ถังอาหารลดมื้อละกี่ % แล้วประมาณว่าเหลืออีกกี่มื้อ
-  broker สาธารณะ ไม่มีรหัสผ่าน ใครก็อ่านและสั่งได้ ห้ามส่งของลับ
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
 -->
 <html lang="th">
 <head>
@@ -53,11 +56,13 @@
   <h1>เครื่องให้อาหาร<span>ปลา</span></h1>
   <p class="sub">เจ้าของไม่อยู่บ่อ: ดูว่าถึงมื้อหรือยัง อาหารในถังเหลือกี่มื้อ แล้วสั่งให้อาหารจากมือถือ</p>
   <div class="row">
-    <input id="team" size="10" placeholder="team05" autocomplete="off" aria-label="เลขทีม">
+    <input id="user" size="12" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+    <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
     <button id="go">ต่อ</button>
-    <div id="status">ใส่เลขทีม เช่น team05 แล้วกด ต่อ</div>
+    <div id="status">ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตร แล้วกด ต่อ</div>
   </div>
 </header>
+<p style="margin:0;padding:2px 16px 8px;font-size:.78rem;opacity:.8">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <div id="banner" role="status"></div>
 <main>
   <section>
@@ -119,17 +124,18 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const ROOT = "bento";            // พื้นที่ของเราคือ bento/<ชื่อผู้ใช้>
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const MEAL_EVERY_S = 120;            // ตรงกับ MEAL_EVERY_S บนบอร์ด
 const HOPPER_MIN = 10, POND_LOW = 30; // TANK_MIN และ SOIL_DRY บนบอร์ด
 const SILENT_MS = 15000;
-let client = null, lastSeen = 0, team = new URLSearchParams(location.search).get("team") || "";
+let client = null, lastSeen = 0, user = new URLSearchParams(location.search).get("user") || "";
 let lastPump = null, lastMeals = null, mealStartTank = null;
 const rows = [], drops = [];          // drops = ถังอาหารลดกี่ % ต่อมื้อ
 
 function num(v, lo, hi) { return (typeof v === "number" && isFinite(v) && v >= lo && v <= hi) ? v : null; }
-function okTeam(t) { return /^team[a-z0-9_]{2,20}$/.test(t) && t !== "teamXX" && t !== "team00"; }
+function okUser(u) { return USER_OK.test(u); }
 function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
 function setStatus(text, cls) { const s = $("status"); s.textContent = text; s.className = cls || ""; }
 function banner(text, cls) { const b = $("banner"); b.textContent = text || ""; b.className = text ? "show " + cls : ""; }
@@ -212,15 +218,27 @@ setInterval(() => {
 }, 1000);
 
 function connect() {
-  team = $("team").value.trim();
-  if (!okTeam(team)) { setStatus("ใส่เลขทีม เช่น team05", "bad"); return; }
-  history.replaceState(null, "", "?team=" + encodeURIComponent(team));
+  user = $("user").value.trim().toLowerCase();
+  const pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!okUser(user) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
   if (client) client.end(true);
   setStatus("กำลังต่อ broker...", "");
-  client = mqtt.connect(BROKER_URL, { clientId: "fishfeed-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
-  client.on("connect", () => { setStatus("ต่อแล้ว ฟัง " + ROOT + "/" + team + "/#", "ok"); client.subscribe(ROOT + "/" + team + "/#"); });
+  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด
+  client = mqtt.connect(BROKER_URL, { clientId: "fishfeed-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000,
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
+  client.on("connect", () => { setStatus("ต่อแล้ว ฟัง " + ROOT + "/" + user + "/#", "ok"); client.subscribe(ROOT + "/" + user + "/#"); });
   client.on("reconnect", () => setStatus("ต่อใหม่...", ""));
-  client.on("error", () => setStatus("ต่อ broker ไม่ได้", "bad"));
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      client.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", "bad");
+    } else {
+      setStatus("ต่อ broker ไม่ได้: " + String(err && err.message).slice(0, 80), "bad");
+    }
+  });
   client.on("message", (topic, payload) => {
     let o;
     try { o = JSON.parse(payload.toString()); } catch (e) { return; }
@@ -231,7 +249,7 @@ function connect() {
 
 function send(obj) {
   if (!client || !client.connected) { setStatus("ยังไม่ได้ต่อ broker", "bad"); return; }
-  client.publish(ROOT + "/" + team + "/cmd", JSON.stringify(obj));
+  client.publish(ROOT + "/" + user + "/cmd", JSON.stringify(obj));
 }
 
 document.querySelectorAll("button[data-cmd]").forEach((b) => b.addEventListener("click", () => send(JSON.parse(b.dataset.cmd))));
@@ -240,7 +258,7 @@ $("sayBtn").addEventListener("click", () => {
   if (text) send({ cmd: "say", text });
 });
 $("go").addEventListener("click", connect);
-$("team").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+["user", "pass"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); }));
 
 $("csv").addEventListener("click", () => {
   const head = ["time", "kind", "n", "pond_food_pct", "hopper_pct", "feeder", "meals", "next_s", "raw"];
@@ -249,15 +267,14 @@ $("csv").addEventListener("click", () => {
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "fish_feeder_" + (team || "team") + ".csv";
+  a.download = "fish_feeder_" + (user || "user") + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
-$("team").value = team;
+$("user").value = user;
 drawClock(null);
 drawHopper(null);
-if (okTeam(team)) connect();
 </script>
 </body>
 </html>

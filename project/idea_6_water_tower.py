@@ -6,8 +6,9 @@
 # ทีมต้องแก้ 3 อย่าง: 1) TANK_MIN PUMP_MAX_S จากค่าที่ลองเอง 2) หัวจอและป้าย 3) คำบนจอไฟ RGB และเสียง
 # เกณฑ์ = ค่าสาธิตในห้องเรียน
 #
-# ลองเล่น  : สั่งจาก project/web/idea_6.html?team=<เลขกลุ่ม>
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM (เลขกลุ่ม)
+# ลองเล่น  : สั่งจาก project/web/idea_6.html?user=<ชื่อผู้ใช้>
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 # กับดัก    : get_message() ไม่บล็อก ต้องถามทุก 100 ms
 
 import buttons
@@ -23,12 +24,16 @@ import wifi
 # ---- 1) ตั้งค่า ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-farm-" + TEAM       # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd"
-TOPIC = "bento-aiot/" + TEAM + "/telemetry"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-tower")[:31]  # ไม่เกิน 31 ตัว
+TOPIC_CMD = "bento/" + USERNAME + "/cmd"
+TOPIC = "bento/" + USERNAME + "/telemetry"
 BTN_NAMES = ("SW5", "SW6")
 PUMP_DEFAULT_S, PUMP_MAX_S = 10, 30    # ใครสั่ง 9999 วินาที ก็ได้แค่ 30
 TANK_MIN = 10  # หอถังต่ำกว่านี้ห้ามปั๊ม (ปั๊มดูดลม เดินตัวเปล่าจนพัง)
@@ -150,18 +155,12 @@ def handle_command(raw, tank):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_HALF)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_farm(w):
@@ -170,16 +169,20 @@ def connect_farm(w):
     ui.poll()                          # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    if not linked or not mqtt.subscribe(TOPIC_CMD):     # subscribe ต้องมาหลัง connect เสมอ
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):  # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
 def send_report(n, soil, tank, running, refused, tank_lo):
     # publish ตอนสายหลุดโยน OSError
     try:
-        mqtt.publish(TOPIC, json.dumps({"id": TEAM, "n": n, "soil": soil, "tank": tank,
+        mqtt.publish(TOPIC, json.dumps({"id": USERNAME, "n": n, "soil": soil, "tank": tank,
                                         "pump": 1 if running else 0, "sim": "soil tank",
                                         "refused": refused, "tank_lo": tank_lo}))
         return True
@@ -298,8 +301,8 @@ def main():
     w = build_screen()
     pump = led_named("RGB_BLUE")
     rgbmatrix.clear()
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit():
-        stop(w, pump, "แก้ TEAM เป็นเลขกลุ่มก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, pump, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_farm(w)
     if problem:
         stop(w, pump, problem)

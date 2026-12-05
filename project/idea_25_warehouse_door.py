@@ -4,13 +4,13 @@
 # จอ: บานประตู + สองเขต (หน้าโกดัง/ประตู) + นับถอยหลังก่อนเฝ้า
 # ทีมต้องแก้ 3 อย่าง: 1) MIN_CM SPAN_CM CONFIRM_N EXIT_S 2) หัวจอและป้าย 3) คำบนจอไฟ RGB และเสียง
 # MQTT (ใหม่ ไม่มีในสัญญา) ทาง event เฉพาะตอนเกิด · รับ cmd {"cmd":"ack"} อย่างเดียว:
-#   ทุกข้อความมี "id":"team05","event":ชื่อ  intruder {"count":3,"cm":60,"loiter":5}  clear {"count":3,"loiter":5}
+#   ทุกข้อความมี "id":"<ชื่อผู้ใช้>","event":ชื่อ  intruder {"count":3,"cm":60,"loiter":5}  clear {"count":3,"loiter":5}
 #   armed {"on":1,"delay_s":15}  ack {"by":"app","count":3} (by app/sw6)
 #   คีย์เพิ่ม: loiter = เข้าเขตหน้าโกดังกี่ครั้ง · delay_s = รอกี่วิก่อนเฝ้า
 # เกณฑ์ = ค่าสาธิต ไม่ใช่ระบบรักษาความปลอดภัยจริง
 #
 # ลองเล่น : ถอยห่าง รอนับถอยหลัง แล้วเดินเข้าหา · VR3 = เขตประตู · SW5 เฝ้า · SW6 รับทราบ
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM · Emulator: VR1 = ระยะเป้า, Shake = เคลื่อนไหว
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD · Emulator: VR1 = ระยะเป้า, Shake = เคลื่อนไหว
 
 import buttons
 import json
@@ -25,11 +25,16 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-farm-" + TEAM
-TOPIC_EVENT = "bento-aiot/" + TEAM + "/event"
-TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
+
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-door")[:31]  # ไม่เกิน 31 ตัว
+TOPIC_EVENT = "bento/" + USERNAME + "/event"
+TOPIC_CMD = "bento/" + USERNAME + "/cmd"
 BEEP_MS = 5000  # ไซเรนซ้ำทุกกี่ ms จนมีคนรับทราบ
 MIN_CM, SPAN_CM = 30, 120  # VR3 เขตประตู 30-150 cm · หน้าโกดัง = 2 เท่า
 CONFIRM_N = 3  # ต้องเห็นติดกันกี่รอบถึงเชื่อ (1 ขึ้นไป)
@@ -153,26 +158,29 @@ def confirm(inside, streak, near):
 
 # ---- 3b) เครือข่าย ----
 def connect_broker(w):
-    for n in (1, 2, 3):
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def go_online(w):
     # "" = ต่อแล้ว · ไม่ได้ = เฝ้าออฟไลน์ต่อ
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit() or TEAM == "team00":
-        return "แก้ TEAM ก่อน"
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        return "แก้ USERNAME กับ PASSWORD ก่อน"
     say(w, "ต่อ WiFi... จอนิ่งได้", COL_HAZ)
     ui.poll()
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "WiFi ไม่ติด"
-    if not connect_broker(w) or not mqtt.subscribe(TOPIC_CMD):
-        return "broker ไม่ตอบ"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อกับรหัส"
+    if not mqtt.subscribe(TOPIC_CMD):  # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน"
     return ""
 
 
@@ -304,7 +312,7 @@ def start_guard(w, g):
         say(w, "จำฉากไม่สำเร็จ ใช้ฉากเดิม", COL_BAD)
     g.t_arm = time.ticks_ms()
     beep(72, 79)
-    send(w, g, {"id": TEAM, "event": "armed", "on": 1, "delay_s": EXIT_S})
+    send(w, g, {"id": USERNAME, "event": "armed", "on": 1, "delay_s": EXIT_S})
 
 
 def on_arm(w, g, sw5):
@@ -321,7 +329,7 @@ def on_arm(w, g, sw5):
         g.near, g.nstreak, g.t_arm = False, 0, time.ticks_ms()
         show_arm(w, armed)
         beep(76)
-        send(w, g, {"id": TEAM, "event": "armed", "on": 1 if armed else 0,
+        send(w, g, {"id": USERNAME, "event": "armed", "on": 1 if armed else 0,
                     "delay_s": EXIT_S if armed else 0})
 
 
@@ -331,7 +339,7 @@ def on_ack(w, g, by):
         g.acked = True
         say(w, "รับทราบแล้ว (" + by + ")", COL_OK)
         beep(76)
-        send(w, g, {"id": TEAM, "event": "ack", "by": by, "count": g.count})
+        send(w, g, {"id": USERNAME, "event": "ack", "by": by, "count": g.count})
 
 
 def on_radar(w, g, ok):
@@ -355,11 +363,11 @@ def decide(w, g, cm, door, now):
         g.count += 1
         w["last"].text("ครั้งที่ %d ระยะ %d cm" % (g.count, cm))
         g.acked, g.t_beep = False, now
-        send(w, g, {"id": TEAM, "event": "intruder", "count": g.count, "cm": cm, "loiter": g.loiter})
+        send(w, g, {"id": USERNAME, "event": "intruder", "count": g.count, "cm": cm, "loiter": g.loiter})
         siren()
     elif was and not g.inside:
         g.acked = True
-        send(w, g, {"id": TEAM, "event": "clear", "count": g.count, "loiter": g.loiter})
+        send(w, g, {"id": USERNAME, "event": "clear", "count": g.count, "loiter": g.loiter})
         beep(79, 84)
     if g.inside != was or g.near != was_near:
         w["count"].text("เดินผ่านหน้าโกดัง %d  ถึงประตู %d ครั้ง" % (g.loiter, g.count))

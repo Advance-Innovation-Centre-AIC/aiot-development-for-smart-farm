@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <!--
   idea_25.html - ประตูโกดังกันขโมย: แผงยามโกดัง แผนผังเขตหน้าประตู นับถอยหลังก่อนเฝ้า และชั่วโมงที่มีคนมา
-  เปิดแบบนี้: web/idea_25.html?team=team05  (หรือพิมพ์เลขกลุ่มในช่องบนหน้า)
-  ฟัง bento-aiot/<ทีม>/# · ส่งคำสั่งเข้า bento-aiot/<ทีม>/cmd · คู่กับบอร์ด project/idea_25_warehouse_door.py
+  เปิดแบบนี้: web/idea_25.html แล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่าน แล้วกด ต่อ
+  ใส่ชื่อผู้ใช้ล่วงหน้าได้: idea_25.html?user=<ชื่อผู้ใช้>
+  รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์)
+  ฟัง bento/<ชื่อผู้ใช้>/# · ส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd · คู่กับบอร์ด project/idea_25_warehouse_door.py
   event: intruder {count, cm, loiter} · clear {count, loiter} · ack {by, count} · armed {on, delay_s}
   กฎฝั่งแอป: event intruder = เตือนแดง + เสียง · ไม่มีใครรับทราบเกิน 60 วินาที = เตือนขั้นสอง ให้โทรหายาม
-  broker สาธารณะ ไม่มีรหัสผ่าน ใครก็อ่านและสั่งได้ ห้ามส่งของลับ
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
 -->
 <html lang="th">
 <head>
@@ -58,12 +61,14 @@
   <h1>ยามประตูโกดัง</h1>
   <p class="sub">โจรงัดประตูโกดังเก็บปุ๋ยและเครื่องมือตอนกลางคืน: หน้านี้บอกทันทีที่มีคนถึงประตู</p>
   <div class="row">
-    <input id="team" size="10" placeholder="team05" autocomplete="off" aria-label="เลขทีม">
+    <input id="user" size="12" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+    <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
     <button id="go">ต่อ</button>
     <button id="sound">เปิดเสียง</button>
-    <span id="status">ใส่เลขทีม เช่น team05 แล้วกด ต่อ</span>
+    <span id="status">ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตร แล้วกด ต่อ</span>
   </div>
 </header>
+<p style="margin:0;padding:2px 16px 8px;font-size:.78rem;opacity:.8">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <div id="alert" class=""><b id="alertTxt">ยังไม่ได้ยินจากโกดัง</b><button id="ack">รับทราบ</button></div>
 <main>
   <section>
@@ -106,16 +111,17 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const ROOT = "bento";            // พื้นที่ของเราคือ bento/<ชื่อผู้ใช้>
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const ESCALATE_MS = 60000;           // ไม่มีใครรับทราบนานเกินนี้ = เตือนขั้นสอง
 const REF_CM = 150;                  // เขตประตูกว้างสุดบนบอร์ด (MIN_CM + SPAN_CM) บอร์ดไม่ส่งค่าที่ตั้งจริงมา
-let client = null, team = new URLSearchParams(location.search).get("team") || "";
+let client = null, user = new URLSearchParams(location.search).get("user") || "";
 let audio = null, thiefAt = 0, delayEnd = 0, delayLen = 0;
 const hours = new Array(24).fill(0), rows = [], dots = [];
 
 function num(v, lo, hi) { return (typeof v === "number" && isFinite(v) && v >= lo && v <= hi) ? v : null; }
-function okTeam(t) { return /^team[a-z0-9_]{2,20}$/.test(t) && t !== "teamXX" && t !== "team00"; }
+function okUser(u) { return USER_OK.test(u); }
 function setStatus(text, cls) { const s = $("status"); s.textContent = text; s.className = cls || ""; }
 function setAlert(cls, text) { $("alert").className = cls; $("alertTxt").textContent = text; }
 
@@ -226,15 +232,27 @@ setInterval(() => {
 }, 500);
 
 function connect() {
-  team = $("team").value.trim();
-  if (!okTeam(team)) { setStatus("ใส่เลขทีม เช่น team05", "bad"); return; }
-  history.replaceState(null, "", "?team=" + encodeURIComponent(team));
+  user = $("user").value.trim().toLowerCase();
+  const pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!okUser(user) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
   if (client) client.end(true);
   setStatus("กำลังต่อ broker...", "");
-  client = mqtt.connect(BROKER_URL, { clientId: "whdoor-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
-  client.on("connect", () => { setStatus("ต่อแล้ว ฟัง " + ROOT + "/" + team + "/#", "ok"); client.subscribe(ROOT + "/" + team + "/#"); });
+  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด
+  client = mqtt.connect(BROKER_URL, { clientId: "whdoor-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000,
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
+  client.on("connect", () => { setStatus("ต่อแล้ว ฟัง " + ROOT + "/" + user + "/#", "ok"); client.subscribe(ROOT + "/" + user + "/#"); });
   client.on("reconnect", () => setStatus("ต่อใหม่...", ""));
-  client.on("error", () => setStatus("ต่อ broker ไม่ได้", "bad"));
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      client.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", "bad");
+    } else {
+      setStatus("ต่อ broker ไม่ได้: " + String(err && err.message).slice(0, 80), "bad");
+    }
+  });
   client.on("message", (topic, payload) => {
     let o;
     try { o = JSON.parse(payload.toString()); } catch (e) { return; }
@@ -245,7 +263,7 @@ function connect() {
 
 $("ack").addEventListener("click", () => {
   if (!client || !client.connected) { setStatus("ยังไม่ได้ต่อ broker", "bad"); return; }
-  client.publish(ROOT + "/" + team + "/cmd", JSON.stringify({ cmd: "ack" }));
+  client.publish(ROOT + "/" + user + "/cmd", JSON.stringify({ cmd: "ack" }));
   thiefAt = 0;                         // คนกดรับทราบแล้ว: ไม่เตือนขั้นสอง (บอร์ดตอบ ack เฉพาะตอนคนยังอยู่ที่ประตู)
   setAlert("wait", "ส่งรับทราบแล้ว รอบอร์ดตอบ");
 });
@@ -254,7 +272,7 @@ $("sound").addEventListener("click", () => {
   catch (e) { setStatus("เบราว์เซอร์นี้เล่นเสียงไม่ได้", "bad"); }
 });
 $("go").addEventListener("click", connect);
-$("team").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+["user", "pass"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); }));
 
 $("csv").addEventListener("click", () => {
   const head = ["time", "event", "count", "cm", "loiter", "delay_s", "by", "on"];
@@ -263,14 +281,13 @@ $("csv").addEventListener("click", () => {
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "warehouse_door_" + (team || "team") + ".csv";
+  a.download = "warehouse_door_" + (user || "user") + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
-$("team").value = team;
+$("user").value = user;
 drawHours();
-if (okTeam(team)) connect();
 </script>
 </body>
 </html>

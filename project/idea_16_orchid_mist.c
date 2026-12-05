@@ -3,26 +3,37 @@
  * มีเพดานเวลา
  *
  * โรงกล้วยไม้อากาศแห้งตอนบ่าย สั่งพ่นหมอกจากหน้าเว็บ
- * project/web/idea_16.html?team=<เลขกลุ่ม> ผ่าน MQTT (หัวข้อ คีย์ และ
- * คำสั่งเหมือน sf2_03 ทุกตัว) ปั๊ม = ปั๊มหมอก soil = ความชื้นอากาศ (VR1)
- * tank = ถังหมอก (VR4) ภาพหลักเป็นวงแหวนใหญ่ความชื้นอากาศ เปลี่ยนสีตามช่วง
- * (ต่ำกว่า 50 = แห้ง ควรพ่น สูงกว่า 90 = ชื้นเกิน) ถังหมอกต่ำกว่า 10% ไม่พ่น
- * พ่นได้นานสุด 30 วินาทีต่อคำสั่ง กด SW5 หยุดพ่นทันทีโดยไม่พึ่งเน็ต บอร์ด
- * ส่งรายงานทุก 5 วินาที (เพิ่มคีย์ bursts และ rh_min) และฟังนาน 30 นาที
- * ก่อนรันแก้ WIFI_SSID, WIFI_PASS และ TEAM (เลขกลุ่ม) ที่หัวไฟล์
- * เกณฑ์เป็นค่าสาธิตในห้องเรียน ไม่ใช่คำแนะนำทางเกษตร
+ * project/web/idea_16.html (ใส่ชื่อผู้ใช้กับรหัสผ่านบนหน้า) ผ่าน MQTT
+ * (หัวข้อ คีย์ และ คำสั่งเหมือน sf2_03 ทุกตัว) ปั๊ม = ปั๊มหมอก soil =
+ * ความชื้นอากาศ (VR1) tank = ถังหมอก (VR4)
+ * ภาพหลักเป็นวงแหวนใหญ่ความชื้นอากาศ เปลี่ยนสีตามช่วง (ต่ำกว่า 50 =
+ * แห้ง ควรพ่น สูงกว่า 90 = ชื้นเกิน) ถังหมอกต่ำกว่า 10% ไม่พ่น
+ * พ่นได้นานสุด 30 วินาทีต่อคำสั่ง กด SW5 หยุดพ่นทันทีโดยไม่พึ่งเน็ต
+ * บอร์ด ส่งรายงานทุก 5 วินาที (เพิ่มคีย์ bursts และ rh_min) และฟังนาน
+ * 30 นาที ก่อนรันแก้ WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD
+ * ที่หัวไฟล์ เกณฑ์เป็นค่าสาธิตในห้องเรียน ไม่ใช่คำแนะนำทางเกษตร บัญชี
+ * broker ห้องเรียน: ชื่อผู้ใช้ดูที่ /me รหัสผ่านใช้รหัสบนบัตร
+ * ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me
+ * (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ภาษา C ยังไม่มี
+ * TLS จึงใช้พอร์ต 1884 ไม่เข้ารหัสทางสาย (.py ใช้ 8886 กับ TLS)
+ * ห้ามส่งของลับ
  *
  * The orchid house mister. The air dries out in the afternoon; a
  * phone starts the mist pump through MQTT from
- * project/web/idea_16.html?team=<team> (the topics, keys and commands
- * of sf2_03): the pump is the mist pump, soil is the air's humidity
- * (VR1) and tank the mist tank (VR4). The main picture is a big ring
- * of the air's humidity whose colour follows its band (below 50 =
- * dry, mist; above 90 = too damp). Below 10 % in the tank there is no
- * mist; one command mists for at most 30 s, and SW5 stops it at once
- * without the network. A report goes out every 5 s (with bursts and
- * rh_min) and the board listens for 30 minutes. Edit WIFI_SSID,
- * WIFI_PASS and TEAM at the top before running.
+ * project/web/idea_16.html after logging in on the page (the topics,
+ * keys and commands of sf2_03): the pump is the mist pump, soil is the
+ * air's humidity (VR1) and tank the mist tank (VR4). The main picture
+ * is a big ring of the air's humidity whose colour follows its band
+ * (below 50 = dry, mist; above 90 = too damp). Below 10 % in the tank
+ * there is no mist; one command mists for at most 30 s, and SW5 stops
+ * it at once without the network. A report goes out every 5 s (with
+ * bursts and rh_min) and the board listens for 30 minutes. Edit
+ * WIFI_SSID, WIFI_PASS, USERNAME and PASSWORD at the top before
+ * running. The class broker needs an account: the user name is on /me
+ * and the password is the one on the card (no card, lost or forgotten:
+ * press the button for a new MQTT password on /me; the new password
+ * shows once and the old one stops working at once). C has no TLS yet,
+ * so the port is 1884, plain on the wire: send nothing secret.
  *
  * Twin of idea_16_orchid_mist.py (aiot-development-for-smart-farm/project/idea_16_orchid_mist.py). Style: CLEAN_C.md.
  * Where C differs:
@@ -42,7 +53,7 @@
  *     client keeps a ring of BENTO_MQTT_RING_SLOTS, and each round
  *     takes them all and keeps the newest.
  *   - try/except OSError: a status. A broker client that cannot
- *     start, or a connect that fails, is the next try; a publish
+ *     start, or a connect that fails, is the .py's None or False; a publish
  *     on a lost link is the original's False.
  *   - led_named(): a board without "RGB_BLUE" uses LED 0; an LED
  *     that cannot be switched off is the original's None.
@@ -60,6 +71,19 @@
  *     MicroPython raises KeyboardInterrupt.
  *   - In the BENTO Emulator, MQTT from C is not available yet: the
  *     program says so and ends.
+ *   - mqtt.connect(): C has no TLS, so PORT is 1884 and USE_TLS is
+ *     false, where the .py uses 8886 with TLS. With USE_TLS true the
+ *     program stops with a message (the library would answer
+ *     BENTO_E_UNSUPPORTED).
+ *   - CLIENT_ID is cut to the 23 bytes the library takes (the .py
+ *     cuts at 31): the user name part is cut to 16 bytes so the
+ *     "-orchid" ending stays.
+ *   - One connect try, as in the .py: a broker that answers
+ *     BENTO_E_PERMISSION or BENTO_E_FAILED is the .py's False (the
+ *     user name or the password); no answer at all is its None.
+ *   - USERNAME and PASSWORD are checked against the library's size
+ *     limits (BENTO_MQTT_USER_MAX, BENTO_MQTT_PASS_MAX), which the
+ *     .py leaves to the broker.
  */
 #include <inttypes.h>
 #include <stdbool.h>
@@ -81,13 +105,26 @@
 static const char WIFI_SSID[] = "<ชื่อ Hotspot ของกลุ่ม>";
 /* อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร */
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>";
-static const char TEAM[] = "teamXX";
+/* จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด) */
+static const char USERNAME[] = "<ชื่อผู้ใช้>";
+/* รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์
+ * ก่อนส่งงานแก้กลับ */
+static const char PASSWORD[] = "<รหัสผ่านบนบัตร>";
+/* ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก) */
+static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
+static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 
-static const char BROKER[] = "broker.hivemq.com";
-/* CLIENT_ID = "bento-farm-" + TEAM, + a number from the board's clock
- * on every connect (never an old id), built in open_broker() */
-/* TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd", built in main() */
-/* TOPIC = "bento-aiot/" + TEAM + "/telemetry", built in main() */
+/* BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้ */
+static const char BROKER[] = "broker.bentoedge.com";
+/* C ยังไม่มี TLS: พอร์ต 1884 ไม่เข้ารหัสทางสาย (.py ใช้ 8886 กับ TLS)
+ * C has no TLS yet: port 1884, plain, with the account */
+static const uint16_t PORT = 1884U;
+/* true = ขอ TLS: โปรแกรมหยุดพร้อมข้อความ (ไลบรารีตอบ
+ * BENTO_E_UNSUPPORTED) */
+static const bool USE_TLS = false;
+/* CLIENT_ID = USERNAME cut to 16 bytes + "-orchid", in open_broker() */
+/* TOPIC_CMD = "bento/" + USERNAME + "/cmd", built in main() */
+/* TOPIC = "bento/" + USERNAME + "/telemetry", built in main() */
 /* ---- end of settings ---- */
 
 static const char STOP_BUTTON_NAME[] = "SW5"; /* BTN_NAMES[0] */
@@ -131,17 +168,13 @@ enum {
     TONE_MS = 90,
     TONE_GAP_MS = 100,
     TUNE_NOTES_MAX = 3,
-    BROKER_PORT = 1883,
     KEEPALIVE_S = 60,
-    BROKER_TRIES = 3,
     CONNECT_POLL_MS = 20,
-    CLIENT_SUFFIX_MASK = 0xFFFF,
     SCROLL_MS = 80,
     SAY_MAX = 20,          /* letters the matrix gets */
     NUMBER_SHOW_MAX = 6,   /* letters of a wrong "n" */
     UNKNOWN_SHOW_MAX = 12, /* letters of an unknown command */
-    TEAM_LEN = 6,          /* "team" and two digits */
-    TEAM_PREFIX_LEN = 4
+    CLIENT_NAME_MAX = 16 /* 23 less "-orchid" */
 };
 
 enum { /* the BENTO Emulator note, in px: two lines under the cards */
@@ -154,7 +187,7 @@ enum { /* the BENTO Emulator note, in px: two lines under the cards */
 /* Buffer sizes, in bytes. */
 enum {
     TEXT_BYTES = 128,     /* a label text: 126 at most */
-    NAME_BYTES = 48,      /* a topic */
+    NAME_BYTES = 88,      /* "bento/", a 64-byte user name, "/telemetry" */
     CLIENT_ID_BYTES = 32, /* the broker takes 23 */
     PAYLOAD_KEEP = 255,   /* what the MicroPython binding keeps */
     VALUE_BYTES = 256, /* a decoded value: never longer than its text */
@@ -165,7 +198,7 @@ enum {
     NUMBER_SHOWN_BYTES = 25,
     UNKNOWN_SHOWN_BYTES = 49,
     /* the telemetry with every int32_t at its widest */
-    REPORT_BYTES = 224
+    REPORT_BYTES = 288 /* 224 and a 64-byte user name */
 };
 
 /* SW5, sampled while the program waits so a short press counts. */
@@ -202,6 +235,7 @@ typedef struct {
     char topic[NAME_BYTES];
     uint32_t broker;
     bool has_broker;
+    bool refused; /* the broker said no: the login */
     uint32_t pump_led;
     bool has_pump_led;
     bool has_matrix;
@@ -1493,24 +1527,27 @@ static bento_status_t wait_for_broker(uint32_t broker)
     return status;
 }
 
-/* One mqtt.connect() with a new client id; a client that cannot
- * start or a broker that does not answer is the next try. */
+/* One mqtt.connect(): *linked is its True or False; farm->refused says
+ * the broker answered no (the login), as against no answer (None). */
 static bento_status_t open_broker(farm_t *farm, bool *linked)
 {
     char client_id[CLIENT_ID_BYTES];
     bento_mqtt_config_t config;
     bento_status_t status;
 
-    (void)snprintf(
-        client_id, sizeof(client_id), "bento-farm-%s-%04" PRIx32, TEAM,
-        bento_time_ticks_ms() & (uint32_t)CLIENT_SUFFIX_MASK);
+    (void)snprintf(client_id, sizeof(client_id), "%.*s-orchid",
+                   (int)CLIENT_NAME_MAX, USERNAME);
     bento_mqtt_config_init(&config);
     config.host = BROKER;
     config.host_len = (uint32_t)strlen(BROKER);
-    config.port = (uint16_t)BROKER_PORT;
+    config.port = PORT;
     config.keepalive_s = (uint16_t)KEEPALIVE_S;
     config.client_id = client_id;
     config.client_id_len = (uint32_t)strlen(client_id);
+    config.user = USERNAME;
+    config.user_len = (uint32_t)strlen(USERNAME);
+    config.pass = PASSWORD;
+    config.pass_len = (uint32_t)strlen(PASSWORD);
     *linked = false;
     status = bento_mqtt_open_start(&config, &farm->broker);
     farm->has_broker = status == BENTO_OK;
@@ -1518,6 +1555,8 @@ static bento_status_t open_broker(farm_t *farm, bool *linked)
         status = wait_for_broker(farm->broker);
         *linked = status == BENTO_OK;
     }
+    farm->refused = (status == BENTO_E_PERMISSION) ||
+                    (status == BENTO_E_FAILED);
     if (farm->has_broker && !*linked && (status != BENTO_E_CANCELLED)) {
         (void)bento_mqtt_close(farm->broker); /* the next try opens */
         farm->has_broker = false;
@@ -1558,28 +1597,14 @@ static bento_status_t show_emulator_gap(bento_ui_t *ui)
     return bento_ui_label_create(ui, &args, &id);
 }
 
-/* Three tries, a new client id every time. */
+/* One try: more than 15 connects a minute with one client id are
+ * blocked for 5 minutes. */
 static bento_status_t connect_broker(farm_t *farm, bool *linked)
 {
-    char text[TEXT_BYTES];
-    bento_status_t status = BENTO_OK;
-    int32_t attempt;
+    bento_status_t status = open_broker(farm, linked);
 
-    *linked = false;
-    for (attempt = 1;
-         (status == BENTO_OK) && !*linked && (attempt <= BROKER_TRIES);
-         attempt++) {
-        if (attempt > 1) {
-            (void)snprintf(text, sizeof(text),
-                           "ลองต่อ broker ใหม่ %" PRId32 "/%d", attempt,
-                           BROKER_TRIES);
-            show_note(farm, text, COL_DRY);
-            drain_events(farm->ui);
-        }
-        status = open_broker(farm, linked);
-    }
     if (status == BENTO_E_UNSUPPORTED) {
-        /* then the .py's own path: "broker ไม่ตอบ" and the end */
+        /* then the .py's own path: "ต่อ broker ไม่ได้" and the end */
         status = show_emulator_gap(farm->ui);
     }
     return status;
@@ -1604,12 +1629,17 @@ static bento_status_t connect_farm(farm_t *farm, const char **problem)
     if ((status == BENTO_OK) && (*problem == NULL)) {
         status = connect_broker(farm, &linked);
     }
+    if ((status == BENTO_OK) && (*problem == NULL) && !linked) {
+        *problem = farm->refused
+                       ? "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+                       : "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต";
+    }
     if ((status == BENTO_OK) && (*problem == NULL) &&
-        (!linked ||
-         (bento_mqtt_subscribe(farm->broker, farm->topic_cmd,
-                               (uint32_t)strlen(farm->topic_cmd), 0U,
-                               &granted_qos) != BENTO_OK))) {
-        *problem = "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่";
+        (bento_mqtt_subscribe(farm->broker, farm->topic_cmd,
+                              (uint32_t)strlen(farm->topic_cmd), 0U,
+                              &granted_qos) != BENTO_OK)) {
+        *problem =
+            "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/";
     }
     return status;
 }
@@ -1626,7 +1656,7 @@ static bool send_report(const farm_t *farm, const knobs_t *knobs)
         "{\"id\": \"%s\", \"n\": %" PRId32 ", \"soil\": %" PRId32
         ", \"tank\": %" PRId32 ", \"pump\": %d, \"sim\": \"soil tank\""
         ", \"bursts\": %" PRId32 ", \"rh_min\": %" PRId32 "}",
-        TEAM, farm->sent, knobs->rh, knobs->tank,
+        USERNAME, farm->sent, knobs->rh, knobs->tank,
         (farm->pump_ms != 0) ? 1 : 0, farm->bursts, farm->rh_min);
     status = bento_mqtt_publish(
         farm->broker, farm->topic, (uint32_t)strlen(farm->topic),
@@ -1904,19 +1934,25 @@ static bento_status_t listen(farm_t *farm)
     return status;
 }
 
-/* Another team's name would make the broker drop that team's
- * board: "team" and two digits. */
-static bool team_is_set(const char *team)
+/* The settings, checked once before anything connects: the first
+ * problem as a text for the screen, or NULL. This library has no TLS
+ * yet; the lengths are the library's limits for the login. */
+static const char *settings_problem(void)
 {
-    const uint32_t length = (uint32_t)strlen(team);
-    bool set = (length == (uint32_t)TEAM_LEN) &&
-               (strncmp(team, "team", TEAM_PREFIX_LEN) == 0);
-    uint32_t i;
+    const char *problem = NULL;
 
-    for (i = TEAM_PREFIX_LEN; set && (i < length); i++) {
-        set = is_digit((uint8_t)team[i]);
+    if (USE_TLS) {
+        problem = "C ยังไม่มี TLS: ตั้ง PORT = 1884 กับ USE_TLS = false";
+    } else if ((strcmp(USERNAME, USER_UNSET) == 0) ||
+               (strcmp(PASSWORD, PASS_UNSET) == 0)) {
+        problem = "แก้ USERNAME กับ PASSWORD ก่อน";
+    } else if ((strlen(USERNAME) > (size_t)BENTO_MQTT_USER_MAX) ||
+               (strlen(PASSWORD) > (size_t)BENTO_MQTT_PASS_MAX)) {
+        problem = "USERNAME หรือ PASSWORD ยาวเกินที่ broker รับ";
+    } else {
+        /* the settings are fine */
     }
-    return set;
+    return problem;
 }
 
 static bento_status_t run_farm(farm_t *farm)
@@ -1934,8 +1970,11 @@ static bento_status_t run_farm(farm_t *farm)
             status = bento_rgbmatrix_clear();
         }
     }
-    if ((status == BENTO_OK) && !team_is_set(TEAM)) {
-        status = stop_here(farm, "แก้ TEAM เป็นเลขกลุ่มก่อน", COL_BAD);
+    if (status == BENTO_OK) {
+        problem = settings_problem();
+    }
+    if ((status == BENTO_OK) && (problem != NULL)) {
+        status = stop_here(farm, problem, COL_BAD);
     }
     if (going_on(status, farm)) {
         status = connect_farm(farm, &problem);
@@ -1964,9 +2003,9 @@ int main(void)
     farm.rh_min = PERCENT; /* lowest and highest since the start */
     farm.rh_max = 0;
     (void)snprintf(farm.topic_cmd, sizeof(farm.topic_cmd),
-                   "bento-aiot/%s/cmd", TEAM);
+                   "bento/%s/cmd", USERNAME);
     (void)snprintf(farm.topic, sizeof(farm.topic),
-                   "bento-aiot/%s/telemetry", TEAM);
+                   "bento/%s/telemetry", USERNAME);
     status = run_farm(&farm);
     if (farm.has_broker) {
         (void)bento_mqtt_close(

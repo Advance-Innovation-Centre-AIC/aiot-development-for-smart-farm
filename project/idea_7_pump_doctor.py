@@ -3,7 +3,8 @@
 # ต่อยอดจาก s2/sf2_03 + กฎการสั่นจาก s3/sf3_03 / จอ: หน้าปัดชีพจร (100 = เส้นเสีย) ชั่วโมงเดินสะสม ค่าสูงสุด
 # MQTT: ของ sf2_03 ครบ + telemetry "vib" (null ตอนเริ่ม) "vib_bad" 0/1 + event "vib" ตอนเปลี่ยน
 #   + "run_s" วินาทีที่ปั๊มเดินสะสม  "vib_max" ค่าสั่นสูงสุด / vib_bad 1 = ไม่รับคำสั่งเปิด
-# ลองเล่น: วางนิ่ง 5 วิแรก แล้วเขย่าบอร์ด / ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM
+# ลองเล่น: วางนิ่ง 5 วิแรก แล้วเขย่าบอร์ด / ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 # กับดัก: get_message() ไม่บล็อก กล่องรับมีช่องเดียว ต้องถามทุก 100 ms
 
 import buttons
@@ -21,13 +22,17 @@ import wifi
 # ---- 1) ตั้งค่า ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"
-TEAM = "teamXX"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-farm-" + TEAM
-TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd"
-TOPIC = "bento-aiot/" + TEAM + "/telemetry"
-TOPIC_EVENT = "bento-aiot/" + TEAM + "/event"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-pump")[:31]  # ไม่เกิน 31 ตัว
+TOPIC_CMD = "bento/" + USERNAME + "/cmd"
+TOPIC = "bento/" + USERNAME + "/telemetry"
+TOPIC_EVENT = "bento/" + USERNAME + "/event"
 BTN_NAMES = ("SW5", "SW6")
 PUMP_DEFAULT_S, PUMP_MAX_S = 10, 30
 TANK_MIN = 10  # ถังต่ำกว่านี้ห้ามปั๊ม
@@ -198,18 +203,12 @@ def hms(sec):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # ลอง 3 ครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_farm(w):
@@ -217,9 +216,13 @@ def connect_farm(w):
     ui.poll()
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)
-    if not linked or not mqtt.subscribe(TOPIC_CMD):
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):  # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
@@ -350,7 +353,7 @@ def on_vib(w, vib, pump):
     else:
         show_note(w, "ชีพจรกลับมาปกติ สั่งเปิดได้", COL_OK)
         beep("good")
-    if not send(TOPIC_EVENT, {"id": TEAM, "event": "vib", "bad": int(vib.bad), "vib": round(vib.vib, 2)}):
+    if not send(TOPIC_EVENT, {"id": USERNAME, "event": "vib", "bad": int(vib.bad), "vib": round(vib.vib, 2)}):
         stop(w, pump, "สายหลุด")
 
 
@@ -378,8 +381,8 @@ def main():
     w = build_screen()
     pump = led_named("RGB_BLUE")
     rgbmatrix.clear()
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit():
-        stop(w, pump, "แก้ TEAM เป็นเลขกลุ่มก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, pump, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_farm(w)
     if problem:
         stop(w, pump, problem)
@@ -428,7 +431,7 @@ def main():
             t_send, n = now, n + 1
             v = None if vib.vib is None else round(vib.vib, 2)
             peak = None if vib.peak is None else round(vib.peak, 2)
-            if not send(TOPIC, {"id": TEAM, "n": n, "soil": soil, "tank": tank, "pump": 1 if pump_ms else 0,
+            if not send(TOPIC, {"id": USERNAME, "n": n, "soil": soil, "tank": tank, "pump": 1 if pump_ms else 0,
                                 "sim": "soil tank", "vib": v, "vib_bad": int(vib.bad),
                                 "run_s": run_ms // 1000, "vib_max": peak}):
                 stop(w, pump, "สายหลุด")

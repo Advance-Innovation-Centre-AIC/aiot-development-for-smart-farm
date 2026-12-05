@@ -11,8 +11,9 @@
 #            ไฟล์นี้ใช้แค่ go กับ stop · คำอื่นแสดงบนจอเฉย ๆ ไม่ทำอะไร
 # ผลขึ้นกับ firmware และความไวไมค์ (mic gain): ทดสอบ 2026-10-10 ได้ 14/20 บน Dev Kit fw 2.5.1
 #            และ 0/20 บน firmware รุ่นเก่ากว่า · ห้องเสียงดัง ระยะ มุมไมค์ ก็มีผล
-# สัญญา MQTT: bento-aiot/<TEAM>/ai ตามข้อ 3.9 และ event voice_cmd ตามข้อ 3.11 (m = "voice")
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS และ TEAM (ยังไม่แก้ = ทำงานออฟไลน์ พิมพ์ผลลง Console แทน)
+# สัญญา MQTT: bento/<ชื่อผู้ใช้>/ai ตามข้อ 3.9 และ event voice_cmd ตามข้อ 3.11 (m = "voice")
+# broker    : broker.bentoedge.com พอร์ต 8886 (TLS) ต้องมีบัญชี ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ (บอร์ด firmware 2.8.7 ขึ้นไป)
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) (ยังไม่แก้ = ทำงานออฟไลน์ พิมพ์ผลลง Console แทน)
 
 try:
     import buttons
@@ -29,10 +30,14 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                        # เลขกลุ่มที่ผู้สอนแจก เช่น team05 (ต้องตรงกับแอป)
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-ai-" + TEAM
-BASE = "bento-aiot/" + TEAM + "/"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
+BROKER = "broker.bentoedge.com"        # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                            # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-voice")[:31]    # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+BASE = "bento/" + USERNAME + "/"
 MODEL_KEYS = ("Voice Commands",)       # ชื่อที่บอร์ดรายงาน ไม่ใช่ชื่อการ์ดใน Store
 WORDS = ("go", "stop")
 CONF_MIN = 60            # มั่นใจไม่ถึงกี่ % ไม่นับ
@@ -42,7 +47,8 @@ CONFIRM_MS = 5000        # รอกดยืนยันได้นานเ�
 MUTE_MS = 800            # หลังบอร์ดส่งเสียงเอง ไม่เชื่อผลช่วงนี้ (เสียงเข้าไมค์)
 SW6, SW5 = 0, 1          # ลำดับปุ่มใน buttons: 0 = SW6 (บน) · 1 = SW5 (ล่าง)
 HEARTBEAT_MS, GAP_MS = 2000, 200
-RETRY_MS = 10000
+RETRY_MS = 5000           # สายหลุด: รอเท่านี้แล้วลองต่อใหม่ ไม่สำเร็จก็รอนานขึ้นทีละเท่าตัว
+RETRY_MAX_MS = 30000      # แต่รอไม่เกินเท่านี้
 TICK_MS = 50
 RUN_MS = 300000
 VOLUME, SPEAKER = 25, 40
@@ -111,8 +117,8 @@ def should_send(changed, since_ms):
 
 
 # ---- 4) เครือข่าย (เหมือน sf3_06 แบบย่อ) ----
-def team_ok():
-    return len(TEAM) == 6 and TEAM[:4] == "team" and TEAM[4:].isdigit() and TEAM != "team00"
+def creds_ok():
+    return USERNAME != USER_UNSET and PASSWORD != PASS_UNSET
 
 
 def wifi_up():
@@ -125,9 +131,10 @@ def wifi_up():
 
 
 def go_online():
+    # ต่อครั้งเดียวต่อรอบ ใช้ client_id เดิม: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที (รอบต่อใหม่ห่างกัน 5-30 วินาที จึงไม่เกิน)
     try:
-        return wifi_up() and bool(mqtt.connect(BROKER, port=1883, keepalive=30,
-                                               client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)))
+        return wifi_up() and bool(mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                                               username=USERNAME, password=PASSWORD, keepalive=30))
     except OSError:
         return False
 
@@ -197,13 +204,14 @@ def main():
     w["model"].text("โมเดล: " + name)
     if buttons is None:
         w["note"].text("ไม่มีปุ่ม SW6: ปั๊มจะไม่ขยับ")
-    can_net = team_ok() and not (WIFI_SSID[:1] in ("<", "") and not wifi.is_connected())
+    can_net = creds_ok() and not (WIFI_SSID[:1] in ("<", "") and not wifi.is_connected())
     online = go_online() if can_net else False
     w["mqtt"].value(1 if online else 0)
     sw6, sw5 = Button(SW6), Button(SW5)
     seq, lab, conf, hist, pump, want = None, "-", 0, [], False, None
     n = n_ok = 0
     sent_key = None
+    wait = RETRY_MS
     t0 = t_sent = t_retry = t_word = t_ask = quiet_at = time.ticks_ms()
     show_pump(w, pump)
     try:
@@ -238,7 +246,7 @@ def main():
                     w["ask"].text("ทำแล้ว: " + ASK[want] if why == "" else "ไม่ได้ทำ: " + why)
                     if why:
                         show_pump(w, pump)
-                    send(online, "event", {"id": TEAM, "event": "voice_cmd", "m": "voice",
+                    send(online, "event", {"id": USERNAME, "event": "voice_cmd", "m": "voice",
                                            "cmd": want, "ok": int(why == ""), "why": why})
                     want = None
             else:
@@ -246,7 +254,7 @@ def main():
                 sw5.pressed_now()
             if should_send(lab != sent_key, time.ticks_diff(time.ticks_ms(), t_sent)):
                 n += 1                                              # 4) ผล AI ขึ้น .../ai (ข้อ 3.9)
-                ok = send(online, "ai", {"id": TEAM, "n": n, "model": name, "label": lab, "conf": conf})
+                ok = send(online, "ai", {"id": USERNAME, "n": n, "model": name, "label": lab, "conf": conf})
                 n_ok += 1 if ok else 0
                 t_sent, sent_key = time.ticks_ms(), lab
                 w["sent"].text("ส่งได้ %d จาก %d ข้อความ" % (n_ok, n) + ("" if online else " (ออฟไลน์)"))
@@ -254,8 +262,9 @@ def main():
                     online, t_retry = False, now
             if online and not mqtt.is_connected():
                 online, t_retry = False, now
-            if can_net and not online and time.ticks_diff(now, t_retry) >= RETRY_MS:
+            if can_net and not online and time.ticks_diff(now, t_retry) >= wait:
                 online, t_retry = go_online(), time.ticks_ms()
+                wait = RETRY_MS if online else min(wait * 2, RETRY_MAX_MS)
             w["mqtt"].value(1 if online else 0)
             ui.poll()
             time.sleep_ms(TICK_MS)

@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <!--
   idea_web.html - หน้าเว็บตั้งต้นของโปรเจกต์ทีม (เรื่อง 1-25 ใน project/stories.json และ README_th.md) เปิดบนมือถือได้เลย ไม่ต้องติดตั้งอะไร
-  เปิดแบบนี้: idea_web.html?idea=3&team=team05   (idea = เลขเรื่อง 1-25 · team = เลขกลุ่ม)
-              ไม่ใส่ idea = หน้าเลือกไอเดีย · ไม่ใส่ team = พิมพ์เลขกลุ่มในช่องด้านบนแล้วกด "ต่อ"
-  ฟัง  bento-aiot/<ทีม>/telemetry กับ /event  และส่งคำสั่งเข้า bento-aiot/<ทีม>/cmd  (สัญญาเดียวกับบอร์ด: s2/app/MQTT_CONTRACT_th.md)
+  เปิดแบบนี้: idea_web.html?idea=3&user=<ชื่อผู้ใช้>   (idea = เลขเรื่อง 1-25 · user = ชื่อผู้ใช้ ใส่ล่วงหน้าได้)
+              ไม่ใส่ idea = หน้าเลือกไอเดีย · ไม่ใส่ user = พิมพ์ชื่อผู้ใช้ในช่องด้านบน แล้วพิมพ์รหัสผ่านกด "ต่อ"
+  ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
+  รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์ (ในลิงก์ใส่ได้แค่ ?user=)
+  ฟัง  bento/<ชื่อผู้ใช้>/telemetry กับ /event  และส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd  (สัญญาเดียวกับบอร์ด: s2/app/MQTT_CONTRACT_th.md)
   โครงมาจาก s2/app/farm_web.html: การ์ดค่า ปุ่มคำสั่ง CSV และหน้าตาเดียวกัน
-  broker สาธารณะ ไม่มีรหัสผ่าน ใครก็อ่านและสั่งได้ ห้ามส่งของลับ · ทุกค่าที่รับมาแสดงด้วย textContent เท่านั้น
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ · ทุกค่าที่รับมาแสดงด้วย textContent เท่านั้น
   ต่อยอด: แก้ IDEAS ในสคริปต์แรกข้างล่าง (ป้ายไทย หน่วย จริง/จำลอง กราฟ ปุ่ม กฎ) ส่วนที่เหลือของไฟล์ไม่ต้องแตะ
 -->
 <html lang="th">
@@ -567,7 +569,7 @@ const IDEAS = {
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"] {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"] {
     min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -646,13 +648,16 @@ const IDEAS = {
     <div><h1 id="title">เว็บของทีม</h1><p class="sub" id="subtitle">Smart Farm · โปรเจกต์ทีม</p></div>
   </div>
   <div class="conn">
-    <label class="bar" for="team"><span class="muted small">ทีม</span>
-      <input id="team" size="9" value="" placeholder="team05" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="เลขทีม เช่น team05"></label>
-    <button id="go" class="primary">ต่อ</button>
+    <form id="login" class="bar">
+      <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+      <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+      <button type="submit" id="go" class="primary">ต่อ</button>
+    </form>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
     <b id="alive" class="chip" aria-live="polite">บอร์ด: ยังไม่ได้ยิน</b>
   </div>
 </header>
+<p class="muted small" style="margin:0 0 16px">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 
 <section id="chooser" class="panel" aria-labelledby="h-choose" hidden>
   <h2 id="h-choose">เลือกไอเดียของทีม <span class="hint">ตามตารางข้อ 3 ใน PROJECT_BRIEF_lite_th.md</span></h2>
@@ -699,7 +704,7 @@ const IDEAS = {
   <p>ต่อยอด: แก้ IDEAS ด้านบนของไฟล์นี้ ด้วยตัวเองหรือด้วย vibe coding โดยวาง MQTT_CONTRACT_th.md ให้ AI ก่อน</p>
   <p class="small"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md">MQTT_CONTRACT_th.md</a>
     · หน้าสำรอง <a id="farmWebLink" href="../s2/app/farm_web.html">farm_web.html</a>
-    · ทดสอบโดยไม่มีบอร์ด <a href="../s2/app/fake_board.html?team=team99">fake_board.html</a>
+    · ทดสอบโดยไม่มีบอร์ด <a href="../s2/app/fake_board.html">fake_board.html</a>
     · <a id="chooseLink" href="?">เลือกไอเดียอื่น</a></p>
 </footer>
 </div>
@@ -707,31 +712,32 @@ const IDEAS = {
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 // ===== ส่วนทำงาน (ไม่ต้องแก้ ถ้าแค่เปลี่ยนป้าย ปุ่ม หรือกฎ ให้แก้ IDEAS ข้างบน) =====
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";   // สำรอง: "wss://test.mosquitto.org:8081/mqtt" (ต้องเปลี่ยนพร้อมบอร์ด)
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const ROOT = "bento";
 const BOARD_GAP_MS = 1000;      // คำสั่งถึงบอร์ดห่างกันอย่างน้อย 1 วิ (สัญญาข้อ 5.4: กล่องรับของบอร์ดมีช่องเดียว)
 const CMD_MAX_BYTES = 255;      // บอร์ดรับข้อความไม่เกิน 255 ไบต์ (สัญญาข้อ 5.7)
-const IN_MAX_BYTES = 2048;      // ข้อความเข้าใหญ่กว่านี้ทิ้ง (broker สาธารณะ ใครก็ส่งขยะมาได้)
+const IN_MAX_BYTES = 2048;      // ข้อความเข้าใหญ่กว่านี้ทิ้ง (กันข้อความขยะหรือใหญ่ผิดปกติ)
 const MAX_KEYS = 30;            // การ์ดไม่เกินเท่านี้ กันคนส่งคีย์มั่ว ๆ มาท่วมหน้า
 const CHART_WINDOW_MS = 10 * 60 * 1000;
 const CHART_MAX_POINTS = 300;
 const CSV_MAX_ROWS = 5000;
 const KEY_RE = /^[A-Za-z0-9_]{1,24}$/;
-// รับ team01..team99 และชื่อทดสอบเช่น teamtest · ตัวเล็ก ตัวเลข _ เท่านั้น (กัน + # / ที่เป็น wildcard ของ MQTT)
-const TEAM_RE = /^team[a-z0-9_]{2,30}$/;
+// ชื่อผู้ใช้: ตัวเล็ก ตัวเลข _ - เท่านั้น (กัน + # / ที่เป็น wildcard ของ MQTT) เหมือน farm_web.html
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // ชื่อไทยของคีย์ทั่วไปที่ไม่ได้อยู่ใน IDEAS ของไอเดียนั้น
 const GENERIC_LABELS = { event: "เหตุการณ์ล่าสุด", msg: "ข้อความ", by: "ส่งโดย", n: "ลำดับข้อความ", temp_c: "อุณหภูมิ", rh: "ความชื้น",
                          soil: "ดิน", tank: "ถังน้ำ", pump: "ปั๊ม", level: "ระดับ", alert: "ปัญหา" };
 const ALERT_TH = { ok: "ปกติ", cold: "หนาวไป", hot: "ร้อนไป", dry: "แห้งไป", wet: "ชื้นไป" };
-const SKIP_KEYS = new Set(["id", "sim"]);   // id = เลขทีม · sim = รายชื่อคีย์จำลอง (ใช้ทำป้าย ไม่ขึ้นการ์ด)
+const SKIP_KEYS = new Set(["id", "sim"]);   // id = ชื่อผู้ใช้ · sim = รายชื่อคีย์จำลอง (ใช้ทำป้าย ไม่ขึ้นการ์ด)
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const ideaParam = params.get("idea") || "";
 const ideaNo = /^[1-9][0-9]?$/.test(ideaParam) && Object.prototype.hasOwnProperty.call(IDEAS, ideaParam) ? ideaParam : null;
 const IDEA = ideaNo ? IDEAS[ideaNo] : null;
-let team = (params.get("team") || "").trim();
+let user = (params.get("user") || "").trim().toLowerCase();
 let client = null;
+let stopped = false;            // true เมื่อบัญชีไม่ถูก: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
 
 const latest = new Map();       // key -> { v, at }
 const cardEls = new Map();      // key -> { card, num, age, badge, meter }
@@ -744,8 +750,8 @@ let simKeys = new Set();        // คีย์ที่บอร์ดประ
 let lastBoardAt = 0;
 
 function own(o, k) { return o && Object.prototype.hasOwnProperty.call(o, k); }
-function validTeam(t) { return TEAM_RE.test(t) && t !== "team00"; }
-function topic(kind) { return ROOT + "/" + team + "/" + kind; }
+function validUser(u) { return USER_OK.test(u); }
+function topic(kind) { return ROOT + "/" + user + "/" + kind; }
 function setStatus(text, ok) { $("status").textContent = text; $("status").style.color = ok ? "var(--ok)" : "var(--bad)"; }
 function agoText(ms) {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -762,7 +768,7 @@ function showChooser() {
   for (const no of Object.keys(IDEAS)) {
     const li = document.createElement("li"), a = document.createElement("a"), b = document.createElement("b"), s = document.createElement("span");
     const q = new URLSearchParams({ idea: no });
-    if (validTeam(team)) q.set("team", team);
+    if (validUser(user)) q.set("user", user);
     a.href = "?" + q.toString();
     b.textContent = no + " · " + IDEAS[no].title;
     s.textContent = IDEAS[no].problem + " (ไฟล์ตั้งต้น " + IDEAS[no].base + ")";
@@ -1035,7 +1041,7 @@ function downloadCsv() {
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url;
-  a.download = "idea" + ideaNo + "_" + team + ".csv";
+  a.download = "idea" + ideaNo + "_" + user + ".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1115,38 +1121,52 @@ function buildCommands() {
     lab.append(cap, row);
     inBox.append(lab);
   }
-  $("cmdTopic").textContent = validTeam(team) ? topic("cmd") : ROOT + "/<ทีม>/cmd";
+  $("cmdTopic").textContent = validUser(user) ? topic("cmd") : ROOT + "/<ชื่อผู้ใช้>/cmd";
 }
 
 // ---------- ต่อ broker ----------
 function connect() {
-  const t = $("team").value.trim().toLowerCase();
-  if (!validTeam(t)) { setStatus("ใส่เลขทีม เช่น team05", false); return; }
-  team = t;
-  $("team").value = team;
-  // จำทีมไว้ในลิงก์ จะได้บันทึกหน้านี้ไว้ในมือถือแล้วเปิดใหม่ได้เลย
+  const u = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!validUser(u) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", false); return; }
+  user = u;
+  $("user").value = user;
+  // จำชื่อผู้ใช้ไว้ในลิงก์ (ไม่ใส่รหัสผ่าน) จะได้บันทึกหน้านี้ไว้ในมือถือแล้วเปิดใหม่ได้เลย
   const q = new URLSearchParams(location.search);
-  q.set("team", team);
+  q.set("user", user);
   history.replaceState(null, "", "?" + q.toString());
-  $("farmWebLink").href = "../s2/app/farm_web.html?" + new URLSearchParams({ team }).toString();
+  $("farmWebLink").href = "../s2/app/farm_web.html?" + new URLSearchParams({ user }).toString();
   $("cmdTopic").textContent = topic("cmd");
-  $("chooseLink").href = "?" + new URLSearchParams({ team }).toString();
+  $("chooseLink").href = "?" + new URLSearchParams({ user }).toString();
   if (client) client.end(true);
-  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด (สัญญาข้อ 5.2)
-  // ใช้ค่าเริ่มต้นของ mqtt.js (รอต่อได้ 30 วิ) เหมือน farm_web: เน็ตมือถือ/broker สาธารณะบางทีตอบช้ากว่า 10 วิ
-  const c = mqtt.connect(BROKER_URL, { clientId: "idea-web-" + Math.random().toString(16).slice(2, 10) });
+  stopped = false;
+  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  // รอต่อได้ตามค่าเริ่มต้นของ mqtt.js (30 วิ) ลองต่อใหม่ทุก 5 วิ: เน็ตมือถือบางทีตอบช้า
+  const c = mqtt.connect(BROKER_URL, { clientId: "idea-web-" + Math.random().toString(16).slice(2, 10),
+                                       username: user, password: pass, reconnectPeriod: 5000 });
   client = c;
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
   setStatus("กำลังต่อ...", true);
-  // c !== client = ตัวเก่าที่เพิ่งปิดไป (เปลี่ยนทีม) ไม่ต้องแตะสถานะบนหน้า
+  // c !== client = ตัวเก่าที่เพิ่งปิดไป (เปลี่ยนชื่อผู้ใช้) ไม่ต้องแตะสถานะบนหน้า
   c.on("connect", () => {
     if (c !== client) return;
-    setStatus("ต่อแล้ว (" + ROOT + "/" + team + ")", true);
+    setStatus("ต่อแล้ว (" + ROOT + "/" + user + ")", true);
     c.subscribe([topic("telemetry"), topic("event")]);
   });
-  c.on("reconnect", () => { if (c === client) setStatus("กำลังต่อใหม่...", false); });
-  c.on("offline", () => { if (c === client) setStatus(navigator.onLine === false ? "มือถือไม่มีเน็ต" : "หลุดจาก broker", false); });
-  c.on("close", () => { if (c === client && !c.connected) setStatus("หลุด กำลังต่อใหม่...", false); });
-  c.on("error", (e) => { if (c === client) setStatus("ต่อไม่ได้: " + String((e && e.message) || e).slice(0, 60), false); });
+  c.on("reconnect", () => { if (c === client && !stopped) setStatus("กำลังต่อใหม่...", false); });
+  c.on("offline", () => { if (c === client && !stopped) setStatus(navigator.onLine === false ? "มือถือไม่มีเน็ต" : "หลุดจาก broker", false); });
+  c.on("close", () => { if (c === client && !c.connected && !stopped) setStatus("หลุด กำลังต่อใหม่...", false); });
+  c.on("error", (e) => {
+    if (c !== client) return;
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (e && (e.code === 4 || e.code === 5)) {
+      stopped = true;
+      c.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", false);
+    } else {
+      setStatus("ต่อไม่ได้: " + String((e && e.message) || e).slice(0, 60), false);
+    }
+  });
   c.on("message", (tp, payload) => {
     if (c !== client) return;
     if (payload.length > IN_MAX_BYTES) return;
@@ -1165,17 +1185,20 @@ function connect() {
 }
 
 // ---------- เริ่ม ----------
-$("team").value = team;
+$("user").value = user;       // ใส่ชื่อผู้ใช้ล่วงหน้าได้ รหัสผ่านต้องพิมพ์เองทุกครั้ง
 window.addEventListener("offline", () => setStatus("มือถือไม่มีเน็ต", false));
-window.addEventListener("online", () => setStatus(client && client.connected ? "ต่อแล้ว (" + ROOT + "/" + team + ")" : "เน็ตกลับมาแล้ว กำลังต่อใหม่...", !!(client && client.connected)));
-$("go").addEventListener("click", () => { if (!IDEA) { team = $("team").value.trim().toLowerCase(); showChooser(); } else connect(); });
-$("team").addEventListener("keydown", (e) => { if (e.key === "Enter") $("go").click(); });
+window.addEventListener("online", () => setStatus(client && client.connected ? "ต่อแล้ว (" + ROOT + "/" + user + ")" : "เน็ตกลับมาแล้ว กำลังต่อใหม่...", !!(client && client.connected)));
+$("login").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  if (!IDEA) { user = $("user").value.trim().toLowerCase(); $("pass").value = ""; showChooser(); } else connect();   // หน้าเลือกไอเดียไม่ต่อ broker จึงไม่ใช้รหัสผ่าน
+});
 $("downloadCsv").addEventListener("click", downloadCsv);
 $("clearCsv").addEventListener("click", clearCsv);
 
 if (!IDEA) {
   showChooser();
-  if (ideaParam) setStatus("ไม่มีไอเดีย " + ideaParam.slice(0, 8) + " เลือก 1–8", false);
+  $("pass").hidden = true;      // หน้าเลือกไอเดียไม่ต่อ broker
+  if (ideaParam) setStatus("ไม่มีไอเดีย " + ideaParam.slice(0, 8) + " เลือก 1–25", false);
   $("alive").hidden = true;
 } else {
   $("dash").hidden = false;
@@ -1194,8 +1217,8 @@ if (!IDEA) {
   updateLogStatus();
   evalRules(Date.now());
   setInterval(() => { const now = Date.now(); updateAges(now); updateAlive(now); evalRules(now); }, 1000);
-  if (team && validTeam(team.toLowerCase())) connect();
-  else if (team) setStatus("เลขทีมในลิงก์ใช้ไม่ได้ ใส่ใหม่ เช่น team05", false);
+  if (user && !validUser(user)) setStatus("ชื่อผู้ใช้ในลิงก์ใช้ไม่ได้ พิมพ์ใหม่ในช่อง", false);
+  else if (user) setStatus("พิมพ์รหัสผ่านบนบัตรแล้วกด ต่อ", false);
 }
 </script>
 </body>

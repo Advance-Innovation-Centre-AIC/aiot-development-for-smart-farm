@@ -6,7 +6,10 @@
 <title>เติมอากาศบ่อปลา</title>
 <!--
   เรื่อง 17 · เติมอากาศบ่อปลา (คู่กับ project/idea_17_pond_aerator.py)
-  เปิดแบบนี้: idea_17.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม)
+  เปิดหน้านี้แล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) แล้วกด ต่อ
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์) ใส่ชื่อผู้ใช้ล่วงหน้าได้: idea_17.html?user=<ชื่อผู้ใช้>
+  ฟัง bento/<ชื่อผู้ใช้>/telemetry และส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd (ชุดเดียวกับบอร์ด)
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
   ภาพหลัก: "แถบเฝ้ายาม" ทั้งคืน (canvas) หนึ่งช่อง = หนึ่งรายงาน สีตามขั้นออกซิเจน
            เขียว = ปลาสบาย  เหลือง = เฝ้าระวัง  แดง = ปลาลอยหัว  ขีดฟ้าใต้ช่อง = เครื่องตีน้ำเดิน
   กฎของหน้านี้: DO ลดลงตั้งแต่ 1.0 mg/L ภายใน 4 รายงานล่าสุด (ราว 20 วินาที) = ป้ายแดง "ออกซิเจนกำลังดิ่ง"
@@ -77,11 +80,15 @@ footer { max-width: 900px; margin: auto; padding: 16px; color: var(--dim); font-
 <header>
   <h1>บ่อปลา: เฝ้าออกซิเจนทั้งคืน</h1>
   <div class="teamrow">
-    <label class="muted">ทีม <input id="team" size="10" autocomplete="off"></label>
-    <button id="go" class="alt">เชื่อมต่อ</button>
+    <form id="login" class="teamrow">
+      <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+      <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+      <button type="submit" id="go" class="alt">ต่อ</button>
+    </form>
     <span id="status" class="muted">ยังไม่ต่อ</span>
   </div>
 </header>
+<p class="muted" style="margin:8px 16px 0">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <main>
   <div id="dive">ออกซิเจนกำลังดิ่ง: <span id="dive_t">--</span> ควรเปิดเครื่องตีน้ำก่อนปลาลอยหัว</div>
   <section class="card hero">
@@ -138,8 +145,8 @@ footer { max-width: 900px; margin: auto; padding: 16px; color: var(--dim); font-
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
 "use strict";
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DO_LOW = 30, DO_OK = 50, DIVE = 10, DIVE_SPAN = 4, CELLS = 72;
 const STEP_COL = ["#47c774", "#f2b636", "#e5484d"];
 const STEP_WORD = ["ปลาสบาย", "เฝ้าระวัง", "ปลาลอยหัว!"];
@@ -147,8 +154,9 @@ const $ = (id) => document.getElementById(id);
 const night = [];         // {do10, pump} หนึ่งช่องต่อรายงาน
 const rows = [];
 let client = null, lastAt = 0;
-let team = new URLSearchParams(location.search).get("team") || "";
-$("team").value = team;
+let user = "", area = "";   // area = พื้นที่ของเรา bento/<ชื่อผู้ใช้>
+let stopped = false;   // true เมื่อบัญชีไม่ถูก: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
+{ const fromUrl = new URLSearchParams(location.search).get("user"); if (fromUrl) $("user").value = fromUrl; }
 
 function setStatus(text, ok) { const s = $("status"); s.textContent = text; s.className = ok ? "ok" : "bad"; }
 function num(v, lo, hi) { return (typeof v === "number" && isFinite(v) && v >= lo && v <= hi) ? Math.round(v) : null; }
@@ -224,7 +232,7 @@ setInterval(() => {
 
 function send(obj) {
   if (!client || !client.connected) { setStatus("ยังไม่ต่อ broker", false); return; }
-  client.publish(ROOT + "/" + team + "/cmd", JSON.stringify(obj));
+  client.publish(area + "/cmd", JSON.stringify(obj));
   setStatus("ส่ง " + JSON.stringify(obj), true);
 }
 
@@ -240,19 +248,35 @@ function downloadCsv() {
   const text = [head.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "pond_aerator_" + team + ".csv";
+  a.href = url; a.download = "pond_aerator_" + user + ".csv";
   document.body.append(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
 
 function connect() {
-  team = $("team").value.trim();
-  if (!/^team[0-9a-z_]{2,20}$/.test(team) || team === "team00") { setStatus("ใส่เลขทีม เช่น team05", false); return; }
+  const typed = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(typed) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", false); return; }
+  user = typed;
+  area = "bento/" + user;
+  stopped = false;
   if (client) client.end(true);
-  client = mqtt.connect(BROKER_URL, { clientId: "idea17-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000 });
+  client = mqtt.connect(BROKER_URL, { clientId: "idea17-web-" + Math.random().toString(16).slice(2, 10), connectTimeout: 20000,
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
   setStatus("กำลังต่อ...", false);
-  client.on("connect", () => { setStatus("ต่อแล้ว " + ROOT + "/" + team, true); client.subscribe(ROOT + "/" + team + "/#"); });
-  client.on("close", () => setStatus("หลุด กำลังต่อใหม่...", false));
+  client.on("connect", () => { setStatus("ต่อแล้ว (" + area + ")", true); client.subscribe(area + "/#"); });
+  client.on("close", () => { if (!stopped) setStatus("หลุด กำลังต่อใหม่...", false); });
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      client.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", false);
+    } else {
+      setStatus("ผิดพลาด: " + String(err.message).slice(0, 120), false);
+    }
+  });
   client.on("message", (topic, payload) => {
     let d = null;
     try { d = JSON.parse(payload.toString()); } catch (e) { d = null; }
@@ -260,7 +284,7 @@ function connect() {
   });
 }
 
-$("go").onclick = connect;
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 $("on").onclick = () => {
   const s = Number($("sec").value);
   send({ cmd: "pump", on: 1, sec: Number.isInteger(s) && s > 0 ? Math.min(s, 30) : 10 });
@@ -272,7 +296,7 @@ $("csv").onclick = downloadCsv;
 drawStrip();
 showStep(null);
 $("step").textContent = "รอรายงานจากบ่อ";
-if (team) connect(); else setStatus("ใส่เลขทีมแล้วกดเชื่อมต่อ", false);
+setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด ต่อ", false);
 </script>
 </body>
 </html>
