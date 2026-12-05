@@ -4,10 +4,11 @@
   เปิดแล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตร (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
   กับรหัสรุ่น (ผู้สอนบอก หรือดูที่ /me) แล้วกด ต่อ · ใส่ล่วงหน้าได้: signup.html?user=<ชื่อผู้ใช้>&class=<รหัสรุ่น>
   รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์ (ในลิงก์ใส่ได้แค่ ?user= กับ ?class=)
-  ส่งและฟังที่พื้นที่กลางของรุ่น class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim (ทุกคนในรุ่นอ่านได้ จึงส่งแค่ชื่อผู้ใช้กับเลขเรื่อง)
-  broker ห้องเรียนไม่เก็บข้อความค้าง (retain) ในพื้นที่รุ่น: หน้านี้ส่งเรื่องที่เลือกซ้ำทุก CLAIM_BEAT_MS (มิลลิวินาที) ตราบที่หน้าเปิดอยู่
-  และจำสิ่งที่เห็นไว้ในหน้า ผู้สอนเปิดหน้านี้ค้างไว้ตลอดคาบ แล้วยืนยันรายชื่อสุดท้ายจากไฟล์ CSV
-  ผู้สอน: ใส่ชื่อผู้ใช้ของตัวเองใน TEACHERS ด้านล่าง จึงเห็นปุ่ม ปิดรับ / เปิดรับอีกครั้ง (หน้าอื่นเชื่อคำสั่งปิดรับจากชื่อใน TEACHERS เท่านั้น)
+  ส่งที่ class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim และฟัง class/<รหัสรุ่น>/+/claim (ทุกคนในรุ่นอ่านได้ จึงส่งแค่เลขเรื่อง)
+  ข้อความเป็นแบบไม่ค้าง (non-retained) เท่านั้น: broker ห้องเรียนไม่เก็บข้อความค้างในพื้นที่รุ่น ผู้ที่เปิดหน้าทีหลังจึงไม่เห็นของเก่า
+  หน้านี้จึงส่งเรื่องที่เลือกซ้ำทุก CLAIM_BEAT_MS (มิลลิวินาที) ตราบที่หน้าเปิดอยู่ แล้วจำสิ่งที่เห็นไว้ในหน้า (ปิดหน้า = หยุดส่งซ้ำ)
+  ไม่มีใครเป็นผู้สอนใน MQTT (ผู้สอนไม่ใช่ผู้ใช้ MQTT ไม่มีปุ่มปิดรับ): ผู้สอนเข้าด้วยบัญชีของรุ่นจากรายชื่อ เปิดหน้านี้ค้างไว้ตลอดคาบ
+  แล้วยืนยันรายชื่อสุดท้ายจากไฟล์ CSV (ปุ่ม ดาวน์โหลด CSV) เรื่องที่สองกลุ่มกดซ้ำ หน้านี้ถือเวลาที่กดก่อน แต่ผู้สอนเป็นคนชี้ขาดจาก CSV
 -->
 <html lang="th">
 <head>
@@ -42,7 +43,7 @@ main{padding:0 16px 24px}.kit{margin:16px 0 6px;font-weight:700;color:var(--dim)
 <body>
 <header>
   <h1>เลือกเรื่องโปรเจกต์ Smart Farm</h1>
-  <div class="sub">25 เรื่อง · เรื่องละ 1 กลุ่ม · ใครกดก่อนได้ก่อน · เปลี่ยนเรื่องได้จนกว่าผู้สอนจะปิดรับ</div>
+  <div class="sub">25 เรื่อง · เรื่องละ 1 กลุ่ม · ใครกดก่อนได้ก่อน · เปลี่ยนเรื่องได้จนกว่าผู้สอนจะยืนยันรายชื่อสุดท้ายจากไฟล์ CSV</div>
 </header>
 <div class="bar">
   <form id="login" class="bar">
@@ -52,14 +53,12 @@ main{padding:0 16px 24px}.kit{margin:16px 0 6px;font-weight:700;color:var(--dim)
     <button type="submit" id="go" class="pri">ต่อ</button>
   </form>
   <span id="conn" class="chip">ยังไม่ได้ต่อ</span>
-  <span id="lockchip" class="chip">เปิดรับ</span>
   <button id="csv">ดาวน์โหลด CSV</button>
-  <span id="teacher" style="display:none"><button id="lock">ปิดรับ</button> <button id="unlock">เปิดรับอีกครั้ง</button></span>
 </div>
 <p class="note">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 <div id="msg"></div>
 <main id="list"></main>
-<p class="note">ระบบนี้ใช้ broker ห้องเรียน (ต้องมีบัญชี ทางเข้ารหัส wss) แต่ข้อความอยู่ในพื้นที่กลางของรุ่น ทุกคนในรุ่นอ่านได้ จึงส่งแค่ชื่อผู้ใช้กับเลขเรื่อง ห้ามใส่ชื่อคนหรือข้อมูลส่วนตัว · ให้ตัวแทนกลุ่มคนเดียวกดเลือก · ถ้าสองกลุ่มกดเรื่องเดียวกัน ระบบถือเวลาที่กดก่อน · broker ไม่เก็บข้อความค้างไว้ให้ หน้านี้จึงส่งเรื่องที่เลือกซ้ำเป็นระยะ ให้เปิดหน้านี้ค้างไว้ตอนเลือก · ผู้สอนยืนยันรายชื่อสุดท้ายจากไฟล์ CSV</p>
+<p class="note">ระบบนี้ใช้ broker ห้องเรียน (ต้องมีบัญชี ทางเข้ารหัส wss) แต่ข้อความอยู่ในพื้นที่กลางของรุ่น ทุกคนในรุ่นอ่านได้ จึงส่งแค่ชื่อผู้ใช้กับเลขเรื่อง ห้ามใส่ชื่อคนหรือข้อมูลส่วนตัว · ให้ตัวแทนกลุ่มคนเดียวกดเลือก · ถ้าสองกลุ่มกดเรื่องเดียวกัน ระบบถือเวลาที่กดก่อน · broker ไม่เก็บข้อความค้างไว้ให้ หน้านี้จึงส่งเรื่องที่เลือกซ้ำทุก 15 วินาทีตราบที่หน้าเปิดอยู่ (ปิดหน้า = หยุดส่ง) ให้เปิดหน้านี้ค้างไว้ตอนเลือก เพื่อนที่เปิดหน้าทีหลังจะเห็นเรื่องของกลุ่มหลังรอบส่งซ้ำถัดไป · ผู้สอนเข้าด้วยบัญชีของรุ่นจากรายชื่อ (ไม่มีผู้สอนเป็นผู้ใช้ MQTT แยก) และยืนยันรายชื่อสุดท้ายจากไฟล์ CSV</p>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
@@ -67,8 +66,7 @@ main{padding:0 16px 24px}.kit{margin:16px 0 6px;font-weight:700;color:var(--dim)
 const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
 const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;           // ชื่อผู้ใช้ (เหมือน farm_web.html)
 const CLASS_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;    // รหัสรุ่น (ไม่รับ + # / ที่เป็น wildcard ของ MQTT)
-const TEACHERS = [];                                    // ชื่อผู้ใช้ของผู้สอน (ผู้สอนใส่เอง) เฉพาะชื่อเหล่านี้ปิดรับ/เปิดรับได้
-const CLAIM_BEAT_MS = 15000;                            // ส่งเรื่องที่เลือกซ้ำทุกเท่านี้ (broker ไม่เก็บข้อความค้างในพื้นที่รุ่น)
+const CLAIM_BEAT_MS = 15000;                            // ส่งเรื่องที่เลือกซ้ำทุกเท่านี้ (ข้อความไม่ค้าง: broker ไม่เก็บ retain ในพื้นที่รุ่น)
 const OPEN_FROM = Date.UTC(2026, 9, 1);                 // เวลาที่ก่อนหน้านี้ถือว่าผิด (กันใส่เวลาปลอม)
 const KITS = { A: "A · เฝ้าอากาศ + เตือน + รับทราบ", B: "B · สั่งเครื่องจากมือถือ + กฎปลอดภัย", C: "C · การสั่นผิดปกติ + หยุดเครื่อง (กฎธรรมดา ไม่ใช้ AI)", D: "D · เรดาร์จับผู้บุกรุก (กฎธรรมดา ไม่ใช้ AI)" };
 const STORIES = [
@@ -82,8 +80,8 @@ const STORIES = [
 ];
 // ---- สถานะ ----
 const claims = new Map();   // ชื่อผู้ใช้ -> {story, ts}
-let locked = false, me = "", area = "", client = null, stopped = false;
-let myClaim = null, beat = null, lockBeat = null;   // myClaim = {story, ts} ของเราเอง ส่งซ้ำทุก CLAIM_BEAT_MS
+let me = "", area = "", client = null, stopped = false;
+let myClaim = null, beat = null;   // myClaim = {story, ts} ของเราเอง ส่งซ้ำทุก CLAIM_BEAT_MS
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 $("user").value = (qs.get("user") || "").trim().toLowerCase();    // ใส่ชื่อผู้ใช้ล่วงหน้าได้ รหัสผ่านต้องพิมพ์เองทุกครั้ง
@@ -116,16 +114,13 @@ function render() {
         isMine ? "กลุ่มของเรา (" + me + ")" : o ? "มีเจ้าของแล้ว: " + o.user : "ว่าง");
       card.append(st);
       const btn = el("button", isMine ? "" : "pri", isMine ? "ยกเลิกเรื่องนี้" : "เลือกเรื่องนี้");
-      btn.disabled = locked || !isOnline() || !me || (!!o && !isMine);
+      btn.disabled = !isOnline() || !me || (!!o && !isMine);
       btn.onclick = () => isMine ? release() : claim(n);
       card.append(btn);
       grid.append(card);
     }
     list.append(grid);
   }
-  $("lockchip").textContent = locked ? "ปิดรับแล้ว" : "เปิดรับ";
-  $("lockchip").className = "chip " + (locked ? "off" : "on");
-  $("teacher").style.display = me && TEACHERS.includes(me) ? "" : "none";
   if (mine && own.get(mine.story) && own.get(mine.story).user !== me) {
     say("เรื่อง " + mine.story + " มีกลุ่มอื่นกดก่อน กรุณาเลือกเรื่องอื่น", "bad");
   }
@@ -167,30 +162,17 @@ $("csv").onclick = () => {
   const csv = "﻿" + rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const a = el("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "project_signup.csv"; a.click();
 };
-function setLock(v) {
-  locked = v;
-  pub("lock", { locked: v, ts: Date.now() });
-  clearInterval(lockBeat);
-  lockBeat = v ? setInterval(() => pub("lock", { locked: true, ts: Date.now() }), CLAIM_BEAT_MS) : null;   // หน้าที่เปิดทีหลังจะได้รู้ว่าปิดรับแล้ว
-  render();
-}
-$("lock").onclick = () => setLock(true);
-$("unlock").onclick = () => setLock(false);
 
 function onMessage(topic, payload) {
-  // class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim หรือ /lock · ชื่อผู้ใช้มาจากหัวข้อ (broker ให้แต่ละคนส่งได้เฉพาะหัวข้อของตัวเอง)
+  // class/<รหัสรุ่น>/<ชื่อผู้ใช้>/claim · ชื่อผู้ใช้มาจากหัวข้อ (broker ให้แต่ละคนส่งได้เฉพาะหัวข้อของตัวเอง)
   if (payload.length > 256 || !topic.startsWith(area + "/")) return;
   const parts = topic.slice(area.length + 1).split("/");
   if (parts.length !== 2 || !USER_OK.test(parts[0])) return;
   const [user, kind] = parts;
+  if (kind !== "claim") return;
   let c;
   try { c = JSON.parse(payload.toString()); } catch (e) { return; }
   if (!c || typeof c !== "object" || Array.isArray(c)) return;
-  if (kind === "lock") {
-    if (TEACHERS.includes(user) && typeof c.locked === "boolean") { locked = c.locked; render(); }
-    return;
-  }
-  if (kind !== "claim") return;
   if (user === me) return;   // ของเราเอง จำไว้ในหน้านี้แล้ว
   const timeOk = typeof c.ts === "number" && c.ts >= OPEN_FROM && c.ts <= Date.now() + 60000;
   if (c.story === 0 && timeOk) claims.delete(user);
@@ -206,7 +188,7 @@ function connect() {
   if (!USER_OK.test(user) || !pass) { say("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
   if (!CLASS_OK.test(code)) { say("ใส่รหัสรุ่น (ผู้สอนบอก หรือดูที่ /me)", "bad"); return; }
   if (client) client.end(true);
-  clearInterval(beat); clearInterval(lockBeat);
+  clearInterval(beat);
   stopped = false;
   me = user; area = "class/" + code;
   history.replaceState(null, "", "?" + new URLSearchParams({ user, class: code }).toString());   // รหัสผ่านไม่ใส่ในลิงก์
@@ -218,7 +200,7 @@ function connect() {
   c.on("connect", () => {
     if (c !== client) return;
     $("conn").textContent = "ต่อ broker แล้ว"; $("conn").className = "chip on";
-    c.subscribe([area + "/+/claim", area + "/+/lock"], { qos: 1 });
+    c.subscribe(area + "/+/claim", { qos: 1 });   // อยู่ใต้ class/<รหัสรุ่น>/ เท่านั้น
     sendClaim();
     beat = setInterval(sendClaim, CLAIM_BEAT_MS);
     render();

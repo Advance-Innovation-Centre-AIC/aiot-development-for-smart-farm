@@ -127,8 +127,6 @@ enum {
 /* ---- end of settings ---- */
 
 /* The values of USERNAME and PASSWORD that nobody has edited yet. */
-static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
-static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 static const char OFFLINE[] = "ออฟไลน์ (ทำงานต่อ)";
 
 /* Hardware, network and timing. */
@@ -733,6 +731,8 @@ static void copy_text(char *out, size_t cap, const char *text,
  * id) blocks the id for 5 minutes. */
 static bool account_is_set(void)
 {
+    static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
+    static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
     return (strcmp(USERNAME, USER_UNSET) != 0) &&
            (strcmp(PASSWORD, PASS_UNSET) != 0);
 }

@@ -16,7 +16,9 @@
  * (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ภาษา C ยังไม่มี
  * TLS จึงใช้พอร์ต 1884 (ไม่เข้ารหัส) กับบัญชีเดิม ส่วน .py ใช้พอร์ต
  * 8886 (TLS) ห้ามส่งของลับ ผล AI ใน BENTO Emulator เป็นผลจำลอง
- * ต้องทดสอบบนบอร์ดจริง
+ * ต้องทดสอบบนบอร์ดจริง ใส่ CLASS_CODE (รหัสรุ่นจากหน้า /me ผู้สอนบอก)
+ * แล้วบอร์ดส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวม
+ * ของห้องเห็น ว่าง = ไม่ส่งสำเนา
  *
  * Say "go" to ask for the pump on and "stop" to ask for it off. The
  * board does not act at once: it asks first. Press SW6 (the top
@@ -36,12 +38,19 @@
  * and the old one stops working at once). The C library has no TLS
  * yet, so this file uses port 1884 (plain, with the account); the
  * .py uses port 8886 (TLS). Send no secrets. In the BENTO Emulator
- * the AI result is simulated: test on a real board.
+ * the AI result is simulated: test on a real board. Put the class
+ * code (from /me, the teacher tells it) in CLASS_CODE and the board
+ * also sends a copy of each result and event to
+ * class/<code>/<USERNAME>/ai and .../event for the class view; empty
+ * = no copy.
  *
  * Twin of ai_3_voice_command.py
  * (aiot-development-for-smart-farm/project/ai_future/ai_3_voice_command.py).
  * Style: CLEAN_C.md.
  * Differs from the original:
+ *   - The class copy (CLASS_CODE) is sent right after the result and
+ *     each event, as plain non-retained QoS 0; a copy that fails is
+ *     ignored, as in the original.
  *   - A board without the two buttons (bento_buttons_count() is 0)
  *     takes the .py's path for a failed "import buttons": no press
  *     is ever seen, so the pump never moves.
@@ -118,6 +127,9 @@ static const bool USE_TLS = false;
 /* CLIENT_ID = (USERNAME + "-voice") cut to 23, built in open_broker() */
 /* BASE = "bento/" + USERNAME + "/", the topics BASE + ai and BASE + event,
  * built in run_with_model() */
+/* รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนา ai กับ event ไป
+ * class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ว่าง = ไม่ส่งสำเนา */
+static const char CLASS_CODE[] = "";
 /* the name the board reports, not the card's name in the Store */
 static const char *const MODEL_KEYS[1] = {"Voice Commands"};
 /* the two words that act */
@@ -175,6 +187,8 @@ enum {
     NOTE_HIGH = 84,
     PERCENT = 100,
     NAME_BYTES = 80,     /* a topic, or USERNAME and the suffix */
+    CLASS_TOPIC_BYTES = 192, /* "class/" + code + "/" + user + "/event" */
+    CLASS_CODE_BYTES = 40,   /* the longest CLASS_CODE that is sent */
     CLIENT_CHARS = 23,   /* the longest client id the library takes */
     CLIENT_BYTES = 24,   /* and its NUL */
     USER_MAX = 64,       /* BENTO_MQTT_USER_MAX */
@@ -504,9 +518,6 @@ static bool should_send(bool changed, int32_t since_ms)
 
 /* ---- the network (sf3_06, short) ---- */
 
-static const char TLS_NOTE[] =
-    "C ยังไม่มี TLS: ตั้ง PORT = 1884 และ USE_TLS = false";
-
 /* The account is set when neither placeholder is still there and both
  * fit the library's limits. */
 static bool account_is_set(void)
@@ -697,9 +708,28 @@ static bool broker_alive(const link_t *link)
            (state == BENTO_MQTT_STATE_CONNECTED);
 }
 
-/* Prints the line, then publishes it to topic when online. */
-static bool send(const link_t *link, const char *topic,
-                 const char *line)
+/* A copy to the room's area class/<code>/<username>/<tail> (an empty
+ * CLASS_CODE sends none). A copy that fails does not matter. */
+static void publish_class(const link_t *link, const char *tail,
+                          const char *line)
+{
+    char topic[CLASS_TOPIC_BYTES];
+
+    if ((CLASS_CODE[0] != '\0') &&
+        (strlen(CLASS_CODE) <= (size_t)CLASS_CODE_BYTES)) {
+        (void)snprintf(topic, sizeof(topic), "class/%s/%s/%s", CLASS_CODE,
+                       USERNAME, tail);
+        (void)bento_mqtt_publish(link->broker, topic,
+                                 (uint32_t)strlen(topic),
+                                 (const uint8_t *)line,
+                                 (uint32_t)strlen(line), 0U, 0U);
+    }
+}
+
+/* Prints the line, then publishes it to topic (and a copy to the room's
+ * area) when online. */
+static bool send(const link_t *link, const char *tail,
+                 const char *topic, const char *line)
 {
     bool delivered = false;
 
@@ -709,6 +739,7 @@ static bool send(const link_t *link, const char *topic,
                         link->broker, topic, (uint32_t)strlen(topic),
                         (const uint8_t *)line, (uint32_t)strlen(line),
                         0U, 0U) == BENTO_OK;
+        publish_class(link, tail, line);
     }
     return delivered;
 }
@@ -977,7 +1008,7 @@ static void close_question(voice_t *voice, why_t why)
                    "\"why\": \"%s\"}",
                    USERNAME, WORDS[ai->want], (why == WHY_DONE) ? 1 : 0,
                    why_texts[why]);
-    (void)send(&voice->link, voice->link.topic_event,
+    (void)send(&voice->link, "event", voice->link.topic_event,
                voice->payload); /* an event is not counted */
     ai->want = WORD_NONE;
 }
@@ -1031,7 +1062,7 @@ static void report(voice_t *voice, uint32_t now_ms)
                        "\"conf\": %" PRId32 "}",
                        USERNAME, link->sent, voice->model.name, ai->label,
                        ai->conf);
-        delivered = send(link, link->topic_ai, voice->payload);
+        delivered = send(link, "ai", link->topic_ai, voice->payload);
         link->delivered += delivered ? 1 : 0;
         link->sent_ms = bento_time_ticks_ms();
         link->has_key = true;
@@ -1168,6 +1199,8 @@ static void report_no_model(const voice_t *voice)
 /* The model found: the buttons, the network, then the run. */
 static bento_status_t run_with_model(voice_t *voice)
 {
+    static const char TLS_NOTE[] =
+    "C ยังไม่มี TLS: ตั้ง PORT = 1884 และ USE_TLS = false";
     char text[TEXT_BYTES];
     link_t *link = &voice->link;
     bento_status_t status = BENTO_OK;

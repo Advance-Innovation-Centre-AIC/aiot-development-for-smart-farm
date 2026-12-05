@@ -10,6 +10,7 @@
 #            ไม่พบทั้งสองตัว = จอบอกให้ Deploy ก่อน
 # เสียงบอร์ดเข้าไมค์: หลังบอร์ดส่งเสียงเอง ไม่เชื่อผล MUTE_MS (แบบ sf3_04)
 # สัญญา MQTT: bento/<ชื่อผู้ใช้>/ai ตามข้อ 3.10 (มีคีย์ alarm) และ event ai_alarm_start / ai_alarm_end
+# ห้องเรียน : ใส่ CLASS_CODE (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้อง (s3/app/ai_class.html) เห็น · ว่าง = ไม่ส่งสำเนา
 # broker    : broker.bentoedge.com พอร์ต 8886 (TLS) ต้องมีบัญชี ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ (บอร์ด firmware 2.8.7 ขึ้นไป)
 # ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) (ยังไม่แก้ = ทำงานออฟไลน์ พิมพ์ผลลง Console แทน)
 
@@ -33,6 +34,7 @@ PORT = 8886                            # พอร์ต TLS (เฟิร์ม
 USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
 CLIENT_ID = (USERNAME + "-siren")[:31]    # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
 BASE = "bento/" + USERNAME + "/"        # หัวข้อ: BASE + "ai" และ BASE + "event"
+CLASS_CODE = ""                        # รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
 MODEL_KEYS = ("SirenDetection", "Siren Detection")   # ชื่อบนบอร์ด: Store ก่อน แล้วตัวในตัว
 DANGER = ("sirens",)
 CONF_MIN = 60
@@ -126,14 +128,25 @@ def go_online():
         return False
 
 
+def publish_class(topic, line):
+    # สำเนา ai กับ event ไปพื้นที่ของห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ (CLASS_CODE ว่าง = ไม่ส่ง) สำเนาพลาดไม่เป็นไร
+    if CLASS_CODE:
+        try:
+            mqtt.publish("class/" + CLASS_CODE + "/" + USERNAME + "/" + topic, line)
+        except OSError:
+            pass
+
+
 def send(online, topic, obj):
     line = json.dumps(obj)
     print(line)
     if online:
         try:
-            return bool(mqtt.publish(BASE + topic, line))
+            ok = bool(mqtt.publish(BASE + topic, line))
         except OSError:
-            pass
+            return False
+        publish_class(topic, line)
+        return ok
     return False
 
 

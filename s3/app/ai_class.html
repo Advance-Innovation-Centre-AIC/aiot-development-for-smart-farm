@@ -2,15 +2,18 @@
 <!--
   ai_class.html - แผนที่ฟาร์มทั้งห้อง (คาบ 3) จอของผู้สอน เปิดขึ้นโปรเจกเตอร์ระหว่างทำภารกิจ AI
   ดูอย่างเดียว: หน้านี้ไม่ส่งข้อความใด ๆ ขึ้น broker (ไม่มี publish ในไฟล์นี้เลย) ปุ่ม "เลือกทีมขึ้นพูด" สุ่มในเครื่องนี้เท่านั้น
-  เปิดแบบนี้: ai_class.html  หรือ  ai_class.html?user=<ชื่อผู้ใช้>&users=alice,bob&mission=pump
+  เปิดแบบนี้: ai_class.html  หรือ  ai_class.html?user=<ชื่อผู้ใช้>&class=<รหัสรุ่น>&users=alice,bob&mission=pump
     ?user=     ชื่อผู้ใช้สำหรับเข้า broker (ใส่ล่วงหน้าได้ รหัสผ่านพิมพ์บนหน้า ห้ามใส่ในลิงก์)
+    ?class=    รหัสรุ่น (ดูที่ /me ใส่ล่วงหน้าได้ ไม่ใช่ความลับ)
     ?users=    ผู้ใช้ที่จะแสดง เป็นรายการชื่อผู้ใช้คั่นด้วย , เช่น alice,bob (ไม่ใส่ = ทุกคนที่ได้ยิน)
     ?mission=  เปิดมาแล้วกรองภารกิจเดียว: pump siren barn night voice worker drill sf3_06
   broker: broker.bentoedge.com (wss://broker.bentoedge.com/mqtt พอร์ต 443) ต้องมีบัญชี ชื่อผู้ใช้ดูที่ /me
     รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
     รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ (ไม่ลง localStorage ไม่ใส่ในลิงก์) ล้างช่องทันทีหลังสั่งต่อ
-  ฟัง bento/+/ai  bento/+/event  bento/+/ai/feedback  ตาม s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11 และ 5
-    ดูทั้งห้องได้เมื่อ broker อนุญาตให้บัญชีนั้นฟังหัวข้อของคนอื่น ถ้า broker ไม่อนุญาต หน้านี้ฟังเฉพาะ bento/<ชื่อผู้ใช้ของเรา>/... แล้วบอกบนหน้า
+  ฟังหัวข้อเดียว class/<รหัสรุ่น>/# (รหัสรุ่นพิมพ์บนหน้า ดูที่ /me) ตาม s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11 และ 5
+    ผล AI อ่านจาก class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai · เหตุการณ์จาก .../event · คำตอบเตือนถูกหรือผิดจาก .../ai/feedback
+    ทีมต้องใส่ CLASS_CODE ในไฟล์บอร์ด (หรือใส่รหัสรุ่นในหน้า ai_farm.html) บอร์ดจึงส่งสำเนาเข้า class/ ·
+    broker ไม่ให้ใครฟัง bento/ ของคนอื่น และไม่มีบัญชีผู้สอนแยก: ผู้สอนเข้าด้วยบัญชีของรุ่นจากรายชื่อ (บัญชีใดของรุ่นก็ฟัง class/<รหัสรุ่น>/# ได้)
   ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้ ทุกค่าจึงตรวจชนิดและช่วงก่อนใช้ และใส่หน้าเว็บด้วย textContent เท่านั้น
 -->
 <html lang="th">
@@ -175,12 +178,13 @@
   <form id="login" class="conn">
     <input id="user" size="14" maxlength="64" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
     <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+    <input id="classcode" size="10" maxlength="64" placeholder="รหัสรุ่น (จากหน้า /me)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="รหัสรุ่น ดูที่ /me">
     <button id="connectBtn" type="submit" class="primary">เชื่อมต่อ</button>
     <button id="fsBtn" type="button">เต็มจอ</button>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
   </form>
 </header>
-<p class="muted small" style="margin:0 0 12px">ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ · ใส่ชื่อผู้ใช้ล่วงหน้าได้ ai_class.html?user=&lt;ชื่อผู้ใช้&gt;</p>
+<p class="muted small" style="margin:0 0 12px">ชื่อผู้ใช้และรหัสรุ่นดูที่ broker.bentoedge.com/me · ผู้สอนเข้าด้วยบัญชีของรุ่นจากรายชื่อ (ไม่มีบัญชีผู้สอนแยก) · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ · ใส่ล่วงหน้าได้ ai_class.html?user=&lt;ชื่อผู้ใช้&gt;&amp;class=&lt;รหัสรุ่น&gt; · หน้านี้ฟังเฉพาะ class/&lt;รหัสรุ่น&gt;/ ผลของทีมจึงมาถึงเมื่อบอร์ดของทีมใส่ CLASS_CODE</p>
 
 <details class="panel settings" id="settings">
   <summary>ตั้งค่า <span class="muted small">ผู้ใช้ที่แสดง · เกณฑ์ · ใส่ในลิงก์ได้ เช่น ?users=alice,bob&amp;mission=pump</span></summary>
@@ -211,7 +215,7 @@
     <span>🔔 เตือนใน 1 ชั่วโมง · 🤝 AI กับกฎตรงกัน · คนตอบ ✓ เหตุจริง ✗ เตือนผิด ? ไม่แน่ใจ</span>
   </div>
   <div id="map" class="map"></div>
-  <p id="mapEmpty" class="empty">ยังไม่มีทีมส่งผล AI · ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด เชื่อมต่อ · ให้ทีมรัน sf3_08 (หรือ sf3_06) บนบอร์ดหรือใน BENTO Emulator หรือกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที</p>
+  <p id="mapEmpty" class="empty">ยังไม่มีทีมส่งผล AI · ใส่ชื่อผู้ใช้ รหัสผ่าน และรหัสรุ่น แล้วกด เชื่อมต่อ · ให้ทีมใส่ CLASS_CODE แล้วรัน sf3_08 (หรือ sf3_06) บนบอร์ด หรือใส่รหัสรุ่นแล้วกดบอร์ดจำลองในหน้า ai_farm.html แล้วรอสัก 2 วินาที</p>
 </section>
 
 <aside class="side">
@@ -257,10 +261,12 @@
 // ข้อความมาจากโปรแกรมของผู้ใช้ ผิดรูปแบบได้ ทุกอย่างที่มาจากข้อความจึงใส่หน้าเว็บด้วย textContent เท่านั้น ห้ามใช้ innerHTML
 
 // ===================== ตั้งค่า (ค่าเริ่มต้น · แก้บนหน้าได้ในแผง "ตั้งค่า" หรือใส่ในลิงก์) =====================
-const ROOT = "bento";                                              // หัวข้อ bento/<ชื่อผู้ใช้>/... (สัญญาข้อ 2)
+const ROOT = "class";                                              // หัวข้อ class/<รหัสรุ่น>/<ชื่อผู้ใช้>/... (สัญญาข้อ 2.2) ฟังได้เฉพาะใต้ class/<รหัสรุ่น>/
 const BROKER_URL = "wss://broker.bentoedge.com/mqtt";              // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
 const RECONNECT_MS = 5000;       // ต่อใหม่ห่างกันเท่านี้ (ต่อถี่เกิน 15 ครั้งใน 1 นาทีด้วย client id เดียวกัน จะต่อไม่ได้ 5 นาที)
-const TOPIC_MAX = 100;           // หัวข้อยาวกว่านี้ทิ้ง (bento/ + ชื่อผู้ใช้ 64 + /ai/feedback ไม่เกิน 82)
+const TOPIC_MAX = 150;           // หัวข้อยาวกว่านี้ทิ้ง (class/ + รหัสรุ่น 64 + / + ชื่อผู้ใช้ 64 + /ai/feedback ไม่เกิน 147)
+const KINDS = new Set(["ai", "event", "ai/feedback"]);               // หัวข้ออื่นใต้ class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ (telemetry, claim ...) ไม่ใช่ของหน้านี้ ข้ามเงียบ ๆ
+const CODE_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;                  // รหัสรุ่น (ไม่รับ + # / ที่เป็น wildcard ของ MQTT ฟังออกนอกพื้นที่ไม่ได้)
 const NAME_MAX = 40;             // ผู้ใช้ที่ใส่ในช่อง "ผู้ใช้ที่แสดง" ได้กี่ชื่อ
 const DEFAULT_MIN_FB = 5;        // อันดับ "เตือนผิดน้อยที่สุด" นับเฉพาะทีมที่มีคนตอบอย่างน้อยเท่านี้
 const DEFAULT_SILENT_S = 6;      // AI เงียบเกินกี่วินาที แปลงเป็นสีเทา (สัญญาข้อ 3.9: "AI เงียบ" ราว 6 วินาที)
@@ -319,7 +325,7 @@ const counts = { ok: 0, bad: 0 };
 const filterBtns = new Map();     // ภารกิจ -> { btn, cnt }
 let client = null;
 let stopped = false;              // true เมื่อ broker ไม่รับบัญชี: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
-let me = "";                      // ชื่อผู้ใช้ที่ล็อกอินอยู่
+let code = "";                    // รหัสรุ่นที่กำลังฟัง (หัวข้อต้องขึ้นต้น class/<รหัสรุ่น>/)
 let pickedNow = null;
 let pickBusy = false;
 
@@ -369,7 +375,10 @@ function readUrl() {
   const q = new URLSearchParams(location.search);
   const warn = [];
   const uq = (q.get("user") || "").trim().toLowerCase();
-  if (USER_RE.test(uq)) $("user").value = uq;                 // ล่วงหน้าได้เฉพาะชื่อผู้ใช้ ห้ามมีรหัสผ่านในลิงก์
+  if (USER_RE.test(uq)) $("user").value = uq;                 // ล่วงหน้าได้เฉพาะชื่อผู้ใช้กับรหัสรุ่น ห้ามมีรหัสผ่านในลิงก์
+  const cq = (q.get("class") || "").trim();
+  if (CODE_OK.test(cq)) $("classcode").value = cq;
+  else if (cq) warn.push("class อ่านไม่ออก (ใช้ a-z 0-9 _ - เท่านั้น)");
   const tm = q.get("users");
   if (tm !== null && tm.trim()) {
     const r = parseTeams(tm);
@@ -413,9 +422,9 @@ function applySettings() {
 function parseTopic(topic) {
   if (typeof topic !== "string" || topic.length > TOPIC_MAX) return null;
   const p = topic.split("/");
-  if (p[0] !== ROOT || !USER_RE.test(p[1] || "")) return null;
-  const kind = p.slice(2).join("/");
-  return kind === "ai" || kind === "event" || kind === "ai/feedback" ? { user: p[1], kind } : null;
+  if (p[0] !== ROOT || p[1] !== code || !USER_RE.test(p[2] || "")) return null;   // นอก class/<รหัสรุ่น>/ หรือชื่อผู้ใช้ผิดรูปแบบ
+  const kind = p.slice(3).join("/");
+  return { user: p[2], kind: KINDS.has(kind) ? kind : null };
 }
 function decode(payload) {
   let bytes = payload;
@@ -502,6 +511,7 @@ function drop() { counts.bad++; paintCounts(); }
 function onMessage(topic, payload) {
   const tp = parseTopic(topic);
   if (!tp) return drop();                                    // ชื่อผู้ใช้ในหัวข้อผิดรูปแบบ หรือหัวข้อแปลก
+  if (tp.kind === null) return;                              // telemetry / claim ของคนอื่นใต้ class/<รหัสรุ่น>/ ไม่ใช่ของหน้านี้: ข้ามเงียบ ๆ (ไม่นับว่าทิ้ง)
   if (S.teams && !S.teams.has(tp.user)) return;              // นอกรายชื่อที่ผู้สอนเลือก: ไม่สนใจ (ไม่นับว่าทิ้ง)
   const d = decode(payload);
   if (!d) return drop();                                     // ใหญ่เกิน ไม่ใช่ UTF-8 ไม่ใช่ JSON หรือไม่ใช่ object
@@ -804,16 +814,17 @@ function randomHex(n) {
   return Array.from(a, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 function connect() {
-  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value;
-  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value, run = $("classcode").value.trim();
+  // ชื่อผู้ใช้ผิดรูปแบบ ไม่มีรหัสผ่าน หรือรหัสรุ่นผิดรูปแบบ ไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
   if (!USER_RE.test(user) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", "bad"); return; }
+  if (!CODE_OK.test(run)) { setStatus("ใส่รหัสรุ่น (ดูที่ /me) ใช้ได้แค่ a-z 0-9 _ -", "bad"); return; }
   if (client) { const old = client; client = null; try { old.end(true); } catch (e) { /* ปิดอยู่แล้ว */ } }
   if (typeof mqtt === "undefined" || !mqtt || typeof mqtt.connect !== "function") {
     setStatus("โหลด mqtt.js ไม่ได้ (ต่ออินเทอร์เน็ตแล้วรีเฟรช)", "bad");
     return;
   }
   stopped = false;
-  me = user;
+  code = run;
   $("urlWarn").hidden = true;
   const host = BROKER_URL.replace(/^wss:\/\//, "").replace(/\/mqtt$/, "");
   setStatus("กำลังต่อ " + host + " ...", "warn");
@@ -824,17 +835,12 @@ function connect() {
   $("pass").value = "";       // ไม่เก็บรหัสผ่านไว้ในช่อง
   c.on("connect", () => {
     if (client !== c) return;
-    // ฟังสามหัวข้อของทุกคน ไม่ subscribe '#'
-    const all = [ROOT + "/+/ai", ROOT + "/+/event", ROOT + "/+/ai/feedback"];
-    c.subscribe(all, { qos: 0 }, (err, granted) => {
+    // ฟังหัวข้อเดียว: class/<รหัสรุ่น>/# (บัญชีใดของรุ่นก็ฟังได้) ไม่ฟังหัวข้อ bento/ ของใคร
+    c.subscribe(ROOT + "/" + code + "/#", { qos: 0 }, (err, granted) => {
       if (client !== c) return;
       const refused = !!err || !Array.isArray(granted) || granted.some((g) => g.qos === 128);
-      if (!refused) { setStatus("ต่อแล้ว · ดูทั้งห้อง (" + host + ")", "ok"); return; }
-      // broker ไม่ให้บัญชีนี้ฟังหัวข้อของคนอื่น: ฟังเฉพาะของบัญชีเราเอง แล้วบอกบนหน้า
-      c.subscribe([ROOT + "/" + me + "/ai", ROOT + "/" + me + "/event", ROOT + "/" + me + "/ai/feedback"], { qos: 0 });
-      setStatus("ต่อแล้ว · เห็นเฉพาะบัญชีของเรา", "warn");
-      $("urlWarn").textContent = "broker ไม่ให้บัญชีนี้ฟังหัวข้อของคนอื่น แผนที่จึงมีเฉพาะ " + me + " · ถ้าต้องดูทั้งห้อง ใช้บัญชีที่ broker อนุญาต (ถามผู้ดูแล broker)";
-      $("urlWarn").hidden = false;
+      if (!refused) { setStatus("ต่อแล้ว · ฟัง " + ROOT + "/" + code + " (" + host + ")", "ok"); return; }
+      setStatus("broker ไม่ให้ฟัง " + ROOT + "/" + code + " · ตรวจรหัสรุ่นที่ /me และใช้บัญชีของรุ่นนี้", "bad");
     });
   });
   c.on("reconnect", () => { if (client === c && !stopped) setStatus("กำลังต่อใหม่...", "warn"); });

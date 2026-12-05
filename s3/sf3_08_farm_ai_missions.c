@@ -18,7 +18,9 @@
  * ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me
  * (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ห้ามเก็บรหัสจริง
  * ลงไฟล์ ภาษา C ยังไม่มี TLS: ไฟล์นี้ใช้พอร์ต 1884 (ไม่เข้ารหัสทางสาย)
- * ห้ามส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS)
+ * ห้ามส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS) ใส่ CLASS_CODE
+ * (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนา ai กับ event ไป
+ * class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
  *
  * Pick a mission with the one MISSION line (pump siren barn night
  * voice worker drill). The board judges two ways at once: a rule you
@@ -41,7 +43,10 @@
  * once and the old one stops working at once). Never keep the real
  * password in the file. The C library has no TLS yet: this file uses
  * port 1884 (not encrypted on the wire), so send nothing secret; the
- * .py uses port 8886 with TLS.
+ * .py uses port 8886 with TLS. Put the class code (from /me, the
+ * teacher tells it) in CLASS_CODE and the board also sends a copy of
+ * the state and the events to class/<code>/<USERNAME>/ai and
+ * .../event for the class view; empty = no copy.
  *
  * Twin of sf3_08_farm_ai_missions.py
  * (aiot-development-for-smart-farm/s3/sf3_08_farm_ai_missions.py).
@@ -53,6 +58,9 @@
  *     true the connect returns BENTO_E_UNSUPPORTED and the note says
  *     so. The library keeps a client id to 23 bytes, so CLIENT_ID is
  *     USERNAME + "-aim" cut to 23 (the .py cuts to 31).
+ *   - The class copy (CLASS_CODE) is sent after the state and event
+ *     messages only (not plc/cmd), as plain non-retained QoS 0; a copy
+ *     that fails is ignored, as in the original.
  *   - mic.* has no C API yet: the twin takes the .py's own path for
  *     a firmware without the mic module, so the loud rule of siren,
  *     night and drill always reads "cannot read" (rule = 0).
@@ -126,6 +134,9 @@ static const bool USE_TLS = false;
  * open_broker() */
 /* BASE = "bento/" + USERNAME + "/" (then "ai", "event", "ai/cmd",
  * "plc/cmd"), built in start_state() */
+/* รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนา ai กับ event ไป
+ * class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ว่าง = ไม่ส่งสำเนา */
+static const char CLASS_CODE[] = "";
 
 /* The AI side (counted as sf3_04). */
 enum {
@@ -195,8 +206,6 @@ static const char CHECK_TEXT[] = "OK? SW6"; /* worker: the question */
 /* ---- end of settings ---- */
 
 /* The values of USERNAME and PASSWORD that nobody has edited yet. */
-static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
-static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 
 /* The course palette, 0xRRGGBB. */
 enum {
@@ -237,7 +246,10 @@ enum {
     CLIENT_ID_BYTES = 24,   /* BENTO_MQTT_CLIENT_ID_MAX 23 and the NUL */
     BASE_BYTES = 72,     /* "bento/", the user name (64) and "/" */
     TOPIC_BYTES = 80,    /* the base and its longest suffix "plc/cmd" */
+    CLASS_TOPIC_BYTES = 192, /* "class/" + code + "/" + user + "/event" */
+    CLASS_CODE_BYTES = 40,   /* the longest CLASS_CODE that is sent */
     TEXT_BYTES = 128,    /* a label's text: a SET_TEXT holds 126 */
+    LINK_NOTE_BYTES = 160, /* a 73-byte Thai prefix, the base (72), "ai" */
     TAIL_BYTES = 160,    /* the keys an event adds */
     PAYLOAD_BYTES = 900 /* the state with every field at its longest;
                            fit_status() sends at most MAX_BYTES */
@@ -1720,6 +1732,8 @@ static bool should_send(bool changed, int32_t since_ms)
  * id) blocks the id for 5 minutes. */
 static bool account_ok(void)
 {
+    static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
+    static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
     return (strcmp(USERNAME, USER_UNSET) != 0) &&
            (strcmp(PASSWORD, PASS_UNSET) != 0);
 }
@@ -1891,7 +1905,7 @@ static bento_status_t connect_broker(farm_t *farm, bool *linked)
 static void listen_commands(farm_t *farm)
 {
     char topic[TOPIC_BYTES];
-    char text[TEXT_BYTES];
+    char text[LINK_NOTE_BYTES];
     uint8_t granted_qos = 0U;
     bool ok;
 
@@ -1936,7 +1950,6 @@ static void show_tls_gap(farm_t *farm)
  * *linked: on the broker. Only Stop is an error. */
 static bento_status_t connect_link(farm_t *farm, bool *linked)
 {
-    char text[TEXT_BYTES];
     bool up = false;
     bento_status_t status;
 
@@ -1954,11 +1967,11 @@ static bento_status_t connect_link(farm_t *farm, bool *linked)
     } else if ((status == BENTO_OK) && farm->state.mqtt_missing) {
         show_mqtt_gap(farm);
     } else if (status == BENTO_OK) {
-        (void)snprintf(text, sizeof(text), "%s",
-                       up ? "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี: "
-                            "ออฟไลน์ (ทำงานต่อ)"
-                          : "ต่อ WiFi ไม่ได้: ออฟไลน์ (ทำงานต่อ)");
-        note(farm, text, COLOR_WARN);
+        note(farm,
+             up ? "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี: "
+                  "ออฟไลน์ (ทำงานต่อ)"
+                : "ต่อ WiFi ไม่ได้: ออฟไลน์ (ทำงานต่อ)",
+             COLOR_WARN);
     } else {
         /* Stop ends the run */
     }
@@ -1991,6 +2004,25 @@ static bool broker_alive(const state_t *state)
            (mqtt_state == BENTO_MQTT_STATE_CONNECTED);
 }
 
+/* A copy of an ai or event message to the room's area
+ * class/<code>/<username>/<suffix> (an empty CLASS_CODE sends none).
+ * A copy that fails does not matter. */
+static void publish_class(const state_t *state, const char *suffix,
+                          const char *line)
+{
+    char topic[CLASS_TOPIC_BYTES];
+
+    if ((CLASS_CODE[0] != '\0') &&
+        (strlen(CLASS_CODE) <= (size_t)CLASS_CODE_BYTES) &&
+        ((strcmp(suffix, "ai") == 0) || (strcmp(suffix, "event") == 0))) {
+        (void)snprintf(topic, sizeof(topic), "class/%s/%s/%s", CLASS_CODE,
+                       USERNAME, suffix);
+        (void)bento_mqtt_publish(
+            state->broker, topic, (uint32_t)strlen(topic),
+            (const uint8_t *)line, (uint32_t)strlen(line), 0U, 0U);
+    }
+}
+
 /* JSON (QoS 0) to the base topic + suffix; offline it is only
  * printed. True when it reached the broker. */
 static bool send(const state_t *state, const char *suffix,
@@ -2007,6 +2039,7 @@ static bool send(const state_t *state, const char *suffix,
                         state->broker, topic, (uint32_t)strlen(topic),
                         (const uint8_t *)line, (uint32_t)strlen(line),
                         0U, 0U) == BENTO_OK;
+        publish_class(state, suffix, line);
     }
     return delivered;
 }

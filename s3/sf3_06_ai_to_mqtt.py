@@ -17,6 +17,7 @@
 #            เปลี่ยน MODEL_KEYS เป็นโมเดลเสียง เช่น ("SirenDetection", "Siren Detection") ได้โดยไม่ต้องแก้ DANGER
 # บอร์ด     : TESAIoT Dev Kit (firmware 2.4.2 ขึ้นไป แต่ต่อ TLS ต้อง 2.8.7 ขึ้นไป) · Emulator ต่อ broker ผ่าน WebSocket ใช้โมเดลในตัว (Shake = shaking · POTEN เกินครึ่ง = เสียงดัง) ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง
 # สัญญา MQTT: หัวข้อ .../ai = {"id": ชื่อผู้ใช้, "n": ลำดับข้อความ, "model": ชื่อโมเดล, "label": ป้าย, "conf": ความมั่นใจ %}
+# ห้องเรียน : ใส่ CLASS_CODE (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนาไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ให้หน้ารวมของห้อง (s3/app/ai_class.html) เห็น · ว่าง = ไม่ส่งสำเนา
 # ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · ยังไม่แก้ = ทำงานออฟไลน์ (พิมพ์ผลลง Console แทน)
 
 import edge_ai
@@ -37,6 +38,7 @@ PORT = 8886                            # พอร์ต TLS (เฟิร์ม
 USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
 CLIENT_ID = (USERNAME + "-ai")[:31]    # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
 TOPIC = "bento/" + USERNAME + "/ai"
+CLASS_CODE = ""                        # รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนาไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
 MODEL_KEYS = ("AnomalousVibration", "Motion")   # ลองตามลำดับ: โมเดลจาก Store ก่อน ไม่มีหรือเลือกไม่ได้ค่อยใช้โมเดลในตัว
 DANGER = ("anomaly", "shaking", "sirens", "cough", "baby_cry",   # ป้ายที่ถือว่าอันตราย (ดังเสียง + ไฟแดง)
           "chainsaw", "crackling_fire", "alarm")                # ชุดเดียวกับ sf3_04 (ไม่รวม Push ของเรดาร์)
@@ -151,15 +153,26 @@ def reconnect(w):
         return False
 
 
+def publish_class(line):
+    # สำเนาไปพื้นที่ของห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai (CLASS_CODE ว่าง = ไม่ส่ง) สำเนาพลาดไม่เป็นไร
+    if CLASS_CODE:
+        try:
+            mqtt.publish("class/" + CLASS_CODE + "/" + USERNAME + "/ai", line)
+        except OSError:
+            pass
+
+
 def send(online, obj):
     # ส่ง JSON (QoS 0) · คืน True ถ้าส่งขึ้น broker ได้ · ออฟไลน์หรือสายหลุดก็แค่พิมพ์ลง Console
     line = json.dumps(obj)
     print(line)
     if online:
         try:
-            return bool(mqtt.publish(TOPIC, line))
+            ok = bool(mqtt.publish(TOPIC, line))
         except OSError:
-            pass
+            return False
+        publish_class(line)
+        return ok
     return False
 
 

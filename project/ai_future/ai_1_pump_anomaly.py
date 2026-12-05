@@ -12,6 +12,7 @@
 # สัญญา MQTT: bento/<ชื่อผู้ใช้>/ai ตามข้อ 3.11 ของ s2/app/MQTT_CONTRACT_th.md (m = "pump", rk = "vib")
 #            ส่งเมื่อ label / lvl / alarm เปลี่ยน และทุก 2 วินาที ห่างกันอย่างน้อย 200 ms
 # ยังไม่ได้ทดสอบ: อ่าน IMU พร้อมกับที่โมเดล IMU รันอยู่ได้ไหม (อ่านไม่ได้ จอจะบอก และกฎเป็น 0)
+# ห้องเรียน : ใส่ CLASS_CODE (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนา ai ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ให้หน้ารวมของห้อง (s3/app/ai_class.html) เห็น · ว่าง = ไม่ส่งสำเนา
 # broker    : broker.bentoedge.com พอร์ต 8886 (TLS) ต้องมีบัญชี ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ (บอร์ด firmware 2.8.7 ขึ้นไป)
 # ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) (ยังไม่แก้ = ทำงานออฟไลน์ พิมพ์ผลลง Console แทน)
 
@@ -37,6 +38,7 @@ PORT = 8886                            # พอร์ต TLS (เฟิร์ม
 USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
 CLIENT_ID = (USERNAME + "-ai1")[:31]    # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
 TOPIC = "bento/" + USERNAME + "/ai"
+CLASS_CODE = ""                        # รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนาไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
 MODEL_KEYS = ("AnomalousVibration", "Motion")   # โมเดลจาก Store ก่อน ไม่มีค่อยใช้โมเดลในตัว
 DANGER = ("anomaly", "shaking")       # ป้ายที่นับเป็นเหตุ (Motion ในตัวใช้ shaking)
 CONF_MIN = 60            # AI มั่นใจไม่ถึงกี่ % ไม่นับ
@@ -186,14 +188,25 @@ def go_online():
         return False
 
 
+def publish_class(line):
+    # สำเนาไปพื้นที่ของห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai (CLASS_CODE ว่าง = ไม่ส่ง) สำเนาพลาดไม่เป็นไร
+    if CLASS_CODE:
+        try:
+            mqtt.publish("class/" + CLASS_CODE + "/" + USERNAME + "/ai", line)
+        except OSError:
+            pass
+
+
 def send(online, obj):
     line = json.dumps(obj)
     print(line)
     if online:
         try:
-            return bool(mqtt.publish(TOPIC, line))
+            ok = bool(mqtt.publish(TOPIC, line))
         except OSError:
-            pass
+            return False
+        publish_class(line)
+        return ok
     return False
 
 

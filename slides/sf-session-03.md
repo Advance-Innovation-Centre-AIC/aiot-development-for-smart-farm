@@ -1338,7 +1338,7 @@ def should_send(changed, since_ms):
 
 **ลองทำ**
 1. จับการ์ดภารกิจ แล้ว **Deploy** โมเดลของภารกิจจาก <a href="https://edgeai-store.tesaiot.dev" target="_blank" rel="noopener">Edge AI Store</a> ลงบอร์ด
-2. เปิด <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s3/sf3_08_farm_ai_missions.py" target="_blank" rel="noopener">`sf3_08_farm_ai_missions.py`</a> แก้ `MISSION` `USERNAME` `PASSWORD` `WIFI_SSID` `WIFI_PASS` แล้วรัน → จอบอก **กฎ vs AI** และระดับ lvl
+2. เปิด <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s3/sf3_08_farm_ai_missions.py" target="_blank" rel="noopener">`sf3_08_farm_ai_missions.py`</a> แก้ `MISSION` `USERNAME` `PASSWORD` `WIFI_SSID` `WIFI_PASS` (ผู้สอนบอกรหัสรุ่น = ใส่ `CLASS_CODE` ให้แผนที่ของห้องเห็น) แล้วรัน → จอบอก **กฎ vs AI** และระดับ lvl
 3. เปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_farm.html" target="_blank" rel="noopener">หน้าทีม</a> และ <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/notify/index.html" target="_blank" rel="noopener">แจ้งเตือนเข้ามือถือ</a> ใส่ชื่อผู้ใช้เดียวกัน
 4. ทำให้เกิดเหตุจริง (เขย่าพัดลม · เปิดคลิปเสียงจากมือถือ · พูด go) แล้วกด **เหตุจริง / เตือนผิด** ให้ครบ 10 ครั้ง → ดาวน์โหลด CSV ไว้ฝึกใน BENTO Edge AI Trainer
 
@@ -1366,7 +1366,7 @@ PASSWORD = "<รหัสผ่านบนบัตร>"     # รหัสบ�
 </div>
 </div>
 
-<div class="src">ผู้สอนฉาย <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_class.html" target="_blank" rel="noopener">แผนที่ฟาร์มทั้งห้อง</a> ตอน Stand-up: ทุกทีมพูด 30 วิ — ปัญหา → AI ช่วยอย่างไร → เตือนผิดกี่ครั้ง → จะต่อยอดอะไร</div>
+<div class="src">ผู้สอนฉาย <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_class.html" target="_blank" rel="noopener">แผนที่ฟาร์มทั้งห้อง</a> ตอน Stand-up (เข้าด้วยบัญชีของรุ่นจากรายชื่อ พิมพ์รหัสรุ่นจากหน้า /me · ไม่มีบัญชีผู้สอนแยก · หน้านี้ฟังแค่ <code>class/&lt;รหัสรุ่น&gt;/</code> ทีมต้องใส่ <code>CLASS_CODE</code> ในไฟล์บอร์ด หรือรหัสรุ่นในหน้าทีม บอร์ดจึงส่งสำเนาผลให้): ทุกทีมพูด 30 วิ — ปัญหา → AI ช่วยอย่างไร → เตือนผิดกี่ครั้ง → จะต่อยอดอะไร</div>
 
 ---
 

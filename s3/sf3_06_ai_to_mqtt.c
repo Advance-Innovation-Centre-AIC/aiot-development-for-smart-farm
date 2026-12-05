@@ -14,7 +14,9 @@
  * บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่
  * แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) ห้ามเก็บรหัสจริงลงไฟล์
  * ภาษา C ยังไม่มี TLS: ไฟล์นี้ใช้พอร์ต 1884 (ไม่เข้ารหัสทางสาย) ห้าม
- * ส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS)
+ * ส่งของลับ ส่วน .py ใช้พอร์ต 8886 เข้ารหัส (TLS) ใส่ CLASS_CODE
+ * (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนาผลไป
+ * class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
  *
  * Runs an Edge AI model on the board (found by name in MODEL_KEYS
  * order: AnomalousVibration from the Edge AI Store first, the
@@ -33,7 +35,10 @@
  * at /me (the new one is shown once and the old one stops working at
  * once). Never keep the real password in the file. The C library has
  * no TLS yet: this file uses port 1884 (not encrypted on the wire),
- * so send nothing secret; the .py uses port 8886 with TLS.
+ * so send nothing secret; the .py uses port 8886 with TLS. Put the
+ * class code (from /me, the teacher tells it) in CLASS_CODE and the
+ * board also sends a copy of each result to
+ * class/<code>/<USERNAME>/ai for the class view; empty = no copy.
  *
  * Twin of sf3_06_ai_to_mqtt.py
  * (aiot-development-for-smart-farm/s3/sf3_06_ai_to_mqtt.py).
@@ -45,6 +50,9 @@
  *     true the connect returns BENTO_E_UNSUPPORTED and the note says
  *     so. The library keeps a client id to 23 bytes, so CLIENT_ID is
  *     USERNAME + "-ai" cut to 23 (the .py cuts to 31).
+ *   - The class copy (CLASS_CODE) is sent after the result, as plain
+ *     non-retained QoS 0; a copy that fails is ignored, as in the
+ *     original.
  *   - json.dumps writes the keys in the slot order of the board's
  *     MicroPython dict (py/map.c, 1-byte qstr hash on the PSoC Edge,
  *     2-byte on the reTerminal); the text is built with snprintf in
@@ -98,6 +106,9 @@ static const bool USE_TLS = false;
 /* CLIENT_ID = USERNAME + "-ai", cut to 23 bytes, built in
  * open_broker() */
 /* TOPIC = bento/USERNAME/ai, built in make_topic() */
+/* รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนาไป
+ * class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai ว่าง = ไม่ส่งสำเนา */
+static const char CLASS_CODE[] = "";
 /* Tried in order: the Store model first, then the built-in one. */
 static const char *const MODEL_KEYS[] = {"AnomalousVibration",
                                          "Motion"};
@@ -120,8 +131,6 @@ enum {
 /* ---- end of settings ---- */
 
 /* The values of USERNAME and PASSWORD that nobody has edited yet. */
-static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
-static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
 
 /* Network, the AI core and timing. */
 enum {
@@ -131,6 +140,8 @@ enum {
     CLIENT_FULL_BYTES = 80, /* the user name (64 at most) and "-ai" */
     CLIENT_ID_BYTES = 24,   /* BENTO_MQTT_CLIENT_ID_MAX 23 and the NUL */
     TOPIC_BYTES = 128,      /* BENTO_MQTT_TOPIC_MAX */
+    CLASS_TOPIC_BYTES = 192, /* "class/" + code + "/" + user + "/ai" */
+    CLASS_CODE_BYTES = 40,   /* the longest CLASS_CODE that is sent */
     TEXT_BYTES = 192,
     JSON_LINE_BYTES = 1024,
     PERCENT = 100,
@@ -564,6 +575,8 @@ static bool should_send(bool changed, int32_t since_ms)
  * id for 5 minutes. */
 static bool account_is_set(void)
 {
+    static const char PASS_UNSET[] = "<รหัสผ่านบนบัตร>";
+    static const char USER_UNSET[] = "<ชื่อผู้ใช้>";
     return (strcmp(USERNAME, USER_UNSET) != 0) &&
            (strcmp(PASSWORD, PASS_UNSET) != 0);
 }
@@ -943,6 +956,23 @@ static void write_json(const watch_t *watch)
     json_raw(line, "}");
 }
 
+/* A copy to the room's area class/<code>/<username>/ai (an empty
+ * CLASS_CODE sends none). A copy that fails does not matter. */
+static void publish_class(const link_t *link)
+{
+    char topic[CLASS_TOPIC_BYTES];
+
+    if ((CLASS_CODE[0] != '\0') &&
+        (strlen(CLASS_CODE) <= (size_t)CLASS_CODE_BYTES)) {
+        (void)snprintf(topic, sizeof(topic), "class/%s/%s/ai", CLASS_CODE,
+                       USERNAME);
+        (void)bento_mqtt_publish(link->broker, topic,
+                                 (uint32_t)strlen(topic),
+                                 (const uint8_t *)g_json_line.text,
+                                 g_json_line.used, 0U, 0U);
+    }
+}
+
 /* Prints the line; true when it reached the broker (QoS 0).
  * Offline or a broken line only prints it. */
 static bool send(const link_t *link, const watch_t *watch)
@@ -958,6 +988,7 @@ static bool send(const link_t *link, const watch_t *watch)
                                   (uint32_t)strlen(topic),
                                   (const uint8_t *)g_json_line.text,
                                   g_json_line.used, 0U, 0U) == BENTO_OK;
+        publish_class(link);
     }
     return sent;
 }

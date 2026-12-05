@@ -2,6 +2,7 @@
 <!--
   s3/app/ai_farm.html - หน้าเว็บของทีมสำหรับ "ภารกิจ AI ในฟาร์ม" คาบ 3 ไม่ต้องติดตั้งอะไร เปิดในเบราว์เซอร์ได้เลย (มือถือก็ได้)
   เปิดแบบนี้: .../s3/app/ai_farm.html?user=<ชื่อผู้ใช้>  แล้วพิมพ์รหัสผ่านบนบัตรบนหน้า กด ต่อ
+    ?class=<รหัสรุ่น>   ใส่ล่วงหน้าได้ (ดูที่ /me ไม่ใช่ความลับ) หรือพิมพ์ในช่อง รหัสรุ่น บนหน้า
     ?mission=barn   เลือกภารกิจไว้ก่อนบอร์ดส่งข้อมูล (pump siren barn night voice worker drill)
     ?sim=1   เปิดบอร์ดจำลองทันทีที่ต่อได้ (ไม่มีบอร์ด หรือใช้ BENTO Emulator ที่ไม่มีโมเดลจาก Store)
   broker: broker.bentoedge.com (wss://broker.bentoedge.com/mqtt พอร์ต 443) ต้องมีบัญชี ชื่อผู้ใช้ดูที่ /me
@@ -10,6 +11,8 @@
   ฟัง  bento/<ชื่อผู้ใช้>/ai  /event  /plc/state   ส่ง  ai/cmd (รับทราบ) และ ai/feedback (คนตอบว่าเตือนถูกไหม)
   ทุกอย่างตามสัญญา s2/app/MQTT_CONTRACT_th.md ข้อ 2, 3.9, 3.10, 3.11, 4.2 และ 5
   บอร์ดจำลองในหน้านี้ส่งข้อความแบบเดียวกับ sf3_08 (ข้อ 3.11) ด้วย client id ของตัวเอง หน้าแจ้งเตือนและแอปของกลุ่มจึงเห็นเหมือนบอร์ดจริง
+    พิมพ์รหัสรุ่น (ช่อง รหัสรุ่น) แล้วบอร์ดจำลองส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai และ .../event (เหมือน CLASS_CODE ในไฟล์บอร์ด)
+    และสำเนาคำตอบ ai/feedback ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ai/feedback ให้หน้า ai_class.html ของผู้สอนเห็น (ไม่ค้าง non-retained · ว่าง = ไม่ส่งสำเนา)
     (บัญชีหนึ่งต่อ broker ได้พร้อมกัน 5 การเชื่อมต่อ: หน้านี้ใช้ 1 และบอร์ดจำลองอีก 1)
   ข้อความมาจากโปรแกรมของเราเอง แต่ผู้ดูแล broker อ่านได้: หน้านี้ตรวจทุกค่าที่รับมา และแสดงด้วย textContent เท่านั้น ห้ามส่งชื่อคนหรือข้อมูลส่วนตัว
   ผู้สอนแก้ค่าได้ที่ SETTINGS / MISSIONS / SIM ต้นสคริปต์
@@ -229,6 +232,7 @@
   <form id="login" class="conn">
     <input id="user" size="14" maxlength="64" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
     <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+    <input id="classcode" size="10" maxlength="64" placeholder="รหัสรุ่น (ถ้ามี)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="รหัสรุ่น ดูที่ /me ใส่แล้วส่งสำเนาผล AI ให้หน้ารวมของห้อง ว่าง = ไม่ส่งสำเนา">
     <button id="go" class="primary" type="submit">ต่อ</button>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
   </form>
@@ -543,6 +547,7 @@ const SIM = {
 const $ = (id) => document.getElementById(id);
 const MISSION_KEYS = Object.keys(MISSIONS);
 const USER_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;                    // ชื่อผู้ใช้ (พิมพ์เล็ก ตัวเลข _ -)
+const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;              // รหัสรุ่น (ไม่รับ + # / ที่เป็น wildcard ของ MQTT) ยาวเท่า CLASS_CODE ในไฟล์บอร์ด
 const LABEL_RE = /^[A-Za-z][A-Za-z0-9_. -]{0,31}$/;              // ป้ายจากบอร์ด (หรือ "-")
 const MODEL_RE = /^[A-Za-z][A-Za-z0-9_. /-]{0,47}$/;             // ชื่อโมเดล (หรือ "" = หยุดอยู่)
 const EVENT_RE = /^[a-z0-9_]{1,32}$/;
@@ -565,6 +570,11 @@ function rnd(n) { let s = ""; while (s.length < n) s += Math.random().toString(1
 function fmt(v, dp) { return v === null || v === undefined ? "-" : String(Number(Number(v).toFixed(dp))); }
 function thLabel(l) { if (typeof l !== "string") return "-"; const k = l.toLowerCase(); return has(LABEL_TH, k) ? LABEL_TH[k] : l; }
 function topic(kind) { return SETTINGS.ROOT + "/" + user + "/" + kind; }
+// หัวข้อสำเนาในพื้นที่ห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/<kind> · "" = ยังไม่ได้พิมพ์รหัสรุ่น (หรือพิมพ์ผิดรูปแบบ) ไม่ส่งสำเนา
+function classTopic(kind) {
+  const code = $("classcode").value.trim();
+  return CODE_RE.test(code) && USER_RE.test(user) ? "class/" + code + "/" + user + "/" + kind : "";
+}
 function utf8Bytes(text) { return new TextEncoder().encode(text).length; }
 
 // อ่านค่าที่รับมาแบบไม่ไว้ใจ: ชนิดหรือช่วงผิด = null (ถือว่าไม่มีค่านั้น)
@@ -1110,6 +1120,8 @@ function answer(uid, v) {
   const msg = JSON.stringify({ id: r.user, n: r.n, m: r.m, v, lvl: r.lvl, agree: r.agree, label: r.label, conf: r.conf });
   if (viewer && viewer.connected && r.user === user) {
     viewer.publish(topic("ai/feedback"), msg, { qos: 0, retain: false });
+    const room = classTopic("ai/feedback");                      // สำเนาให้หน้ารวมของห้อง (ว่าง = ไม่ส่ง) พลาดไม่เป็นไร
+    if (room) viewer.publish(room, msg, { qos: 0, retain: false });
     setStatus("ส่งคำตอบแล้ว (ai/feedback)", "ok");
   } else {
     setStatus("บันทึกคำตอบในเครื่องแล้ว แต่ยังไม่ได้ต่อ broker จึงไม่ได้ส่ง ai/feedback", "warn");
@@ -1454,6 +1466,8 @@ function simPublish(kind, obj) {
   if (utf8Bytes(text) > SIM.MAX_BYTES) { sim.oversize += 1; simLog("ไม่ส่ง: ยาวเกิน " + SIM.MAX_BYTES + " ไบต์ (" + kind + ")"); return false; }
   if (!sim.client || !sim.client.connected) return false;
   sim.client.publish(topic(kind), text, { qos: 0, retain: false });
+  const room = kind === "ai" || kind === "event" ? classTopic(kind) : "";   // สำเนา ai กับ event ให้หน้ารวมของห้อง (ว่าง = ไม่ส่ง) plc/cmd ไม่ส่ง
+  if (room) sim.client.publish(room, text, { qos: 0, retain: false });
   if (kind === "ai") { sim.sent.push(text); if (sim.sent.length > 64) sim.sent.shift(); }
   simLog(kind + "  " + text);
   return true;
@@ -1749,6 +1763,8 @@ function init() {
   const p = new URLSearchParams(location.search);
   const pTeam = (p.get("user") || "").trim().toLowerCase();
   const pMission = (p.get("mission") || "").trim().toLowerCase();
+  const pClass = (p.get("class") || "").trim();
+  if (CODE_RE.test(pClass)) $("classcode").value = pClass;
   fillSelect($("missionPick"), true);
   fillSelect($("simMission"), false);
   $("storeLink").href = SETTINGS.STORE_URL;

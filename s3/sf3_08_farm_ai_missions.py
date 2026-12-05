@@ -17,6 +17,7 @@
 #            worker ติดบอร์ดที่อก นิ่ง 30 วิ บอร์ดจะถาม -> กด SW6 = ฉันโอเค · ไม่ตอบ 30 วิ = เตือน
 #            drill  ผู้สอนสาธิตเท่านั้น: ยึดชิ้นงานให้แน่น สวมแว่นและที่ครอบหู
 #            ดูผลในแอปของกลุ่ม หรือหน้าแจ้งเตือนของคาบ 3 ใน s3/app/ (ใช้ชื่อผู้ใช้เดียวกัน)
+#            ห้องเรียน: ใส่ CLASS_CODE (รหัสรุ่นจากหน้า /me ผู้สอนบอก) แล้วบอร์ดส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้อง (s3/app/ai_class.html) เห็น · ว่าง = ไม่ส่งสำเนา
 # ของบนบอร์ดที่ใช้ : แกน AI (edge_ai) + IMU BMI270 หรือไมโครโฟนตามภารกิจ, ปุ่ม SW6 (บน) และ SW5 (ล่าง),
 #            ลำโพง (ดังตอนเริ่มเตือน ซ้ำทุก 10 วิ และตอนหายเตือน), ไฟ RGB_RED = กำลังเตือน,
 #            จอไฟ RGB: ข้อความอังกฤษตอนเตือน เช่น STOP PUMP, OPEN GATE, STOP DRILL · ปกติ = แถบความมั่นใจของ AI
@@ -84,6 +85,7 @@ PORT = 8886                            # พอร์ต TLS (เฟิร์ม
 USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
 CLIENT_ID = (USERNAME + "-aim")[:31]   # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
 BASE = "bento/" + USERNAME + "/"       # หัวข้อ: BASE + "ai" / "event" / "ai/cmd" / "plc/cmd"
+CLASS_CODE = ""                        # รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนา ai กับ event ไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
 
 # ฝั่ง AI (นับแบบเดียวกับ sf3_04)
 CONF_MIN = 60            # มั่นใจไม่ถึงกี่ % ไม่นับเป็นเหตุ
@@ -710,15 +712,26 @@ def go_online(w):
     return False
 
 
+def publish_class(topic, line):
+    # สำเนา ai กับ event ไปพื้นที่ของห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ (CLASS_CODE ว่าง = ไม่ส่ง) สำเนาพลาดไม่เป็นไร
+    if CLASS_CODE and topic in ("ai", "event"):
+        try:
+            mqtt.publish("class/" + CLASS_CODE + "/" + USERNAME + "/" + topic, line)
+        except OSError:
+            pass
+
+
 def send(s, topic, obj):
     # ส่ง JSON (QoS 0) ไป BASE + topic · คืน True ถ้าขึ้น broker ได้ · ออฟไลน์ก็พิมพ์ลง Console
     line = fit(obj) if topic == "ai" else json.dumps(obj)
     print(line)
     if s.online:
         try:
-            return bool(mqtt.publish(BASE + topic, line))
+            ok = bool(mqtt.publish(BASE + topic, line))
         except OSError:
-            pass
+            return False
+        publish_class(topic, line)
+        return ok
     return False
 
 
