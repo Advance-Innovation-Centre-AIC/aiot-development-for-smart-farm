@@ -9,8 +9,8 @@
  * รอสายนานสุด 15 วินาที แล้วส่งอากาศ 6 ใบ ห่างกันใบละ 5 วินาทีด้วย
  * tesaiot.publish() ลองรันแบบ PLATFORM_BROKER ว่างก่อน แล้วจดค่าในตาราง
  * ลงใบงาน แก้ WIFI_SSID WIFI_PASS DEVICE_ID และ PLATFORM_BROKER ก่อนรัน
- * กับดัก: แพลตฟอร์มใช้ TLS พอร์ต 8883/8884 เสมอ จึงต่อ
- * broker.hivemq.com:1883 ไม่ได้
+ * กับดัก: แพลตฟอร์มใช้ TLS พอร์ต 8883/8884 เสมอ ต่อได้เฉพาะ broker ของ
+ * แพลตฟอร์ม TESAIoT จึงต่อ broker.bentoedge.com ของห้องเรียนไม่ได้
  *
  * Reads the settings store tesaiot.config() from flash (no network
  * needed) and shows six keys in a table. With DEVICE_ID and the
@@ -20,7 +20,8 @@
  * tesaiot.publish(). Run it first with PLATFORM_BROKER empty and note
  * the table on the worksheet. Set WIFI_SSID, WIFI_PASS, DEVICE_ID and
  * PLATFORM_BROKER first. The trap: the platform always uses TLS on
- * 8883/8884, so broker.hivemq.com:1883 cannot work.
+ * 8883/8884 and reaches only a TESAIoT platform broker, so the class
+ * broker broker.bentoedge.com cannot work here.
  *
  * Twin of sf2_05_farm_cloud_one_call.py
  * (aiot-development-for-smart-farm/s2/sf2_05_farm_cloud_one_call.py).
@@ -44,7 +45,7 @@
  *   - In the BENTO Emulator, Edge AI/MQTT from C is not available yet
  *     (here the TESAIoT link): the program says so and ends (its
  *     status line carries the message).
- *   - The lesson's Stop exception travels as BENTO_E_CANCELLED, which
+ *   - The Stop exception travels as BENTO_E_CANCELLED, which
  *     main() turns into 0 as it does the IDE's Stop button.
  */
 #include <inttypes.h>
@@ -68,7 +69,8 @@ static const char WIFI_SSID[] = "<ชื่อ Hotspot ของกลุ่ม>
 /* อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร */
 static const char WIFI_PASS[] = "<รหัส Hotspot ของกลุ่ม>";
 static const char DEVICE_ID[] = "<device_id ที่ผู้สอนแจก>";
-/* ห้ามใส่ broker.hivemq.com: จะถูกเขียนลงแฟลชแล้วรอจนหมดเวลาเปล่า ๆ */
+/* ใส่ชื่อ broker ของแพลตฟอร์ม TESAIoT เท่านั้น (ห้ามใส่
+ * broker.bentoedge.com: จะถูกเขียนลงแฟลชแล้วรอจนหมดเวลาเปล่า ๆ) */
 static const char PLATFORM_BROKER[] = "";
 /* ชดเชยความอุ่นจากชิป เช่น -7.0 */
 static const bento_real_t TEMP_OFFSET = (bento_real_t)0.0;
