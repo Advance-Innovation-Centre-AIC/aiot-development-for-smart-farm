@@ -1141,7 +1141,7 @@ def next_state(state, over, ack, t_s):
 
 ## Part 3 — ไฟล์ของส่วนนี้
 
-<div class="files page"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_01_status_language.py" target="_blank" rel="noopener">cp3_01_status_language.py</a> <span>— ภาษาสถานะ: สี จังหวะ เสียง</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_03_report_by_exception.py" target="_blank" rel="noopener">cp3_03_report_by_exception.py</a> <span>— ส่งเมื่อเปลี่ยน + ส่งว่ายังอยู่</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_06_modbus_frame.py" target="_blank" rel="noopener">cp3_06_modbus_frame.py</a> <span>— กรอบ Modbus TCP 12 ไบต์</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/practise/cp3_06_practise.py" target="_blank" rel="noopener">cp3_06_practise.py</a> <span>— Code Quest ระดับ 3 · เติม fc06_write()</span></div><div class="fh lap">💻 หน้าเว็บบนโน้ตบุ๊ก</div><div class="f"><a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html?team=team__" target="_blank" rel="noopener">modbus_plc.html</a> <span>— เกตเวย์ + PLC จำลอง Modbus ในหน้าเดียว</span></div></div><div><div class="fh hw">☆ การบ้าน / ถ้ามีเวลา</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_02_matrix_toolkit.py" target="_blank" rel="noopener">cp3_02_matrix_toolkit.py</a> <span>— จอไฟ 16×8 เป็นจอเล็ก 4 แบบ</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py" target="_blank" rel="noopener">cp3_04_command_confirm.py</a> <span>— คำสั่งต้องมีคำยืนยันและทางถอย</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py" target="_blank" rel="noopener">cp3_05_two_pipes.py</a> <span>— ค่าเดียว สองท่อ: MQTT กับ MQTTS</span></div></div></div>
+<div class="files page"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_01_status_language.py" target="_blank" rel="noopener">cp3_01_status_language.py</a> <span>— ภาษาสถานะ: สี จังหวะ เสียง</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_03_report_by_exception.py" target="_blank" rel="noopener">cp3_03_report_by_exception.py</a> <span>— ส่งเมื่อเปลี่ยน + ส่งว่ายังอยู่</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_06_modbus_frame.py" target="_blank" rel="noopener">cp3_06_modbus_frame.py</a> <span>— กรอบ Modbus TCP 12 ไบต์</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/practise/cp3_06_practise.py" target="_blank" rel="noopener">cp3_06_practise.py</a> <span>— Code Quest ระดับ 3 · เติม fc06_write()</span></div><div class="fh lap">💻 หน้าเว็บบนโน้ตบุ๊ก</div><div class="f"><a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html" target="_blank" rel="noopener">modbus_plc.html</a> <span>— เกตเวย์ + PLC จำลอง Modbus ในหน้าเดียว</span></div></div><div><div class="fh hw">☆ การบ้าน / ถ้ามีเวลา</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_02_matrix_toolkit.py" target="_blank" rel="noopener">cp3_02_matrix_toolkit.py</a> <span>— จอไฟ 16×8 เป็นจอเล็ก 4 แบบ</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py" target="_blank" rel="noopener">cp3_04_command_confirm.py</a> <span>— คำสั่งต้องมีคำยืนยันและทางถอย</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py" target="_blank" rel="noopener">cp3_05_two_pipes.py</a> <span>— ค่าเดียว สองท่อ: MQTT กับ MQTTS</span></div></div></div>
 
 <div class="cap">★ = เล่นบนบอร์ดในคาบ · 💻 = หน้าเว็บ เปิดบนโน้ตบุ๊ก ไม่ต้องติดตั้งอะไร · ☆ = การบ้าน รันใน BENTO Emulator ได้</div>
 
@@ -1266,16 +1266,16 @@ def why_send(value, last, quiet_ms):
 <div class="try">
 
 **ลองทำ** · <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_03_report_by_exception.py" target="_blank" rel="noopener">`cp3_03_report_by_exception.py`</a>
-1. แก้ `WIFI_SSID` `WIFI_PASS` `TEAM` แล้วรัน → ไฟ **MQTT** บนจอติด ขึ้น **เชื่อมต่อแล้ว** = ออนไลน์
+1. แก้ `WIFI_SSID` `WIFI_PASS` `USERNAME` `PASSWORD` แล้วรัน → ไฟ **MQTT** บนจอติด ขึ้น **เชื่อมต่อแล้ว** = ออนไลน์
 2. ปล่อย **VR1** นิ่ง ๆ → มีแต่ใบ **heartbeat** ทุก 30 วิ
 3. หมุน VR1 ช้า ๆ แล้วเร็ว ๆ → เส้น **เขียว** (ใบที่ส่ง) เดินเป็น **ขั้นบันได** ตามเส้น **ฟ้า** (ค่าที่วัด)
-4. อ่าน **"ส่ง … ใบ / วัด … ครั้ง"** และ **% ประหยัด** · ดูใบจริงใน MQTT Explorer: subscribe `bento-aiot/<TEAM>/core/#` แล้วดูช่อง `n` `up_s` `why`
+4. อ่าน **"ส่ง … ใบ / วัด … ครั้ง"** และ **% ประหยัด** · ดูใบจริงใน MQTT Explorer: subscribe `bento/<ชื่อผู้ใช้>/core/#` แล้วดูช่อง `n` `up_s` `why`
 
 </div>
 
 <div class="warn">
 
-ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม → รอ ~1 นาที หรือกด **RESET** แล้วรันใหม่
+ต่อ broker ไม่ได้ → ตรวจชื่อผู้ใช้กับรหัสบนบัตร แล้วรันใหม่ครั้งเดียว (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
 
 </div>
 
@@ -1284,11 +1284,11 @@ def why_send(value, last, quiet_ms):
 
 ![w:600](img/emu/cp3_03_report_by_exception__turn_more.png)
 
-<div class="cap">ภาพจาก BENTO Emulator · Emulator ต่อ broker.hivemq.com จริงผ่าน WebSocket (client id ต่อท้าย -emu) · ลูกบิดหมุนจากแผงจำลอง</div>
+<div class="cap">ภาพจาก BENTO Emulator · Emulator ต่อ broker ผ่าน WebSocket (client id ต่อท้าย -emu) · ภาพนี้ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/<ชื่อผู้ใช้>/... · ลูกบิดหมุนจากแผงจำลอง</div>
 
 <div class="warn">
 
-พอร์ต 1883 **ไม่เข้ารหัส** ใครก็อ่านหัวข้อเราได้ — ห้ามส่งรหัสหรือของลับ · `n` = เลขใบ (เห็นใบหาย) · `up_s` = บอร์ดเปิดมากี่วิ (เห็นรีสตาร์ต)
+พอร์ต 8886 เข้ารหัสทางสาย แต่ข้อความยังไปถึงผู้ดูแล broker — ห้ามส่งรหัสหรือของลับ · `n` = เลขใบ (เห็นใบหาย) · `up_s` = บอร์ดเปิดมากี่วิ (เห็นรีสตาร์ต)
 
 </div>
 
@@ -1305,7 +1305,7 @@ def why_send(value, last, quiet_ms):
 - **ไม่รู้ = ปิดไว้ก่อน** (fail-safe): cp3_06 ถ้ายังไม่รู้สถานะปั๊ม กด SW6 จะขอ **"ปิด"** ก่อนเสมอ
 - **ด่านสุดท้ายอยู่ที่ PLC (interlock):** เปิดได้ไม่เกิน 30 วิ · ถังต่ำกว่า 10 % ไม่ยอมเปิด — ต่อให้บอร์ดดับไปเลย ปั๊มก็ไม่ค้าง
 
-☆ <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py" target="_blank" rel="noopener">`cp3_04_command_confirm.py`</a> เล่นวงปิดนี้กับ **PLC Simulator** ใน <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__" target="_blank" rel="noopener">`farm_web.html`</a> (TEAM เดียวกัน): SW5 ขอเปิด 10 วิ · SW6 ขอปิด · รอ 3 วิ ส่งซ้ำ 1 ครั้ง · ยังเงียบ = สั่งปิดและถือว่า "ไม่รู้"
+☆ <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py" target="_blank" rel="noopener">`cp3_04_command_confirm.py`</a> เล่นวงปิดนี้กับ **PLC Simulator** ใน <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html" target="_blank" rel="noopener">`farm_web.html`</a> (ชื่อผู้ใช้เดียวกัน): SW5 ขอเปิด 10 วิ · SW6 ขอปิด · รอ 3 วิ ส่งซ้ำ 1 ครั้ง · ยังเงียบ = สั่งปิดและถือว่า "ไม่รู้"
 
 ---
 
@@ -1314,10 +1314,10 @@ def why_send(value, last, quiet_ms):
 ![w:1000](img/core/p3_two_pipes.svg)
 
 - TLS ให้ 2 อย่าง: **เข้ารหัส** (คนกลางทางอ่าน/แก้ไม่ได้) + **ยืนยันตัวตน broker** · mTLS เพิ่มอีกข้อ: **broker รู้ว่าบอร์ดเป็นใคร**
-- ในคลาสใช้ `mqtt` พอร์ต 1883 กับ broker สาธารณะ เพราะเริ่มง่าย — งานจริง **คำสั่งปั๊มต้องไม่วิ่งบนซองเปิด**
+- ท่อ 1 `mqtt` ไป Scene (ซองเปิดเมื่อจับคู่แบบ Plain = **ไม่เข้ารหัส** · Scene 0.7.2 จับคู่แบบ TLS เป็นค่าเริ่มต้น) ข้อมูลแต่งเอง · ท่อ 2 TLS 8886 ใช้บัญชีจริง · **คำสั่งปั๊มห้ามวิ่งบนซองเปิด**
 - `mqtt` ของบอร์ดนี้ไม่มี retain และไม่มี Last Will → ปลายทางต้อง **จับเวลา heartbeat เอง** (เงียบเกินรอบ = บอร์ดมีปัญหา)
 
-☆ <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py" target="_blank" rel="noopener">`cp3_05_two_pipes.py`</a> ค่าเดียวกัน สองท่อ: ท่อ 1 โชว์ใบที่วิ่งใน `mqtt` 1883 ทีละตัวอักษร · ท่อ 2 อ่านค่าตั้งของ `tesaiot` (tls_mode, broker, พอร์ต) แบบไม่ต่อเน็ต
+☆ <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py" target="_blank" rel="noopener">`cp3_05_two_pipes.py`</a> ค่าเดียวกัน สองท่อ: ท่อ 1 ไป Scene (`SCENE_IP`) ด้วย USER/PASS จากแผง Connect a board ของ Scene (พอร์ต TLS = พอร์ต + 7000 · 1883 จึงได้ 8883) โชว์ใบที่วิ่งทีละตัวอักษร · ท่อ 2 เข้า broker ห้องเรียนด้วย `USERNAME` `PASSWORD` พอร์ต 8886 · ไม่ตั้ง WiFi = เห็นแต่ใบที่จะวิ่ง ไม่ต่อเน็ต
 
 ---
 
@@ -1369,7 +1369,7 @@ def why_send(value, last, quiet_ms):
 
 ![w:430](img/emu/cp3_06_modbus_frame__fc06_pump_on_confirmed.png)
 
-<div class="cap">ภาพจาก BENTO Emulator · ตอนถ่ายไม่มีเกตเวย์ตอบ (Emulator ต่อ broker.hivemq.com จริง ถ้าเปิด modbus_plc.html ด้วย TEAM เดียวกันจะได้คำตอบ) · ไบต์ของกรอบคำนวณด้วย struct จริง</div>
+<div class="cap">ภาพจาก BENTO Emulator · ตอนถ่ายไม่มีเกตเวย์ตอบ (Emulator ต่อ broker ผ่าน WebSocket ถ้าเปิด modbus_plc.html ด้วยชื่อผู้ใช้เดียวกันจะได้คำตอบ) · ภาพถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/<ชื่อผู้ใช้>/... · ไบต์ของกรอบคำนวณด้วย struct จริง</div>
 
 </div>
 </div>
@@ -1386,16 +1386,16 @@ def why_send(value, last, quiet_ms):
 **บนโน้ตบุ๊ก เปิดหน้าเว็บเดียว** (ไม่ต้องติดตั้งอะไร)
 
 ```text
-1  เปิด modbus_plc.html?team=team__ แล้วกด "เริ่ม"
-2  บอร์ดรัน cp3_06 (ตั้ง WiFi + TEAM เดียวกัน)
+1  เปิด modbus_plc.html ใส่ชื่อผู้ใช้ แล้วกด "เริ่ม"
+2  บอร์ดรัน cp3_06 (ตั้ง WiFi + USERNAME + PASSWORD เดียวกัน)
 ```
 
-<a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html?team=team__" target="_blank" rel="noopener">`modbus_plc.html`</a> = เกตเวย์ + PLC จำลองในหน้าเดียว · เบราว์เซอร์เปิด TCP ไปหา PLC ตัวจริงไม่ได้ ต่อ PLC จริงต้องใช้เกตเวย์ฝั่งผู้สอน
+<a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html" target="_blank" rel="noopener">`modbus_plc.html`</a> = เกตเวย์ + PLC จำลองในหน้าเดียว · เบราว์เซอร์เปิด TCP ไปหา PLC ตัวจริงไม่ได้ ต่อ PLC จริงต้องใช้เกตเวย์ฝั่งผู้สอน
 
 </div>
 <div>
 
-**ดูอะไร** (บอร์ดตั้ง WiFi + TEAM เดียวกัน)
+**ดูอะไร** (บอร์ดกับหน้าเว็บใช้ชื่อผู้ใช้เดียวกัน)
 - กด SW5 อ่าน แล้ว SW6 สั่งเปิด → **กรอบทีละไบต์** ในหน้าเว็บคือ **12 ไบต์ชุดเดียวกับบนจอบอร์ด** · ตาราง register เปลี่ยนตาม · คำตอบกลับถึงบอร์ด = **"ยืนยันแล้ว"**
 - กด **ถอดสาย PLC** แล้วกดอีกครั้ง → บอร์ดขึ้น `plc_offline` สถานะปั๊มเป็น **--** (ไม่รู้) · ใส่น้ำในถัง 5 กด **เปิด PLC ใหม่** แล้วสั่งเปิด → **"PLC ปฏิเสธ 4"**
 

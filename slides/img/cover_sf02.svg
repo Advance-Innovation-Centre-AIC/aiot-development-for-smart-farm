@@ -28,7 +28,7 @@
     <path d="M-80 50 Q -110 50 -110 20 Q -110 -12 -78 -14 Q -70 -52 -28 -50 Q 0 -80 40 -56 Q 80 -60 86 -20 Q 118 -14 114 20 Q 110 50 80 50 Z"
           fill="#132033" stroke="#8fd3ff" stroke-width="3"/>
     <text x="2" y="12" text-anchor="middle" font-family="sans-serif" font-size="30" font-weight="700" fill="#8fd3ff">MQTT</text>
-    <text x="2" y="40" text-anchor="middle" font-family="monospace" font-size="15" fill="#9aa3af">bento-aiot/…</text>
+    <text x="2" y="40" text-anchor="middle" font-family="monospace" font-size="15" fill="#9aa3af">bento/…</text>
   </g>
   <!-- greenhouse with the board -->
   <g transform="translate(700 340)">

@@ -4,7 +4,7 @@
 #           รันแล้ว self_test ตรวจ 8 กรณีก่อนเปิดจอ: ผ่าน = "ผ่าน!" · ไม่ผ่าน = บอกกรณีที่ผิดแล้วหยุด
 # ถ้าเจอ  : NameError: name '____' = ยังเติมไม่ครบ · ติดขัด = คำใบ้ท้ายใบงาน หรือรัน sf2_03_remote_pump.py ไปก่อน
 # เฉลย    : โจทย์หลัก เฉลยในคาบ: practise/solutions/sf2_03_practise_solution.py
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM (ตรวจกฎได้โดยไม่ต้องต่อเน็ต)
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD (ตรวจกฎได้โดยไม่ต้องต่อเน็ต)
 # (ทำจาก sf2_03_remote_pump.py 94af32301e0d)
 
 import buttons
@@ -20,12 +20,16 @@ import wifi
 # ---- 1) ตั้งค่า ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"
-TEAM = "teamXX"
+USERNAME = "<ชื่อผู้ใช้>"
+PASSWORD = "<รหัสผ่านบนบัตร>"
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"
 
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-farm-" + TEAM
-TOPIC_CMD = "bento-aiot/" + TEAM + "/cmd"
-TOPIC = "bento-aiot/" + TEAM + "/telemetry"
+BROKER = "broker.bentoedge.com"
+PORT = 8886
+USE_TLS = True
+CLIENT_ID = (USERNAME + "-pump")[:31]
+TOPIC_CMD = "bento/" + USERNAME + "/cmd"
+TOPIC = "bento/" + USERNAME + "/telemetry"
 BTN_NAMES = ("SW5", "SW6")
 PUMP_DEFAULT_S, PUMP_MAX_S = 10, 30
 TANK_MIN = 10
@@ -162,17 +166,11 @@ def self_test():
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    for n in (1, 2, 3):
-        if n > 1:
-            show_note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None
 
 
 def connect_farm(w):
@@ -181,14 +179,18 @@ def connect_farm(w):
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
     linked = connect_broker(w)
-    if not linked or not mqtt.subscribe(TOPIC_CMD):
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
 def send_report(n, soil, tank, running):
     try:
-        mqtt.publish(TOPIC, json.dumps({"id": TEAM, "n": n, "soil": soil, "tank": tank,
+        mqtt.publish(TOPIC, json.dumps({"id": USERNAME, "n": n, "soil": soil, "tank": tank,
                                         "pump": 1 if running else 0, "sim": "soil tank"}))
         return True
     except OSError:
@@ -290,8 +292,8 @@ def main():
     w = build_screen()
     pump = led_named("RGB_BLUE")
     rgbmatrix.clear()
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit():
-        stop(w, pump, "แก้ TEAM เป็นเลขกลุ่มก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, pump, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_farm(w)
     if problem:
         stop(w, pump, problem)

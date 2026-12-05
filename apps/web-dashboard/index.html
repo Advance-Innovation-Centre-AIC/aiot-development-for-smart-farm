@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
   แดชบอร์ดฟาร์ม (Smart Farm Dashboard) - แอปเว็บของกลุ่ม ใช้ได้ทั้งมือถือและจอโปรเจกเตอร์
-  เปิด: index.html?team=team05 (เปลี่ยน 05 เป็นเลขกลุ่ม) ผ่าน http://localhost หรือ https (ดู ../README_th.md)
-  ฟัง bento-aiot/<กลุ่ม>/# ทุกหัวข้อตาม s2/app/MQTT_CONTRACT_th.md และส่งคำสั่งเข้า bento-aiot/<กลุ่ม>/cmd
-  broker สาธารณะ ใครก็อ่านและสั่งได้ ห้ามส่งรหัสผ่านหรือข้อมูลส่วนตัว
+  เปิด: index.html ผ่าน http://localhost หรือ https (ดู ../README_th.md) แล้วพิมพ์ชื่อผู้ใช้กับรหัสผ่านบนบัตรในหน้านี้
+  ต่อ wss://broker.bentoedge.com/mqtt ฟัง bento/<ชื่อผู้ใช้>/# ตาม s2/app/MQTT_CONTRACT_th.md และส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd
+  รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ใส่ในลิงก์ ไม่เก็บในเบราว์เซอร์ ห้ามส่งข้อมูลส่วนตัวผ่าน MQTT
 -->
 <html lang="th">
 <head>
@@ -34,7 +34,7 @@
     <img src="icons/icon.svg" alt="" width="36" height="36">
     <div>
       <h1>ฟาร์มของเรา</h1>
-      <small>Smart Farm Dashboard · <b id="team-label">ยังไม่เลือกกลุ่ม</b></small>
+      <small>Smart Farm Dashboard · <b id="user-label">ยังไม่ได้ต่อ</b></small>
     </div>
   </div>
   <div class="top-actions">
@@ -44,13 +44,14 @@
   </div>
 </header>
 
-<form id="team-form" class="teambar" novalidate>
-  <label for="team">เลขกลุ่ม</label>
-  <input id="team" name="team" placeholder="team05" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="6" aria-describedby="team-error">
-  <select id="broker" aria-label="เลือก broker"></select>
+<form id="login-form" class="teambar" novalidate>
+  <label for="user">ชื่อผู้ใช้</label>
+  <input id="user" name="user" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" aria-describedby="login-error">
+  <input id="pass" name="pass" type="password" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่านบนบัตร">
   <button class="btn btn-primary" type="submit">ต่อ</button>
   <span id="last-seen" class="muted">ยังไม่มีข้อความ</span>
-  <p id="team-error" class="error" role="alert"></p>
+  <p class="hint">ชื่อผู้ใช้ดูที่หน้า broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · พิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์</p>
+  <p id="login-error" class="error" role="alert"></p>
 </form>
 
 <main class="layout">
@@ -87,7 +88,7 @@
   <!-- 3) ควบคุม: ใช้เฉพาะคำสั่งที่มีในสัญญาข้อ 4 / 4.1 · ป้าย sf2_0x = ไฟล์บนบอร์ดที่ฟังคำสั่งนั้น -->
   <section class="sec sec-control" data-section="control" id="controls" aria-labelledby="h-control">
     <h2 id="h-control">ควบคุม</h2>
-    <p class="hint">ส่งเข้า <code>cmd</code> ของกลุ่ม · ป้ายสีเขียว = ไฟล์ที่บอร์ดน่าจะรันอยู่ตอนนี้ · ส่งห่างกันใบละ 1.2 วิ เพราะกล่องรับของบอร์ดมีช่องเดียว</p>
+    <p class="hint">ส่งเข้า <code>cmd</code> ของเรา · ป้ายสีเขียว = ไฟล์ที่บอร์ดน่าจะรันอยู่ตอนนี้ · ส่งห่างกันใบละ 1.2 วิ เพราะกล่องรับของบอร์ดมีช่องเดียว</p>
 
     <div class="panel ctl">
       <div class="ctl-head"><h3><i data-icon="pump"></i> ปั๊มน้ำ</h3><span class="chip" data-file="sf2_03">sf2_03</span><span class="chip" data-file="sf2_06">sf2_06</span></div>
@@ -159,7 +160,7 @@
     </div>
     <div class="panel">
       <div class="panel-head row">
-        <h3>กฎเตือนของกลุ่ม</h3>
+        <h3>กฎเตือนของเรา</h3>
         <div class="btn-row tight">
           <button id="add-rule" class="btn" type="button"><i data-icon="plus"></i> เพิ่มกฎ</button>
           <button id="reset-rules" class="btn btn-ghost" type="button">ค่าเริ่มต้น</button>

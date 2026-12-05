@@ -7,7 +7,7 @@
 # แนวคิด AIoT: เก็บ broker ไว้ที่บอร์ดครั้งเดียว โปรแกรมทุกตัวอ่านค่าเดียวกัน
 # บอร์ด     : TESAIoT Dev Kit (firmware เวอร์ชันล่าสุด) และ BENTO Emulator (แพลตฟอร์มใน Emulator เป็นแบบจำลอง)
 # ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS แล้ว DEVICE_ID กับ PLATFORM_BROKER (ผู้สอนแจก ยังไม่แจกให้ว่างไว้)
-# กับดัก    : tesaiot.connect() ใช้ TLS พอร์ต 8883/8884 เสมอ จึงต่อ broker.hivemq.com:1883 ไม่ได้
+# กับดัก    : tesaiot.connect() ใช้ TLS พอร์ต 8883/8884 เสมอ ต่อได้เฉพาะ broker ของแพลตฟอร์ม TESAIoT จึงต่อ broker.bentoedge.com ของห้องเรียนไม่ได้
 
 import json
 import math
@@ -22,7 +22,7 @@ import wifi
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
 DEVICE_ID = "<device_id ที่ผู้สอนแจก>"
-# ห้ามใส่ broker.hivemq.com: จะถูกเขียนลงแฟลชแล้วรอจนหมดเวลาเปล่า ๆ
+# ใส่ชื่อ broker ของแพลตฟอร์ม TESAIoT เท่านั้น (ห้ามใส่ broker.bentoedge.com: จะถูกเขียนลงแฟลชแล้วรอจนหมดเวลาเปล่า ๆ)
 PLATFORM_BROKER = ""
 TEMP_OFFSET = 0.0    # ชดเชยความอุ่นจากชิป เช่น -7.0
 HUM_FIX = True       # แปลงความชื้นเป็นของห้อง (สูงเกินจริงให้ตั้ง False)

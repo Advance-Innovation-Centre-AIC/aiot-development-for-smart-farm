@@ -2,7 +2,8 @@
 #
 # ภารกิจ   : ส่งดิน (VR1) เข้า field/soil ถัง (VR4) เข้า field/tank ทุก 5 วิ · ฟัง plc/cmd แล้วเปิด/ปิดปั๊ม
 #            ตามกฎ PLC (เปิดไม่เกิน 30 วิ · ถังต่ำกว่า 10 % ไม่เปิด) · ส่ง plc/state ตอนเปลี่ยนและทุก 5 วิ
-# ลองเล่น  : กลุ่มเพื่อนรัน sf2_06_smart_gateway.py · หมุน VR1 ให้ดินแห้ง ดูว่า Gateway สั่งปั๊มไหม
+# ลองเล่น  : บอร์ดตัวแรกของเรารัน sf2_06_smart_gateway.py ด้วยบัญชีเดียวกัน (ต่อได้ 5 การเชื่อมต่อต่อบัญชี) · หมุน VR1 ให้ดินแห้ง ดูว่า Gateway สั่งปั๊มไหม
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD (ต้องเป็นบัญชีเดียวกับ Gateway เพราะส่งเข้า bento/<ชื่อผู้ใช้>/ ของบัญชีอื่นไม่ได้ · พอร์ต 8886 เข้ารหัสทางสาย แต่ห้ามส่งของลับ)
 # ของบนบอร์ด: ไฟ RGB_BLUE = รีเลย์ปั๊ม · SW5 (ปุ่มล่าง) = หยุดฉุกเฉิน
 # บนจอ     : หลอดดินกับถัง (Bar), ไฟรีเลย์ (Led), วงแหวนนับถอยหลัง (Arc)
 # แนวคิด AIoT: PLC ตรวจทุกคำสั่งด้วยกฎของตัวเอง และบอกความจริงกลับเสมอ
@@ -20,12 +21,15 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                        # เลขกลุ่มที่เป็น Gateway (ต้องตรงกันทั้งสองบอร์ด)
+USERNAME = "<ชื่อผู้ใช้>"               # เหมือน Gateway · จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 
-BROKER = "broker.hivemq.com"
-ROOT = "bento-aiot"
-CLIENT_ID = "bento-field-" + TEAM      # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-T_BASE = ROOT + "/" + TEAM + "/"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-field")[:31]  # ไม่เกิน 31 ตัว
+T_BASE = "bento/" + USERNAME + "/"
 PLC_MAX_S, PLC_TANK_MIN = 30, 10       # กฎความปลอดภัยของ PLC
 PLC_DEFAULT_S = 10
 SEND_MS, POLL_MS, RUN_MS = 5000, 100, 1800000
@@ -97,10 +101,6 @@ def wait_ms(ms, btns):
 
 
 # ---- 3) สมอง (ตัดสินใจ) ----
-def valid_team(team):
-    return len(team) == 6 and team[:4] == "team" and team[4:].isdigit() and team != "team00"
-
-
 def plc_decide(raw, tank):
     # คำสั่งจาก plc/cmd (สัญญาข้อ 4.2) -> (วินาทีที่จะเปิด / 0 = ปิด / None = ไม่ทำ, เหตุผล)
     try:
@@ -132,27 +132,25 @@ def plc_message(left_ms, why, n):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_status(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_station(w):
     show_status(w, "กำลังต่อ WiFi จอจะนิ่งสักครู่", COL_WARN)
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้ ตรวจชื่อวงกับรหัส"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    if not linked or not mqtt.subscribe(T_BASE + "plc/cmd"):
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(T_BASE + "plc/cmd"):
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
@@ -283,13 +281,13 @@ def main():
         ui.volume(SPEAKER)
     w = build_screen()
     relay = led_named("RGB_BLUE")
-    if not valid_team(TEAM):
-        stop(w, relay, "แก้ TEAM เป็นเลขกลุ่มที่เป็น Gateway")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, relay, "แก้ USERNAME กับ PASSWORD ก่อน (เหมือน Gateway)")
     problem = connect_station(w)
     if problem:
         stop(w, relay, problem)
     show_link(w, True)
-    show_status(w, "แปลงของ " + TEAM + " ออนไลน์", COL_OK)
+    show_status(w, "แปลงของ " + USERNAME + " ออนไลน์", COL_OK)
     plc, stop_btn, got = Plc(), Button(1), 0
     counts, shown, was_on = {"soil": 0, "tank": 0}, -1, False
     t0 = time.ticks_ms()

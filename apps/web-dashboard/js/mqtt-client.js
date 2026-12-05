@@ -1,4 +1,4 @@
-// mqtt-client.js - ต่อ broker ผ่าน WebSocket, subscribe หัวข้อของกลุ่ม, ส่งคำสั่ง, ต่อใหม่เองเมื่อหลุด
+// mqtt-client.js - ต่อ broker ผ่าน WebSocket (ใช้ชื่อผู้ใช้กับรหัสผ่าน), subscribe หัวข้อของเรา, ส่งคำสั่ง, ต่อใหม่เองเมื่อหลุด
 //
 // ใช้ mqtt.js (window.mqtt) ที่ index.html โหลดจาก CDN แบบล็อกรุ่นและตรวจ SRI แล้ว
 // กติกาจากสัญญาข้อ 5: client id ห้ามซ้ำ (สุ่มท้ายเสมอ) · QoS 0 · ไม่ retain · ส่งคำสั่งห่างกันอย่างน้อย 1 วิ
@@ -12,6 +12,7 @@ export const STATUS = {
   online: "ต่อแล้ว",
   reconnecting: "หลุด กำลังต่อใหม่...",
   offline: "ไม่มีเน็ต",
+  denied: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก",
   nolib: "โหลด mqtt.js ไม่ได้",
 };
 
@@ -22,7 +23,7 @@ export class FarmMqtt {
     this.onStatus = onStatus;
     this.onSent = onSent;
     this.client = null;
-    this.team = null;
+    this.user = null;
     this.queue = [];
     this.lastSend = 0;
     this.timer = null;
@@ -34,19 +35,22 @@ export class FarmMqtt {
     return !!(this.client && this.client.connected);
   }
 
-  connect(url, team) {
+  // รหัสผ่านอยู่ในตัวแปรนี้ชั่วคราวเท่านั้น (ไม่ลง localStorage ไม่ใส่ลิงก์) ปิดหน้าแล้วหาย
+  connect(url, user, pass) {
     this.disconnect();
     if (typeof window.mqtt === "undefined") {
       this.onStatus("nolib", "เช็กเน็ต แล้วโหลดหน้าใหม่");
       return;
     }
-    this.team = team;
-    this.t = topics(team);
+    this.user = user;
+    this.t = topics(user);
     const rand = Math.random().toString(16).slice(2, 8).padEnd(6, "0");
-    this.clientId = "farm-dash-" + team + "-" + rand;          // ไม่ชนกับบอร์ด (bento-farm-/bento-gw-)
+    this.clientId = "farm-dash-" + rand;                       // สุ่มใหม่ทุกครั้ง ไม่ชนกับบอร์ด (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
     this.onStatus("connecting", url.replace(/^wss:\/\//, "").replace(/\/mqtt$/, ""));
     const client = window.mqtt.connect(url, {
       clientId: this.clientId,
+      username: user,
+      password: pass,
       clean: true,
       keepalive: 30,
       connectTimeout: 10000,
@@ -64,7 +68,17 @@ export class FarmMqtt {
     client.on("reconnect", () => client === this.client && this.onStatus("reconnecting", ""));
     client.on("offline", () => client === this.client &&
       this.onStatus(navigator.onLine === false ? "offline" : "reconnecting", ""));
-    client.on("error", (e) => client === this.client && this.onStatus("reconnecting", String(e && e.message || e).slice(0, 60)));
+    client.on("error", (e) => {
+      if (client !== this.client) return;
+      // ชื่อผู้ใช้หรือรหัสผ่านผิด (CONNACK 4 หรือ 5): หยุดเลย ไม่ลองซ้ำ ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+      if (e && (e.code === 4 || e.code === 5)) {
+        this.client = null;
+        client.end(true);
+        this.onStatus("denied", "ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร");
+        return;
+      }
+      this.onStatus("reconnecting", String(e && e.message || e).slice(0, 60));
+    });
     client.on("message", (topic, payload) => {
       if (client !== this.client) return;
       this.counts.rx += 1;

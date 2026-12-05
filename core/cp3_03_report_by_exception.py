@@ -2,18 +2,18 @@
 #
 # หลักการ  : วัดทุก SAMPLE_MS แต่ส่งเฉพาะตอนค่าต่างจาก "ใบที่ส่งไปล่าสุด" (ไม่ใช่ค่ารอบก่อน) มากกว่า DEADBAND
 #            ค่าแรกส่งเสมอ และส่งใบ "ยังอยู่" (heartbeat) ทุก HEARTBEAT_S วินาที ปลายทางจึงแยก "ค่านิ่ง" กับ "บอร์ดตาย" ได้
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS และ TEAM ในข้อ 1)
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD ในข้อ 1) (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)
 # ลองเล่น  : ปล่อย VR1 นิ่ง ๆ ดูว่ามีแต่ใบ "ยังอยู่" แล้วหมุน VR1 ช้า ๆ และเร็ว ๆ ดูตัวเลข % ประหยัด
 # ของบนบอร์ด: VR1 = ค่าที่วัด 0-100 % - ลำโพงดังตอนเริ่ม ตอนพัง และตอนจบเท่านั้น
-# ใบที่ส่ง  : หัวข้อ bento-aiot/<TEAM>/core/report  JSON {"id", "n", "up_s", "value", "unit", "why"}
+# ใบที่ส่ง  : หัวข้อ bento/<ชื่อผู้ใช้>/core/report  JSON {"id", "n", "up_s", "value", "unit", "why"}
 #            n = เลขใบ - up_s = บอร์ดเปิดมากี่วินาที - why = "change" / "heartbeat"
-#            ดูด้วย MQTT Explorer (subscribe bento-aiot/<TEAM>/core/#) หน้าเว็บและแอปของคาบ 2 ยังไม่แสดงหัวข้อนี้
+#            ดูด้วย MQTT Explorer (subscribe bento/<ชื่อผู้ใช้>/core/#) หน้าเว็บและแอปของคาบ 2 ยังไม่แสดงหัวข้อนี้
 # บนจอ     : กราฟ ฟ้า = ค่าที่วัด เขียว = ค่าในใบที่ส่งล่าสุด (จึงเป็นขั้นบันได) - ส่งกี่ใบ จากที่วัดกี่ครั้ง - % ประหยัด
 # ต่อยอด   : ให้ read_value() คืนอุณหภูมิ SHT40 (อ่าน 3 ครั้ง + TEMP_OFFSET แบบ cp1_04)
 #            แล้วตั้ง DEADBAND = 0.3, UNIT = "C" และช่วงกราฟ LO, HI = 15, 40
 # ในฟาร์ม  : เซนเซอร์ใช้แบตเตอรี่ ส่งน้อยลง = วิทยุทำงานน้อยลง แบตอยู่ได้นานขึ้น
-# บอร์ด    : TESAIoT Dev Kit และ BENTO Emulator (Emulator ต่อ broker สาธารณะจริงผ่าน WebSocket)
-# ระวัง     : พอร์ต 1883 ไม่เข้ารหัส (mqtt ของเฟิร์มแวร์นี้ไม่มี TLS) ใครก็อ่านได้ ห้ามส่งของลับ
+# บอร์ด    : TESAIoT Dev Kit และ BENTO Emulator (Emulator ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง)
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 #            ไม่มี retain และไม่มี Last Will คนรับจึงต้องจับเวลา heartbeat เอง
 
 import json
@@ -26,7 +26,9 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว - อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                       # เลขกลุ่มที่ผู้สอนแจก เช่น team05 ห้ามซ้ำกลุ่มอื่น
+USERNAME = "<ชื่อผู้ใช้>"            # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"         # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 DEADBAND = 3         # ส่งเมื่อค่าต่างจากใบที่ส่งล่าสุดเกินเท่านี้ (%)
 HEARTBEAT_S = 30     # ค่าไม่เปลี่ยนเลย ก็ส่งใบ "ยังอยู่" ทุกกี่วินาที
 SAMPLE_MS = 1000     # วัดทุกกี่ ms (ถ้าส่งทุกครั้งที่วัด = ส่งถี่เท่านี้)
@@ -34,9 +36,11 @@ RUN_MS = 300000      # ส่งนาน 5 นาทีแล้วจบเอ
 SPEAKER = 40         # ความดังลำโพงรวม 0-100% (firmware 2.4.2 ขึ้นไป)
 VOLUME = 25          # ความดังเสียง 0-127 ใช้กับทุกเสียงในไฟล์นี้
 
-BROKER = "broker.hivemq.com"          # สำรอง: "test.mosquitto.org" ถ้าผู้สอนประกาศ
-CLIENT_ID = "bento-core-" + TEAM       # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC = "bento-aiot/" + TEAM + "/core/report"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-core")[:31]   # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+TOPIC = "bento/" + USERNAME + "/core/report"
 UNIT = "%"
 LO, HI = 0, 100      # ช่วงของกราฟ
 
@@ -76,17 +80,12 @@ def why_send(value, last, quiet_ms):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return bool(mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                                 username=USERNAME, password=PASSWORD, keepalive=60))
+    except OSError:
+        return False
 
 
 def connect_farm(w):
@@ -94,8 +93,8 @@ def connect_farm(w):
     note(w, "ต่อ WiFi...", COL_WARN)      # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก (note เรียก ui.poll ให้)
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    return "" if linked else "broker ไม่ตอบ"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    return "" if linked else "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี"
 
 
 # ---- 5) หน้าจอ ----
@@ -160,8 +159,8 @@ def main():
     if hasattr(ui, "volume"):    # บอร์ดที่ยังเป็น 2.4.1 ข้ามบรรทัดนี้
         ui.volume(SPEAKER)
     w = build_screen()
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit() or TEAM == "team00":
-        stop(w, "แก้ TEAM เป็นเลขกลุ่มก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_farm(w)
     if problem:
         stop(w, problem)
@@ -180,7 +179,7 @@ def main():
             would += 1                        # ถ้าส่งทุกครั้งที่วัด ใบนี้ก็ต้องส่ง
             why = why_send(v, last, time.ticks_diff(now, t_sent))   # 2) ตัดสินว่าต้องส่งไหม
             if why:                           # 3) ส่ง
-                body = json.dumps({"id": TEAM, "n": n + 1, "up_s": time.ticks_diff(now, t0) // 1000,
+                body = json.dumps({"id": USERNAME, "n": n + 1, "up_s": time.ticks_diff(now, t0) // 1000,
                                    "value": v, "unit": UNIT, "why": why})
                 try:                          # สายหลุด: publish โยน OSError ไม่ใช่คืน False
                     ok = mqtt.publish(TOPIC, body)

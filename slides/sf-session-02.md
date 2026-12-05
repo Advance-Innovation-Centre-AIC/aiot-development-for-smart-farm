@@ -153,7 +153,7 @@ AIoT Development for Smart Farm — Intensive Course · TESAIoT Dev Kit + BENTO 
 ## 3 ชั่วโมงของเราวันนี้
 
 <div class="timeline">
-<div style="flex:10;background:#546e7a"><b>0:00</b>อุ่นเครื่อง<br>Hotspot<br>+ เลขกลุ่ม</div>
+<div style="flex:10;background:#546e7a"><b>0:00</b>อุ่นเครื่อง<br>Hotspot<br>+ บัญชี</div>
 <div style="flex:15;background:#5e35b1"><b>0:10</b>กิจกรรม 1<br>ฟาร์ม<br>ขึ้นเน็ต</div>
 <div style="flex:30;background:#1e88e5"><b>0:25</b>กิจกรรม 2<br>โรงเรือน<br>รายงานตัว</div>
 <div style="flex:10;background:#ff9f1c"><b>0:55</b>พัก</div>
@@ -186,7 +186,7 @@ AIoT Development for Smart Farm — Intensive Course · TESAIoT Dev Kit + BENTO 
 
 ใบงาน: [`sf-s2-th.worksheet.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf-s2-th.worksheet.md) (ทีมละ 1 ชุด)
 
-<div class="tip">💡 ถ้าใช้บอร์ดร่วมกันหลายคน ให้ผลัดกันคุมบอร์ดและแอปทุกกิจกรรม และอีกคนอ่านใบงาน/จดตาราง</div>
+<div class="tip">💡 ถ้าใช้บอร์ดร่วมกันหลายคน ใช้บัญชีของสมาชิกหนึ่งคน (เจ้าของบัญชีพิมพ์รหัสเอง ไม่ส่งบัตรให้เพื่อน) แล้วผลัดกันคุมบอร์ดและแอปทุกกิจกรรม และอีกคนอ่านใบงาน/จดตาราง</div>
 
 </div>
 </div>
@@ -202,7 +202,9 @@ AIoT Development for Smart Farm — Intensive Course · TESAIoT Dev Kit + BENTO 
 
 <div class="lead">ค่าออกจากโรงเรือน แอปของเราฟัง แล้วสั่งกลับ</div>
 
-<div class="flow"><b>เปิด Hotspot มือถือ</b><i>→</i><b>รับเลขกลุ่ม (TEAM) จากผู้สอน</b><i>→</i><b>ทวนว่าพืชของกลุ่มคืออะไร</b></div>
+<div class="flow"><b>เปิด Hotspot มือถือ</b><i>→</i><b>ดูชื่อผู้ใช้ที่ /me + รับบัตรรหัสผ่าน</b><i>→</i><b>ทวนว่าพืชของกลุ่มคืออะไร</b></div>
+
+<div class="tip">🔑 บัญชี: เปิด broker.bentoedge.com/me ดูชื่อผู้ใช้ · รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)</div>
 
 <div class="chal">🏆 <b>ทายก่อน:</b> ค่าจากโต๊ะนี้ไปถึงมือถือของเรา <b>ช้ากว่ากี่วินาที</b>? เขียนคำทายลงใบงาน แล้วเฉลยในกิจกรรม 2</div>
 
@@ -223,9 +225,9 @@ AIoT Development for Smart Farm — Intensive Course · TESAIoT Dev Kit + BENTO 
   <text x="145" y="160" text-anchor="middle" font-size="18" fill="#37474f">ไฟสีฟ้า = ปั๊มน้ำ</text>
   <rect x="375" y="46" width="250" height="130" rx="14" fill="#eceff1" stroke="#455a64" stroke-width="3"/>
   <text x="500" y="78" text-anchor="middle" font-size="22" font-weight="700" fill="#37474f">📮 ที่พักข้อความ</text>
-  <text x="500" y="108" text-anchor="middle" font-size="18" fill="#37474f">broker.hivemq.com</text>
-  <text x="500" y="134" text-anchor="middle" font-size="17" fill="#546e7a">ใครฟังหัวข้อไหน ก็ได้ของ</text>
-  <text x="500" y="160" text-anchor="middle" font-size="17" fill="#546e7a">สาธารณะ ไม่ต้องตั้งเอง</text>
+  <text x="500" y="108" text-anchor="middle" font-size="18" fill="#37474f">broker.bentoedge.com</text>
+  <text x="500" y="134" text-anchor="middle" font-size="17" fill="#546e7a">ต้องมีบัญชี · มีพื้นที่</text>
+  <text x="500" y="160" text-anchor="middle" font-size="17" fill="#546e7a">ของเราเอง ไม่ปนใคร</text>
   <rect x="730" y="46" width="250" height="130" rx="14" fill="#e3f2fd" stroke="#1565c0" stroke-width="3"/>
   <text x="855" y="78" text-anchor="middle" font-size="22" font-weight="700" fill="#0d47a1">📱 แอปของกลุ่ม</text>
   <text x="855" y="108" text-anchor="middle" font-size="18" fill="#37474f">มือถือ · หน้าเว็บ</text>
@@ -256,19 +258,19 @@ section table { font-size: .62em; }
 <div class="cols">
 <div class="c60">
 
-**หัวข้อของกลุ่มเรา** (`<TEAM>` = เลขกลุ่ม เช่น `team05` ตัวเล็กทั้งหมด)
+**หัวข้อของเรา** (`<ชื่อผู้ใช้>` = ชื่อผู้ใช้จากหน้า /me พิมพ์เล็กทั้งหมด)
 
 | หัวข้อ | ทิศทาง | มีอะไร |
 |---|---|---|
-| `bento-aiot/<TEAM>/telemetry` | บอร์ด → แอป | ค่าฟาร์มทุก 5 วินาที |
-| `bento-aiot/<TEAM>/event` | บอร์ด → แอป | เหตุการณ์: กด SW6 เรียก · แจ้งเตือนพืช |
-| `bento-aiot/<TEAM>/cmd` | แอป → บอร์ด | คำสั่ง เช่น รดน้ำ 10 วินาที |
-| `bento-aiot/<TEAM>/field/<เซนเซอร์>` | โหนดเซนเซอร์ → Gateway | `field/soil` · `field/tank` |
-| `bento-aiot/<TEAM>/plc/cmd` | Gateway → PLC | สั่งปั๊ม |
-| `bento-aiot/<TEAM>/plc/state` | PLC → Gateway | ปั๊มทำอะไรอยู่ **จริง** |
-| `bento-aiot/<TEAM>/ai` | บอร์ด → แอป | ผล AI บนบอร์ด (`sf3_06` คาบ 3): ชื่อโมเดล · ป้าย · ความมั่นใจ % |
+| `bento/<ชื่อผู้ใช้>/telemetry` | บอร์ด → แอป | ค่าฟาร์มทุก 5 วินาที |
+| `bento/<ชื่อผู้ใช้>/event` | บอร์ด → แอป | เหตุการณ์: กด SW6 เรียก · แจ้งเตือนพืช |
+| `bento/<ชื่อผู้ใช้>/cmd` | แอป → บอร์ด | คำสั่ง เช่น รดน้ำ 10 วินาที |
+| `bento/<ชื่อผู้ใช้>/field/<เซนเซอร์>` | โหนดเซนเซอร์ → Gateway | `field/soil` · `field/tank` |
+| `bento/<ชื่อผู้ใช้>/plc/cmd` | Gateway → PLC | สั่งปั๊ม |
+| `bento/<ชื่อผู้ใช้>/plc/state` | PLC → Gateway | ปั๊มทำอะไรอยู่ **จริง** |
+| `bento/<ชื่อผู้ใช้>/ai` | บอร์ด → แอป | ผล AI บนบอร์ด (`sf3_06` คาบ 3): ชื่อโมเดล · ป้าย · ความมั่นใจ % |
 
-ฟังทุกหัวข้อของกลุ่มในทีเดียว: `bento-aiot/<TEAM>/#` · ทุกโหนดในแปลง: `bento-aiot/<TEAM>/field/+`
+ฟังทุกหัวข้อของเราในทีเดียว: `bento/<ชื่อผู้ใช้>/#` · ทุกโหนดในแปลง: `bento/<ชื่อผู้ใช้>/field/+` · ส่งเข้าพื้นที่ของคนอื่นไม่ได้
 
 ทุกข้อความเป็น **JSON** ข้อความเดียว — หัวข้อ คีย์ และคำสั่งทั้งหมดอยู่ใน [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) หน้าเดียว
 
@@ -316,6 +318,8 @@ section pre { font-size: .6em; }
 ```python
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
 ```
 
 </div>
@@ -327,7 +331,7 @@ WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่า�
 
 </div>
 
-- ใบงาน: จดแค่ **ชื่อ** Hotspot ไม่ต้องจดรหัส
+- ใบงาน: จดแค่ **ชื่อ** Hotspot กับชื่อผู้ใช้ ไม่ต้องจดรหัส
 - บอร์ดใช้เน็ตน้อยมาก ใบละราว 150 ไบต์ ทุก 5 วินาที
 - โน้ตบุ๊กจะต่อ Wi-Fi ของสถานที่ก็ได้ ถ้าแอปต่อ broker ไม่ได้ ให้ย้ายมาต่อ Hotspot เดียวกับบอร์ด
 
@@ -353,7 +357,7 @@ WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่า�
   <text x="635" y="126" text-anchor="middle" font-size="16" fill="#b71c1c">บนหน้าเว็บก่อน</text>
   <rect x="800" y="40" width="180" height="100" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="3"/>
   <text x="890" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="#37474f">อินเทอร์เน็ต</text>
-  <text x="890" y="110" text-anchor="middle" font-size="16" fill="#37474f">broker.hivemq.com</text>
+  <text x="890" y="110" text-anchor="middle" font-size="16" fill="#37474f">broker.bentoedge.com</text>
   <line x1="212" y1="90" x2="274" y2="90" stroke="#546e7a" stroke-width="4" marker-end="url(#cp)"/>
   <line x1="472" y1="90" x2="534" y2="90" stroke="#546e7a" stroke-width="4" marker-end="url(#cp)"/>
   <line x1="732" y1="90" x2="794" y2="90" stroke="#c62828" stroke-width="4" stroke-dasharray="8 6"/>
@@ -364,7 +368,7 @@ WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่า�
 
 - Wi-Fi ที่ต้อง **login หรือกดยอมรับเงื่อนไขบนหน้าเว็บก่อนใช้งาน** (captive portal) รอให้คนเปิดเบราว์เซอร์ — บอร์ดไม่มีเบราว์เซอร์ จึงไม่มีทางผ่าน
 - วงที่ **ไม่มีรหัสผ่าน** บอร์ดก็ต่อไม่ได้ (บอร์ดรับเฉพาะวงที่เข้ารหัส WPA2/WPA3) · **ทางออกของวันนี้:** Hotspot มือถือของกลุ่ม
-- เน็ตที่กันพอร์ต 1883 ขาออกก็ไปไม่ถึงเช่นกัน — ไฟล์บอร์ดจะขึ้นบนจอว่า **"broker ไม่ตอบ …"** (ข้อความท้ายต่างกันเล็กน้อยในแต่ละไฟล์)
+- เน็ตที่กันพอร์ต 8886 ขาออก (หน้าเว็บใช้ 443) ก็ไปไม่ถึงเช่นกัน — ไฟล์บอร์ดจะขึ้นบนจอว่า **"ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"** (ทดสอบเครือข่ายก่อนเริ่มคาบ)
 
 ---
 
@@ -409,7 +413,7 @@ WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่า�
   <g font-size="16" text-anchor="middle">
     <rect x="8" y="16" width="155" height="150" rx="14" fill="#eceff1" stroke="#546e7a" stroke-width="3"/>
     <text x="85" y="52" font-size="28">⚙️</text><text x="85" y="86" font-weight="700" fill="#37474f">1) ตั้งค่า</text>
-    <text x="85" y="112" fill="#546e7a">WIFI_SSID · TEAM</text><text x="85" y="134" fill="#546e7a">เกณฑ์ · เวลา</text>
+    <text x="85" y="112" fill="#546e7a">WIFI_SSID · USERNAME</text><text x="85" y="134" fill="#546e7a">เกณฑ์ · เวลา</text>
     <rect x="173" y="16" width="155" height="150" rx="14" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3"/>
     <text x="250" y="52" font-size="28">🔌</text><text x="250" y="86" font-weight="700" fill="#1565c0">2) ฮาร์ดแวร์</text>
     <text x="250" y="112" fill="#546e7a">เซนเซอร์ ลูกบิด</text><text x="250" y="134" fill="#546e7a">ปุ่ม ไฟ</text>
@@ -754,15 +758,14 @@ def link_changed(online, sec):
 
 <div class="flow"><b>เซนเซอร์ + ลูกบิดจำลอง</b><i>→</i><b>JSON</b><i>→</i><b>broker (MQTT)</b><i>→</i><b>มือถือ</b></div>
 
-<div class="files one"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_02_greenhouse_report.py">sf2_02_greenhouse_report.py</a> <span>— วัดทุก 1 วินาที ส่งรายงานทุก 5 วินาที</span></div><div class="fh lap">📱 เปิดบนมือถือ</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/my_first_reader.html">my_first_reader.html</a> <span>— หน้าอ่านค่า เปิดบนมือถือ ต่อท้าย ?team=</span></div></div></div>
+<div class="files one"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_02_greenhouse_report.py">sf2_02_greenhouse_report.py</a> <span>— วัดทุก 1 วินาที ส่งรายงานทุก 5 วินาที</span></div><div class="fh lap">📱 เปิดบนมือถือ</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/my_first_reader.html">my_first_reader.html</a> <span>— หน้าอ่านค่า เปิดบนมือถือ ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตร</span></div></div></div>
 
 <div class="chal">🏆 <b>ท้าทาย:</b> เป่าลมใส่บอร์ด แล้ว <b>จับเวลาว่ามือถือเห็นช้ากว่าจอบอร์ดกี่วินาที</b> — กลุ่มไหนอธิบายตัวเลขนั้นได้ถูกที่สุด?</div>
 
 
 ---
 
-
-## บอร์ดใช้ 1883 · เบราว์เซอร์ใช้ wss 8884 — แต่เจอกันที่หัวข้อเดียวกัน
+## บอร์ดใช้ TLS 8886 · เบราว์เซอร์ใช้ wss 443 — แต่เจอกันที่หัวข้อเดียวกัน
 
 <style scoped>
 section p, section li { font-size: .86em; line-height: 1.26; }
@@ -774,36 +777,35 @@ section p, section li { font-size: .86em; line-height: 1.26; }
   <rect x="20" y="20" width="230" height="110" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="3"/>
   <text x="135" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#2e7d32">บอร์ดของกลุ่ม</text>
   <text x="135" y="80" text-anchor="middle" font-size="17" fill="#1b5e20">sf2_02 · sf2_03 · sf2_04</text>
-  <text x="135" y="106" text-anchor="middle" font-size="16" fill="#4a7c4e">mqtt ไม่เข้ารหัส</text>
+  <text x="135" y="106" text-anchor="middle" font-size="16" fill="#4a7c4e">mqtt เข้ารหัส TLS</text>
   <rect x="385" y="20" width="230" height="110" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="3"/>
-  <text x="500" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#455a64">broker.hivemq.com</text>
-  <text x="500" y="80" text-anchor="middle" font-size="16" fill="#37474f">สาธารณะ ไม่มีรหัสผ่าน</text>
-  <text x="500" y="106" text-anchor="middle" font-size="15" fill="#78909c">bento-aiot/&lt;TEAM&gt;/...</text>
+  <text x="500" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#455a64">broker.bentoedge.com</text>
+  <text x="500" y="80" text-anchor="middle" font-size="16" fill="#37474f">ต้องมีชื่อผู้ใช้ + รหัสผ่าน</text>
+  <text x="500" y="106" text-anchor="middle" font-size="15" fill="#78909c">bento/&lt;ชื่อผู้ใช้&gt;/...</text>
   <rect x="750" y="10" width="230" height="62" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="3"/>
-  <text x="865" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#1565c0">📱 เบราว์เซอร์ · wss 8884</text>
+  <text x="865" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#1565c0">📱 เบราว์เซอร์ · wss 443</text>
   <text x="865" y="60" text-anchor="middle" font-size="15" fill="#0d47a1">farm_web · my_first_reader</text>
   <rect x="750" y="82" width="230" height="62" rx="12" fill="#fff3e0" stroke="#ef6c00" stroke-width="3"/>
-  <text x="865" y="108" text-anchor="middle" font-size="18" font-weight="700" fill="#e65100">🧪 บอร์ดจำลอง · wss 8884</text>
+  <text x="865" y="108" text-anchor="middle" font-size="18" font-weight="700" fill="#e65100">🧪 บอร์ดจำลอง · wss 443</text>
   <text x="865" y="132" text-anchor="middle" font-size="15" fill="#a1683a">fake_board.html</text>
   <line x1="252" y1="56" x2="380" y2="56" stroke="#2e7d32" stroke-width="4" marker-end="url(#r1)"/>
   <line x1="380" y1="100" x2="256" y2="100" stroke="#6a1b9a" stroke-width="4" marker-end="url(#r2)"/>
-  <text x="316" y="84" text-anchor="middle" font-size="16" font-weight="700" fill="#37474f">TCP 1883</text>
+  <text x="316" y="84" text-anchor="middle" font-size="16" font-weight="700" fill="#37474f">TLS 8886</text>
   <line x1="618" y1="56" x2="744" y2="40" stroke="#2e7d32" stroke-width="4" marker-end="url(#r1)"/>
   <line x1="618" y1="92" x2="744" y2="112" stroke="#2e7d32" stroke-width="4" marker-end="url(#r1)"/>
   <circle id="sf2anim5" cx="262" cy="56" r="6" fill="#2e7d32"/><animate href="#sf2anim5" attributeName="cx" values="262;370;262" dur="2.4s" repeatCount="indefinite"/>
   <rect x="20" y="168" width="960" height="66" rx="10" fill="#fff3e0" stroke="#ef6c00" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="40" y="196" font-size="18" font-weight="700" fill="#e65100">BENTO Emulator: ต่อ broker สาธารณะ (broker.hivemq.com) ได้จริงผ่าน WebSocket</text>
-  <text x="40" y="222" font-size="16" fill="#8d4a4a">แอปเห็นค่าที่บอร์ดใน Emulator ส่ง และสั่งบอร์ดใน Emulator ได้ · client id ต่อท้าย "-emu" · ต่อไม่ได้ใน 5 วิ = ใช้ broker จำลองแทน (บอกที่คอนโซล) · หลักฐานข้อ MQTT นับจากบอร์ดจริง</text>
+  <text x="40" y="196" font-size="18" font-weight="700" fill="#e65100">BENTO Emulator: ต่อ broker ผ่าน WebSocket — ไม่ได้ลองเส้นทาง TLS พอร์ต 8886</text>
+  <text x="40" y="222" font-size="16" fill="#8d4a4a">ภาพในสไลด์ถ่ายตอนใช้ broker จำลอง · client id ต่อท้าย "-emu" · ต่อไม่ได้ใน 5 วิ = ใช้ broker จำลองแทน (บอกที่คอนโซล) · หลักฐานข้อ MQTT นับจากบอร์ดจริง</text>
 </svg>
 
-- เบราว์เซอร์เปิดสาย TCP ตรง ๆ ไม่ได้ จึงพูด MQTT ผ่าน WebSocket ที่ `wss://broker.hivemq.com:8884/mqtt` · broker ส่งต่อให้เองโดยไม่สนว่าแต่ละฝั่งมาทางไหน
-- **ตัวสำรอง (ใช้เมื่อผู้สอนประกาศเท่านั้น):** `test.mosquitto.org` พอร์ต 1883 · หน้าเว็บ `wss://test.mosquitto.org:8081/mqtt` — แก้ `BROKER` (ไฟล์บอร์ด) กับ `BROKER_URL` ([`farm_web.html`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html)) **พร้อมกัน**
-- ไม่มีชื่อผู้ใช้ ไม่มีรหัสผ่าน · QoS 0 · **ไม่มี retain** — แอปที่เปิดทีหลังเห็นแค่ใบถัดไป
+- เบราว์เซอร์เปิดสาย TCP ตรง ๆ ไม่ได้ จึงพูด MQTT ผ่าน WebSocket ที่ `wss://broker.bentoedge.com/mqtt` (พอร์ต 443) · broker ส่งต่อให้เองโดยไม่สนว่าแต่ละฝั่งมาทางไหน
+- **ทางสำรอง พอร์ต `1884` ไม่เข้ารหัส** ใช้กับ reTerminal หรือเฟิร์มแวร์เก่ากว่า 2.8.7 เท่านั้น: ตั้ง `PORT = 1884` กับ `USE_TLS = False` ในไฟล์บอร์ด · **รหัสผ่านวิ่งบนสายแบบเปิด** ใช้เฉพาะรหัสห้องเรียนบน Hotspot ของกลุ่ม
+- ต้องมีชื่อผู้ใช้กับรหัสผ่านทุกครั้งที่ต่อ (รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)) · QoS 0 · **ไม่มี retain** — แอปที่เปิดทีหลังเห็นแค่ใบถัดไป
 
 ---
 
-
-## broker สาธารณะ: ใครก็อ่านได้ ใครก็เขียนได้
+## broker ห้องเรียน: มีบัญชี มีพื้นที่ของเรา — แต่ยังไม่ใช่ที่ลับ
 
 <style scoped>
 section li { margin: .05em 0; font-size: .86em; line-height: 1.26; }
@@ -811,26 +813,26 @@ section li { margin: .05em 0; font-size: .86em; line-height: 1.26; }
 
 <svg viewBox="0 0 1000 140" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
   <rect x="10" y="20" width="235" height="96" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="3"/>
-  <text x="127" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#2e7d32">หัวข้อไม่ซ้ำใคร</text>
-  <text x="127" y="86" text-anchor="middle" font-size="15" fill="#1b5e20">bento-aiot/team05/...</text>
+  <text x="127" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#2e7d32">หัวข้ออยู่ในพื้นที่เรา</text>
+  <text x="127" y="86" text-anchor="middle" font-size="15" fill="#1b5e20">bento/&lt;ชื่อผู้ใช้&gt;/...</text>
   <rect x="260" y="20" width="235" height="96" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="3"/>
   <text x="377" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#1565c0">ห้าม subscribe #</text>
-  <text x="377" y="86" text-anchor="middle" font-size="15" fill="#0d47a1">เท่ากับขอรับทั้งโลก</text>
+  <text x="377" y="86" text-anchor="middle" font-size="15" fill="#0d47a1">broker ไม่อนุญาต</text>
   <rect id="sf2anim6" x="510" y="20" width="235" height="96" rx="10" fill="#ffebee" stroke="#c62828" stroke-width="3"/><animate href="#sf2anim6" attributeName="stroke-width" values="3;6;3" dur="1.8s" repeatCount="indefinite"/>
   <text x="627" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#c62828">ห้ามส่งความลับ</text>
-  <text x="627" y="86" text-anchor="middle" font-size="15" fill="#8d4a4a">ไม่เข้ารหัส ใครก็อ่านได้</text>
+  <text x="627" y="86" text-anchor="middle" font-size="15" fill="#8d4a4a">ผู้ดูแล broker อ่านได้</text>
   <rect x="760" y="20" width="230" height="96" rx="10" fill="#fff3e0" stroke="#ef6c00" stroke-width="3"/>
-  <text x="875" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#ef6c00">client_id ไม่ชน</text>
-  <text x="875" y="86" text-anchor="middle" font-size="15" fill="#e65100">ชนได้กับทุกคนในโลก</text>
+  <text x="875" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#ef6c00">client id ไม่ซ้ำ</text>
+  <text x="875" y="86" text-anchor="middle" font-size="15" fill="#e65100">บัญชีละ 5 การเชื่อมต่อ</text>
 </svg>
 
 <div class="cols">
 <div class="c60">
 
-- **หัวข้อต้องไม่ซ้ำใคร** ผู้สอนแจก `TEAM` ให้แต่ละกลุ่มไม่ซ้ำกัน · ไฟล์บอร์ด **ไม่ยอมรัน** ถ้ายังเป็น `teamXX`
-- **ห้าม subscribe `#`** ข้อความของคนแปลกหน้าทั้งโลกจะไหลเข้ามา · แอปของกลุ่มฟัง `bento-aiot/<TEAM>/#` · หน้ารวมฟัง `bento-aiot/+/telemetry` กับ `/+/event`
-- **ห้ามส่งความลับ** ไม่ว่ารหัส Wi-Fi ชื่อจริง หรือเบอร์โทร
-- **client_id ชนกันได้กับทุกคนบนอินเทอร์เน็ต** ชนเมื่อไร broker เตะตัวเก่าออก · บอร์ดใช้ `bento-farm-<TEAM>-<สุ่ม>` (สุ่มใหม่ทุกครั้งที่ต่อ) · หน้าเว็บสุ่มชื่อของตัวเอง (`farm-web-…` / `web-…`) จึงไม่เตะกัน
+- **หัวข้ออยู่ในพื้นที่ของเรา** `bento/<ชื่อผู้ใช้>/…` ฟังและส่งได้เฉพาะที่นี่ (กับ `class/<รหัสรุ่น>/<ชื่อผู้ใช้>/…` ที่ผู้สอนบอก) · ไฟล์บอร์ด **ไม่ยอมรัน** ถ้า `USERNAME` `PASSWORD` ยังเป็นค่าเดิม
+- **ห้าม subscribe `#`** broker ไม่อนุญาต · แอปของเราฟัง `bento/<ชื่อผู้ใช้>/#` · หน้ารวมของห้องฟัง `class/<รหัสรุ่น>/+/telemetry` กับ `/+/event`
+- **ห้ามส่งความลับ** ผู้ดูแล broker อ่านได้แม้เข้ารหัสทางสาย · **รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)** ห้ามใส่ในโค้ดที่ส่งต่อหรือในลิงก์ · ต่อถี่เกิน 15 ครั้งใน 1 นาที (client id เดียวกัน) จะถูกบล็อก 5 นาที จึงหยุดทันทีเมื่อ broker ไม่รับ
+- **client id ห้ามซ้ำในบัญชีเดียว** ซ้ำแล้ว broker เตะตัวเก่าออก · บอร์ดใช้ `<ชื่อผู้ใช้>-farm` (ไฟล์อื่น `-pump` `-alert` `-gw` `-field`) · หน้าเว็บสุ่มชื่อของตัวเอง (`farm-web-…` / `web-…`) · บัญชีหนึ่งต่อได้พร้อมกัน **5** การเชื่อมต่อ
 
 </div>
 <div>
@@ -843,7 +845,7 @@ section li { margin: .05em 0; font-size: .86em; line-height: 1.26; }
 </div>
 </div>
 
-> ใครก็ส่งเข้า `bento-aiot/<TEAM>/cmd` ได้ ไม่ใช่แค่แอปของเรา — นี่คือเหตุผลที่ไฟล์บอร์ด **ไม่เชื่อคนส่งเลยสักบรรทัด** (กิจกรรม 4)
+> ต่างจาก broker สาธารณะอย่าง broker.hivemq.com ที่ใครก็ส่งเข้าหัวข้อเราได้ — ที่นี่คนอื่นส่งเข้า `bento/<ชื่อผู้ใช้>/cmd` ไม่ได้ แต่ไฟล์บอร์ดก็ **ไม่เชื่อคนส่งเลยสักบรรทัด** อยู่ดี เพราะแอปของเราเองก็ส่งผิดได้ (กิจกรรม 4)
 
 ---
 
@@ -851,7 +853,7 @@ section li { margin: .05em 0; font-size: .86em; line-height: 1.26; }
 ## บันไดสามขั้นที่ห้ามสลับ: Wi-Fi → IP → broker แล้วค่อยส่ง
 
 <style scoped>
-section pre { font-size: .56em; }
+section pre { font-size: .5em; }
 section svg { max-height: 120px; }
 section p { font-size: .9em; }
 section li { font-size: .88em; }
@@ -863,7 +865,7 @@ section li { font-size: .88em; }
   <text x="170" y="146" text-anchor="middle" font-size="16" fill="#1b5e20">wifi.connect() + ip() != "0.0.0.0"</text>
   <rect x="350" y="60" width="300" height="56" rx="9" fill="#e3f2fd" stroke="#1565c0" stroke-width="3"/>
   <text x="500" y="84" text-anchor="middle" font-size="19" font-weight="700" fill="#1565c0">2 · แนะนำตัวกับ broker</text>
-  <text x="500" y="106" text-anchor="middle" font-size="16" fill="#0d47a1">mqtt.connect(BROKER, port=1883, ...)</text>
+  <text x="500" y="106" text-anchor="middle" font-size="16" fill="#0d47a1">mqtt.connect(BROKER, PORT, tls=True, ...)</text>
   <rect x="680" y="20" width="300" height="56" rx="9" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="3"/>
   <text x="830" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#6a1b9a">3 · ส่งของจริงออกไป</text>
   <text x="830" y="66" text-anchor="middle" font-size="16" fill="#4a148c">mqtt.publish(TOPIC, json.dumps(body))</text>
@@ -883,16 +885,18 @@ def connect_farm(w):
     ui.poll()                          # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    return "" if linked else "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    return "" if linked else "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
 ```
 
 </div>
 <div>
 
 - `connect_farm()` คืน `""` = ผ่าน · คืน **ข้อความบอกว่าพังขั้นไหน** ให้ `main()` ขึ้นจอ
-- `mqtt.connect()` ใช้ `username=` ไม่ใช่ `user=`
-- `connect_broker()` ลองได้ **3 ครั้ง** `client_id` ใหม่ทุกครั้ง — broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ
+- `mqtt.connect(BROKER, PORT, tls=…, client_id=…, username=…, password=…)` ใช้ `username=` ไม่ใช่ `user=`
+- `connect_broker()` ต่อ **ครั้งเดียว** ไม่วนลอง (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที) `None` = ต่อไม่ถึง · `False` = ปฏิเสธ
 - สายหลุด `publish()` **โยน `OSError`** ไม่คืน `False` — ครอบด้วย `try` (ข้างล่าง)
 
 </div>
@@ -922,16 +926,16 @@ def build_payload(n, t, h, p, az, knobs, manual):
     # รายงานหนึ่งใบ คีย์ครบตามสัญญา MQTT ข้อ 3.1: มี id กับ n เสมอ ตัวไหนอ่านไม่ได้เป็น None
     # (ลำดับคีย์ในใบที่ส่งจริงอาจสลับกัน แอปจึงต้องอ่านด้วยชื่อคีย์ ไม่ใช่ตำแหน่ง)
     # sim บอกตรง ๆ ว่าคีย์ไหนมาจากลูกบิดจำลอง · by บอกว่าส่งเพราะครบเวลาหรือเพราะคนกด SW5
-    body = {"id": TEAM, "n": n, "temp_c": r1(t), "rh": r1(h), "hpa": r1(p), "az": r1(az, 2)}
+    body = {"id": USERNAME, "n": n, "temp_c": r1(t), "rh": r1(h), "hpa": r1(p), "az": r1(az, 2)}
     body["soil"], body["light"], body["tank"] = knobs          # ลูกบิดจำลอง VR1 VR3 VR4
     body["sim"], body["by"] = "soil light tank", "sw5" if manual else "timer"
     return body
 ```
 
-ใบจริงที่บอร์ด TESAIoT Dev Kit ส่งถึง broker.hivemq.com ระหว่างการทดสอบ (คีย์ครบตาม [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) ข้อ 3.1 · ลำดับคีย์สลับจากในโค้ด · `temp_c` สูงเพราะรอบนั้นยังไม่ตั้ง `TEMP_OFFSET`):
+ใบตัวอย่างที่บอร์ด TESAIoT Dev Kit ส่ง เก็บไว้ก่อนย้ายมาใช้ broker.bentoedge.com ตอนนี้ `id` คือชื่อผู้ใช้ของเรา (คีย์ครบตาม [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) ข้อ 3.1 · ลำดับคีย์สลับจากในโค้ด · `temp_c` สูงเพราะรอบนั้นยังไม่ตั้ง `TEMP_OFFSET`):
 
 ```json
-{"n": 2, "sim": "soil light tank", "az": 7.88, "id": "team97", "hpa": 1012.2, "soil": 42, "rh": 48.3, "by": "timer", "tank": 28, "temp_c": 40.1, "light": 99}
+{"n": 2, "sim": "soil light tank", "az": 7.88, "id": "<ชื่อผู้ใช้>", "hpa": 1012.2, "soil": 42, "rh": 48.3, "by": "timer", "tank": 28, "temp_c": 40.1, "light": 99}
 ```
 
 <div class="cols">
@@ -972,8 +976,8 @@ def build_payload(n, t, h, p, az, knobs, manual):
 <div class="try">
 
 **ลองทำ**
-1. แก้ `WIFI_SSID` `WIFI_PASS` และ `TEAM` แล้วรัน (ส่งนาน 30 นาที)
-2. เปิดหน้าอ่านค่าบนมือถือ (สไลด์ถัดไป) ต่อท้าย `?team=` ด้วยเลขกลุ่ม
+1. แก้ `WIFI_SSID` `WIFI_PASS` `USERNAME` `PASSWORD` แล้วรัน (ส่งนาน 30 นาที)
+2. เปิดหน้าอ่านค่าบนมือถือ (สไลด์ถัดไป) ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรในหน้านั้น
 3. จด 3 ใบจากหน้าเว็บ · **เป่าลมใส่บอร์ด** จับเวลาว่ามือถือช้ากว่ากี่วินาที
 4. กด **SW5** (ปุ่มล่าง) = ส่งทันที `by = sw5` · กด **SW6** (ปุ่มบน) = เหตุการณ์ `"event": "sw6"`
 5. ห้องเสียงดังไป? ตั้ง `SOUND = False`
@@ -987,15 +991,14 @@ def build_payload(n, t, h, p, az, knobs, manual):
 
 ![w:590](img/emu/sf2_02_greenhouse_report__sent_kit.png)
 
-<div class="cap">ภาพจริงจาก BENTO Emulator (TEAM = team99 เฉพาะตอนถ่าย · ค่าเซนเซอร์จำลอง) — จอไฟ RGB นับใบที่ส่ง · Emulator ส่งถึง broker.hivemq.com จริงผ่าน WebSocket (client id ต่อท้าย -emu) แอปของกลุ่มจึงเห็นใบเหล่านี้ · ภาพนี้ถ่ายตอนแผงยังพิมพ์ชื่อปุ่มเป็น SW4 / SW5 · ตอนนี้แผงพิมพ์ SW5 / SW6 ตรงกับบอร์ด: ปุ่มซ้าย = <b>SW5</b> (ปุ่มล่าง) ปุ่มขวา = <b>SW6</b> (ปุ่มบน)</div>
+<div class="cap">ภาพจริงจาก BENTO Emulator (ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/&lt;ชื่อผู้ใช้&gt;/... · ค่าเซนเซอร์จำลอง) — <b>MQTT ในภาพเป็น broker จำลอง "No TCP leaves the browser"</b> "ส่งแล้ว 3 ใบ" จึงไม่ได้ออกไปถึง broker · จอไฟ RGB นับใบที่ส่ง · ภาพนี้ถ่ายตอนแผงยังพิมพ์ชื่อปุ่มเป็น SW4 / SW5 · ตอนนี้แผงพิมพ์ SW5 / SW6 ตรงกับบอร์ด: ปุ่มซ้าย = <b>SW5</b> (ปุ่มล่าง) ปุ่มขวา = <b>SW6</b> (ปุ่มบน)</div>
 
 </div>
 </div>
 
 ---
 
-
-## เปิดหน้าเว็บอ่านค่าของกลุ่ม — ไม่ต้องติดตั้งอะไร
+## เปิดหน้าเว็บอ่านค่าของเรา — ไม่ต้องติดตั้งอะไร
 
 <style scoped>
 section svg { max-height: 120px; }
@@ -1008,21 +1011,21 @@ section a { word-break: break-all; }
   <text x="125" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#2e7d32">1 · เปิดลิงก์</text>
   <text x="125" y="74" text-anchor="middle" font-size="15" fill="#1b5e20">มือถือหรือโน้ตบุ๊ก</text>
   <rect x="260" y="16" width="230" height="76" rx="9" fill="#e3f2fd" stroke="#1565c0" stroke-width="2.5"/>
-  <text x="375" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#1565c0">2 · ท้ายลิงก์ ?team=</text>
-  <text x="375" y="74" text-anchor="middle" font-size="15" fill="#0d47a1">เลขเดียวกับ TEAM ในไฟล์</text>
+  <text x="375" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#1565c0">2 · ใส่ชื่อผู้ใช้</text>
+  <text x="375" y="74" text-anchor="middle" font-size="15" fill="#0d47a1">กับรหัสผ่านบนบัตร</text>
   <rect x="510" y="16" width="230" height="76" rx="9" fill="#fff3e0" stroke="#ef6c00" stroke-width="2.5"/>
   <text x="625" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#ef6c00">3 · สถานะ "ต่อแล้ว"</text>
   <text x="625" y="74" text-anchor="middle" font-size="15" fill="#e65100">รอใบถัดไปจากบอร์ด</text>
   <rect id="sf2anim7" x="760" y="16" width="230" height="76" rx="9" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="3"/><animate href="#sf2anim7" attributeName="stroke-width" values="3;5;3" dur="1.8s" repeatCount="indefinite"/>
   <text x="875" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#6a1b9a">4 · การ์ดหนึ่งใบต่อคีย์</text>
   <text x="875" y="74" text-anchor="middle" font-size="15" fill="#4a148c">temp_c · soil · tank ...</text>
-  <text x="500" y="120" text-anchor="middle" font-size="17" fill="#546e7a">เปลี่ยน team__ ท้ายลิงก์เป็นเลขกลุ่มของเรา เช่น team05</text>
+  <text x="500" y="120" text-anchor="middle" font-size="17" fill="#546e7a">ชื่อผู้ใช้เดียวกับที่ใส่ในไฟล์บอร์ด · รหัสผ่านพิมพ์ในหน้าเท่านั้น ไม่อยู่ในลิงก์</text>
 </svg>
 
-- **หน้าอ่านค่าแบบง่าย** (กล่องค่า + ปุ่มบี๊บ/ไฟ LED 0): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/my_first_reader.html?team=team__>
-- **หน้าฟาร์มของเรา** (การ์ดชื่อไทย + ปุ่มรดน้ำ/ปิดปั๊ม/ข้อความ): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__>
-- **หน้ารวมทั้งห้อง** (ผู้สอนฉาย · การ์ดทุกกลุ่ม + ช่องพิมพ์ JSON ส่งคำสั่ง): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/mqtt_dashboard.html>
-- เปิดหน้าเว็บหลังบอร์ดส่งไปแล้ว **จะว่างจนใบถัดไปมาถึง** — บอร์ดส่งแบบ retain ไม่ได้ broker จึงไม่เก็บใบล่าสุดไว้ให้ · ไม่มีหน้าเว็บของเราก็ใช้ <https://www.hivemq.com/demos/websocket-client/> แทนได้ (host `broker.hivemq.com` · port `8884` · เปิด SSL · subscribe `bento-aiot/<TEAM>/#`)
+- **หน้าอ่านค่าแบบง่าย** (กล่องค่า + ปุ่มบี๊บ/ไฟ LED 0): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/my_first_reader.html>
+- **หน้าฟาร์มของเรา** (การ์ดชื่อไทย + ปุ่มรดน้ำ/ปิดปั๊ม/ข้อความ): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html>
+- **หน้ารวมของห้อง** (ผู้สอนฉาย · ใส่ชื่อผู้ใช้ รหัสผ่านบนบัตร และรหัสรุ่น · การ์ดของเรา + การ์ดของคนที่ตั้ง `CLASS_CODE` ใน `sf2_02` · ช่องพิมพ์ JSON ส่งคำสั่งได้เฉพาะบอร์ดของเรา): <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/mqtt_dashboard.html>
+- เปิดหน้าเว็บหลังบอร์ดส่งไปแล้ว **จะว่างจนใบถัดไปมาถึง** — บอร์ดส่งแบบ retain ไม่ได้ broker จึงไม่เก็บใบล่าสุดไว้ให้ · ไม่มีหน้าเว็บของเราก็ใช้ MQTT Explorer แทนได้ (host `broker.bentoedge.com` · port `8886` · เปิด Encryption · ชื่อผู้ใช้กับรหัสผ่านบนบัตร · subscribe `bento/<ชื่อผู้ใช้>/#` · ยังไม่ได้ทดสอบกับ broker นี้)
 
 ---
 
@@ -1030,7 +1033,7 @@ section a { word-break: break-all; }
 ## หัวใจของโค้ด — นาฬิกาสามเรือน: ปุ่ม 0.1 · วัด 1 · ส่ง 5 วินาที
 
 <style scoped>
-section pre { font-size: .54em; }
+section pre { font-size: .5em; }
 </style>
 
 <div class="cols">
@@ -1041,8 +1044,10 @@ section pre { font-size: .54em; }
         now = time.ticks_ms()
         manual = send_btn.pressed_now()               # SW5 = ส่งเดี๋ยวนี้
         if call_btn.pressed_now():                    # SW6 = "เหตุการณ์" ไม่ใช่รายงาน จึงส่งเข้าอีกหัวข้อ
-            if publish_json(TOPIC_EVENT, {"id": TEAM, "event": "sw6", "msg": "call"}) == "lost":
+            call = {"id": USERNAME, "event": "sw6", "msg": "call"}
+            if publish_json(TOPIC_EVENT, call) == "lost":
                 stop(w, "สายหลุด ส่งไม่ออก")
+            publish_class("event", call)
             beep("tap")
         if first or time.ticks_diff(now, t_read) >= READ_MS:   # นาฬิกาสามเรือน: ปุ่ม 0.1 วัด 1 ส่ง 5 วิ
             # ...
@@ -1053,6 +1058,7 @@ section pre { font-size: .54em; }
             if result == "lost":
                 stop(w, "สายหลุด ส่งไม่ออก")
             if result == "ok":
+                publish_class("telemetry", body)
                 sent, last_t = sent + 1, t
                 on_sent(w, body, manual)
 ```
@@ -1100,7 +1106,7 @@ section pre { font-size: .54em; }
 
 <div class="flow"><b>ได้ข้อความ</b><i>→</i><b>จด CSV</b><i>→</i><b>กฎหนึ่งข้อ</b><i>→</i><b>เว้น 60 วินาที</b></div>
 
-<div class="files"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md">MQTT_CONTRACT_th.md</a> <span>— สัญญา MQTT หน้าเดียว</span></div><div class="fh lap">💻 แอปของกลุ่ม (หน้าเว็บ)</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html">farm_web.html</a> <span>— ตารางสด + CSV + ปุ่มสั่ง ไม่ต้องติดตั้ง</span></div></div><div><div class="fh hw">☆ การบ้าน / ถ้ามีเวลา</div><div class="f"><a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html?team=team99">fake_board.html</a> <span>— บอร์ดจำลองในเบราว์เซอร์ ทดสอบแอปตอนไม่มีบอร์ด</span></div></div></div>
+<div class="files"><div><div class="fh">★ ทำในห้อง</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md">MQTT_CONTRACT_th.md</a> <span>— สัญญา MQTT หน้าเดียว</span></div><div class="fh lap">💻 แอปของกลุ่ม (หน้าเว็บ)</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html">farm_web.html</a> <span>— ตารางสด + CSV + ปุ่มสั่ง ไม่ต้องติดตั้ง</span></div></div><div><div class="fh hw">☆ การบ้าน / ถ้ามีเวลา</div><div class="f"><a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html">fake_board.html</a> <span>— บอร์ดจำลองในเบราว์เซอร์ ทดสอบแอปตอนไม่มีบอร์ด</span></div></div></div>
 
 <div class="chal">🏆 <b>ท้าทาย:</b> แอปของกลุ่มไหน <b>จด CSV ครบทุกใบ โดยเลข <code>n</code> ไม่ขาดเลย</b> ใน 10 นาที — แล้วทำกราฟใน Excel ได้ก่อน?</div>
 
@@ -1121,7 +1127,7 @@ section p, section li { font-size: .86em; }
 
 | คีย์ | ชนิด | ความหมาย |
 |---|---|---|
-| `id` · `n` | ข้อความ · จำนวนเต็ม | เลขกลุ่ม (มีเสมอ) · ลำดับใบ (มีในรายงาน telemetry · event ไม่มี `n`) |
+| `id` · `n` | ข้อความ · จำนวนเต็ม | ชื่อผู้ใช้ (มีเสมอ) · ลำดับใบ (มีในรายงาน telemetry · event ไม่มี `n`) |
 | `temp_c` · `rh` · `hpa` | ทศนิยม หรือ `null` | อุณหภูมิ (รวม `TEMP_OFFSET`) · ความชื้น · ความกด |
 | `az` | ทศนิยม หรือ `null` | แรงโน้มถ่วงแกนตั้ง m/s² — ตกลงมาก = "กระถางล้ม" |
 | `soil` · `light` · `tank` | 0–100 % | **จำลอง** จาก VR1 · VR3 · VR4 |
@@ -1134,30 +1140,29 @@ section p, section li { font-size: .86em; }
 
 `sf2_03` → `telemetry` (ไม่มี `temp_c`)
 ```json
-{"id": "team05", "n": 7, "soil": 20, "tank": 80, "pump": 1, "sim": "soil tank"}
+{"id": "<ชื่อผู้ใช้>", "n": 7, "soil": 20, "tank": 80, "pump": 1, "sim": "soil tank"}
 ```
 
 `sf2_02` กด SW6 → `event`
 ```json
-{"id": "team05", "event": "sw6", "msg": "call"}
+{"id": "<ชื่อผู้ใช้>", "event": "sw6", "msg": "call"}
 ```
 
-**กติกาที่แอปต้องรู้:** ไฟล์บอร์ดแต่ละไฟล์ส่งคีย์ไม่เหมือนกัน → **เช็กว่ามีคีย์ก่อนใช้** · ค่าอาจเป็น `null` · broker สาธารณะ → **ตรวจทุกค่าก่อนใช้** (อาจมีคนส่งขยะมา)
+**กติกาที่แอปต้องรู้:** ไฟล์บอร์ดแต่ละไฟล์ส่งคีย์ไม่เหมือนกัน → **เช็กว่ามีคีย์ก่อนใช้** · ค่าอาจเป็น `null` · **ตรวจทุกค่าก่อนใช้** (อาจมีข้อความผิดรูปหลุดมา)
 
 </div>
 </div>
 
 `sf2_04` แจ้งเตือนพืช → `event` (ตัวอย่าง `sf2_02` → `telemetry` อยู่ในสไลด์ "ค่าที่ส่งออกไปต้องเป็นค่าจริง")
 ```json
-{"id": "team05", "crop": "tomato", "level": 2, "alert": "hot", "temp_c": 33.5, "rh": 62.0, "sun_c": 5}
+{"id": "<ชื่อผู้ใช้>", "crop": "tomato", "level": 2, "alert": "hot", "temp_c": 33.5, "rh": 62.0, "sun_c": 5}
 ```
 
 <div class="src">ที่มา: <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md"><code>MQTT_CONTRACT_th.md</code></a> ข้อ 3.1–3.4 — "หน้านี้คือสัญญาตัวจริงตัวเดียว แอปทุกตัวในคอร์สอ่านจากหน้านี้"</div>
 
 ---
 
-
-## สัญญา MQTT — คำสั่งที่บอร์ดรับทาง `bento-aiot/<TEAM>/cmd`
+## สัญญา MQTT — คำสั่งที่บอร์ดรับทาง `bento/<ชื่อผู้ใช้>/cmd`
 
 <style scoped>
 section table { font-size: .62em; }
@@ -1219,11 +1224,11 @@ function rule(data) {
 <div class="try">
 
 **ลองทำ** (บอร์ดยังรัน `sf2_02` อยู่)
-1. เปิด [`farm_web.html?team=team__`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__) ใส่เลขกลุ่ม กด **ต่อ** → การ์ดขึ้นทุก 5 วินาที
+1. เปิด [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html) ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตร กด **ต่อ** → การ์ดขึ้นทุก 5 วินาที
 2. กด SW6 บนบอร์ด → ขึ้นใน **เหตุการณ์ล่าสุด**
 3. **TODO 3** ดาวน์โหลดไฟล์ไปแก้ วางโค้ดทางซ้าย และส่วนที่ติดป้าย TODO 3 ในสไลด์ถัดไป · ตั้ง `SOIL_MIN` แล้วหมุน VR1 ลง → `<<< สั่งกลับ`
 4. **TODO 4** กฎของกลุ่มเอง — เขียนเองหรือให้ AI ช่วย (สไลด์ Vibe coding) ก็ได้
-5. กด **ดาวน์โหลด CSV** แล้วเปิด `farm_log_team__.csv` ใน Excel ทำกราฟ
+5. กด **ดาวน์โหลด CSV** แล้วเปิด `farm_log_<ชื่อผู้ใช้>.csv` ใน Excel ทำกราฟ
 
 </div>
 
@@ -1300,6 +1305,8 @@ section li { font-size: .86em; }
 <div class="c60">
 
 ```js
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // ชื่อไทยของคีย์ที่บอร์ดส่ง คีย์ที่ไม่อยู่ในนี้ก็ยังขึ้นการ์ด แค่ใช้ชื่ออังกฤษ (TODO: แก้ได้ตามใจ)
 const LABELS = { temp_c: "อุณหภูมิ C", rh: "ความชื้น %", hpa: "ความกด hPa", az: "เอียง az",
                  soil: "ดิน % (VR1)", light: "แสง % (VR3)", tank: "ถังน้ำ % (VR4)", pump: "ปั๊ม", n: "ใบที่",
@@ -1334,15 +1341,15 @@ function showCards(data) {
 </div>
 <div>
 
-- เปิด <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__> หรือดาวน์โหลดไฟล์ไปแก้เองแล้วเปิดในเครื่อง
+- เปิด <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html> หรือดาวน์โหลดไฟล์ไปแก้เองแล้วเปิดในเครื่อง
 - **TODO ของกลุ่ม:** แก้ `LABELS` เป็นชื่อที่กลุ่มอยากเห็น (อย่างน้อย 2 คีย์) · เพิ่มปุ่มคำสั่งของกลุ่ม · การ์ดเป็นสีแดงเมื่อค่าเกินเกณฑ์
 - ใช้ `textContent` เสมอ — **ใครส่งอะไรมาก็ไม่ถูกรันเป็นโค้ด**
 - CSV เก็บในเบราว์เซอร์ → กด **ดาวน์โหลด CSV** ก่อนปิดหรือรีเฟรชหน้า
-- ต้องออกเน็ตถึง `cdn.jsdelivr.net` และพอร์ต 8884 ได้
+- ต้องออกเน็ตถึง `cdn.jsdelivr.net` และพอร์ต 443 ได้ · รหัสผ่านพิมพ์ในหน้าเท่านั้น ไม่เก็บ ไม่ใส่ในลิงก์
 
-<div class="goal">
+<div class="warn">
 
-✅ `farm_web.html` **ทดสอบกับ broker.hivemq.com จริงแล้ว** กับบอร์ดจำลอง · กฎ TODO 3 ที่กลุ่มเติมเอง **ยังไม่ได้ทดสอบกับบอร์ดจริง** — ลองกับบอร์ดของกลุ่ม
+⚠️ `farm_web.html` ย้ายมาใช้ broker.bentoedge.com แล้ว ผลบนบอร์ดจริงกับ broker นี้ **ยังรอการทดสอบ** · กฎ TODO 3 ที่กลุ่มเติมเอง **ยังไม่ได้ทดสอบกับบอร์ดจริง** — ลองกับบอร์ดของกลุ่ม
 
 </div>
 
@@ -1361,18 +1368,18 @@ function showCards(data) {
 section p, section li { font-size: .84em; }
 </style>
 
-**วิธี:** คัดลอก [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) **ทั้งหน้า** ไปวางก่อน แล้วตามด้วยประโยคเริ่มต้นหนึ่งข้อ (ข้อ 7 ของสัญญา) · เปลี่ยน `team05` เป็นเลขกลุ่มของเราทุกที่
+**วิธี:** คัดลอก [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) **ทั้งหน้า** ไปวางก่อน แล้วตามด้วยประโยคเริ่มต้นหนึ่งข้อ (ข้อ 7 ของสัญญา) · เปลี่ยน `<ชื่อผู้ใช้>` เป็นชื่อผู้ใช้ของเราทุกที่ (รหัสผ่านพิมพ์เองตอนรัน อย่าให้ AI หรือไฟล์เก็บรหัสจริง)
 
 <div class="pr">
-<div><b>ก. หน้าเว็บไฟล์เดียว</b><br>เขียนหน้าเว็บ dashboard ไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js จาก CDN ต่อ `wss://broker.hivemq.com:8884/mqtt` subscribe `bento-aiot/team05/#` ตามสัญญาข้างบน แสดงการ์ดอุณหภูมิ ความชื้น ดิน ถังน้ำ กราฟอุณหภูมิย้อนหลัง 5 นาที รายการ event ล่าสุด และปุ่ม "รดน้ำ 10 วินาที" ที่ส่ง `{"cmd":"pump","on":1,"sec":10}` ไป `bento-aiot/team05/cmd` ใช้ client id สุ่ม รองรับค่า null และคีย์ที่ขาดหาย ใช้ textContent ห้ามใช้ innerHTML กับข้อมูลที่รับมา ภาษาไทยทั้งหน้า ใช้บนมือถือได้</div>
-<div><b>ข. หน้าเว็บจดข้อมูลและเตือน</b><br>เขียนหน้าเว็บไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js จาก CDN ต่อ `wss://broker.hivemq.com:8884/mqtt` subscribe telemetry และ event ของ `team05` ตามสัญญาข้างบน จดทุกข้อความเป็นตาราง มีปุ่มดาวน์โหลด CSV ที่เปิดใน Excel แล้วภาษาไทยไม่เพี้ยน (ใส่ BOM ไว้หน้าไฟล์) และเตือนบนจอพร้อมเสียงเมื่อได้ event ที่ `level` เป็น 2 หรือเมื่อ `soil` ต่ำกว่า 30 · ถ้าดินแห้งให้ส่งคำสั่งรดน้ำ แต่เว้นอย่างน้อย 60 วินาทีก่อนสั่งซ้ำ และไม่สั่งเมื่อ `pump` เป็น 1 อยู่แล้ว · ใช้ textContent ห้ามใช้ innerHTML กับข้อมูลที่รับมา</div>
-<div><b>ค. หน้าเว็บกราฟสด</b><br>เขียนหน้าเว็บไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js และ Chart.js จาก CDN รับ `bento-aiot/team05/telemetry` ตามสัญญาข้างบน เก็บค่าล่าสุด 300 ใบ แสดงตัวเลขล่าสุดเป็นการ์ดใหญ่ กราฟ temp_c และ soil ย้อนหลัง และปุ่มส่งคำสั่งเปิด/ปิดปั๊มไป `bento-aiot/team05/cmd` ห่างกันอย่างน้อย 1 วินาที ใช้บนมือถือได้</div>
-<div><b>ง. Node-RED (ทางเลือก · กลุ่ม System Integrator)</b><br>อธิบายทีละขั้นให้สร้าง flow ใน Node-RED ที่ใช้ mqtt in ต่อ `broker.hivemq.com:1883` topic `bento-aiot/team05/telemetry` แปลง JSON แล้วแสดง gauge ความชื้นดินและกราฟอุณหภูมิบน Dashboard พร้อมปุ่มที่ส่ง `{"cmd":"pump","on":1,"sec":10}` ผ่าน mqtt out ไป `bento-aiot/team05/cmd` ตามสัญญาข้างบน และให้ไฟล์ flow JSON ที่ import ได้</div>
+<div><b>ก. หน้าเว็บไฟล์เดียว</b><br>เขียนหน้าเว็บ dashboard ไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js จาก CDN ต่อ `wss://broker.bentoedge.com/mqtt` มีช่องพิมพ์ชื่อผู้ใช้กับรหัสผ่าน (ไม่เก็บ ไม่ใส่ในลิงก์) subscribe `bento/<ชื่อผู้ใช้>/#` ตามสัญญาข้างบน แสดงการ์ดอุณหภูมิ ความชื้น ดิน ถังน้ำ กราฟอุณหภูมิย้อนหลัง 5 นาที รายการ event ล่าสุด และปุ่ม "รดน้ำ 10 วินาที" ที่ส่ง `{"cmd":"pump","on":1,"sec":10}` ไป `bento/<ชื่อผู้ใช้>/cmd` ใช้ client id สุ่ม ถ้า broker ไม่รับรหัสให้หยุดต่อ ไม่ลองซ้ำ รองรับค่า null และคีย์ที่ขาดหาย ใช้ textContent ห้ามใช้ innerHTML กับข้อมูลที่รับมา ภาษาไทยทั้งหน้า ใช้บนมือถือได้</div>
+<div><b>ข. หน้าเว็บจดข้อมูลและเตือน</b><br>เขียนหน้าเว็บไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js จาก CDN ต่อ `wss://broker.bentoedge.com/mqtt` มีช่องพิมพ์ชื่อผู้ใช้กับรหัสผ่าน (ไม่เก็บ ไม่ใส่ในลิงก์ · ถ้า broker ไม่รับรหัสให้หยุดต่อ ไม่ลองซ้ำ) subscribe telemetry และ event ของ `bento/<ชื่อผู้ใช้>/` ตามสัญญาข้างบน จดทุกข้อความเป็นตาราง มีปุ่มดาวน์โหลด CSV ที่เปิดใน Excel แล้วภาษาไทยไม่เพี้ยน (ใส่ BOM ไว้หน้าไฟล์) และเตือนบนจอพร้อมเสียงเมื่อได้ event ที่ `level` เป็น 2 หรือเมื่อ `soil` ต่ำกว่า 30 · ถ้าดินแห้งให้ส่งคำสั่งรดน้ำ แต่เว้นอย่างน้อย 60 วินาทีก่อนสั่งซ้ำ และไม่สั่งเมื่อ `pump` เป็น 1 อยู่แล้ว · ใช้ textContent ห้ามใช้ innerHTML กับข้อมูลที่รับมา</div>
+<div><b>ค. หน้าเว็บกราฟสด</b><br>เขียนหน้าเว็บไฟล์ HTML ไฟล์เดียว ใช้ mqtt.js และ Chart.js จาก CDN ต่อ `wss://broker.bentoedge.com/mqtt` มีช่องพิมพ์ชื่อผู้ใช้กับรหัสผ่าน (ไม่เก็บ ไม่ใส่ในลิงก์) รับ `bento/<ชื่อผู้ใช้>/telemetry` ตามสัญญาข้างบน เก็บค่าล่าสุด 300 ใบ แสดงตัวเลขล่าสุดเป็นการ์ดใหญ่ กราฟ temp_c และ soil ย้อนหลัง และปุ่มส่งคำสั่งเปิด/ปิดปั๊มไป `bento/<ชื่อผู้ใช้>/cmd` ห่างกันอย่างน้อย 1 วินาที ใช้บนมือถือได้</div>
+<div><b>ง. Node-RED (ทางเลือก · กลุ่ม System Integrator)</b><br>อธิบายทีละขั้นให้สร้าง flow ใน Node-RED ที่ใช้ mqtt in ต่อ `broker.bentoedge.com:8886` เปิด TLS ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรใน config ของ node (ไม่ใส่ในไฟล์ flow ที่แชร์) topic `bento/<ชื่อผู้ใช้>/telemetry` แปลง JSON แล้วแสดง gauge ความชื้นดินและกราฟอุณหภูมิบน Dashboard พร้อมปุ่มที่ส่ง `{"cmd":"pump","on":1,"sec":10}` ผ่าน mqtt out ไป `bento/<ชื่อผู้ใช้>/cmd` ตามสัญญาข้างบน และให้ไฟล์ flow JSON ที่ import ได้ โดยไม่มีรหัสผ่านอยู่ข้างใน</div>
 </div>
 
 <div class="warn">
 
-**ก่อนเชื่อโค้ดที่ AI เขียน ตรวจ 4 ข้อ:** ① ทดสอบกับ `fake_board.html` ก่อนต่อบอร์ดจริง ② client id **สุ่ม** ไม่ซ้ำบอร์ด ③ ข้อมูลที่รับมาใช้ `textContent` ไม่ใช่ `innerHTML` ④ กฎอัตโนมัติมี cooldown ≥ 60 วินาที — **จะเขียนเองหรือ vibe coding ก็ได้ แต่กลุ่มต้องอธิบายโค้ดของตัวเองได้**
+**ก่อนเชื่อโค้ดที่ AI เขียน ตรวจ 5 ข้อ:** ① ทดสอบกับ `fake_board.html` ก่อนต่อบอร์ดจริง ② client id **สุ่ม** ไม่ซ้ำบอร์ด ③ ข้อมูลที่รับมาใช้ `textContent` ไม่ใช่ `innerHTML` ④ กฎอัตโนมัติมี cooldown ≥ 60 วินาที ⑤ ไม่มีรหัสผ่านจริงในโค้ดหรือไฟล์ที่ส่งต่อ — **จะเขียนเองหรือ vibe coding ก็ได้ แต่กลุ่มต้องอธิบายโค้ดของตัวเองได้**
 
 </div>
 
@@ -1402,18 +1409,18 @@ section li { font-size: .86em; }
 <div class="c55">
 
 ```text
-fake_board.html?team=team99   ← เปิด แล้วกด "เริ่ม"
-farm_web.html?team=team99     ← แอปของเรา เลขกลุ่มเดียวกัน
+fake_board.html   ← เปิด ใส่ชื่อผู้ใช้กับรหัสบนบัตร แล้วกด "เริ่ม"
+farm_web.html     ← แอปของเรา ชื่อผู้ใช้เดียวกัน
 ```
 
-- ใช้เลขกลุ่มเดียวกับแอป และเป็นเลขที่ไม่มีใครใช้ (เช่น `team99`) · **อย่าเปิดพร้อมบอร์ดจริงเลขเดียวกัน**
+- ใส่ชื่อผู้ใช้ของเรา (บัญชีเดียวกับแอป) กับรหัสผ่านบนบัตรในหน้านั้น · **อย่าเปิดพร้อมบอร์ดจริงของบัญชีเดียวกัน** ข้อความจะปนกัน
 - มันบอกในบันทึกบนหน้าว่า **บอร์ดจริงจะทำอะไร** กับทุกคำสั่งที่แอปส่งมา · ครบ 180 วินาทีหยุดเอง
 
 </div>
 <div>
 
-- **PLC Simulator** ใน [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__) = แปลงผักจำลอง (โหนดเซนเซอร์ + PLC) ใช้คู่กับ Gateway ในช่วงต่อยอด
-- **BENTO Emulator ใช้ทดสอบแอปได้** — Emulator ต่อ broker.hivemq.com จริงผ่าน WebSocket แอปเห็นข้อความและสั่งบอร์ดใน Emulator ได้ · ถ้า broker ไม่ตอบใน 5 วิ Emulator ใช้ broker จำลองแทนและบอกที่คอนโซล (ตอนนั้นแอปจะไม่เห็นข้อความ)
+- **PLC Simulator** ใน [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html) = แปลงผักจำลอง (โหนดเซนเซอร์ + PLC) ใช้คู่กับ Gateway ในช่วงต่อยอด · **ใช้บัญชีเดียวกับ Gateway** (เป็นการเชื่อมต่อที่สองของบัญชี)
+- **อย่าเชื่อ BENTO Emulator เรื่องเส้นทางจริง** — Emulator ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง · ต่อไม่ได้ใน 5 วิ = ใช้ broker จำลอง (บอกที่คอนโซล) · ทดสอบแอปด้วย `fake_board.html` ก่อน
 - ที่มา: [`fake_board.html`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/fake_board.html) · สัญญาข้อ 6
 
 </div>
@@ -1443,16 +1450,20 @@ farm_web.html?team=team99     ← แอปของเรา เลขกลุ
 ## คำสั่งเดินทางกลับ — subscribe แล้วถามกล่องทุก 0.1 วินาที
 
 <style scoped>
-section pre { font-size: .56em; }
+section pre { font-size: .52em; }
 </style>
 
 <div class="cols">
 <div class="c55">
 
 ```python
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    if not linked or not mqtt.subscribe(TOPIC_CMD):     # subscribe ต้องมาหลัง connect เสมอ
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):     # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 # ...
         soil, tank = knob_percent(0), knob_percent(3)
@@ -1486,7 +1497,7 @@ section pre { font-size: .56em; }
 
 <div class="think">
 
-**เกมทั้งห้อง (ถ้าผู้สอนเปิด):** บอร์ดหน้าห้องรัน `sf2_03` เป็น `team00` · ทุกกลุ่มกด **บี๊บ** จากหน้ารวมพร้อมกันเมื่อผู้สอนนับถึงสาม — หัวการ์ดบนจอบอร์ด "(คำสั่ง N)" จะขึ้นกี่ใบ? ทายก่อน แล้วอธิบายด้วยกล่องช่องเดียว
+**เกมทั้งห้อง (ถ้าผู้สอนเปิด):** ทุกกลุ่มกด **บี๊บ** ติดกัน 3 ครั้งเร็ว ๆ จากหน้าเว็บของตัวเองไปที่ **บอร์ดของกลุ่ม** (ส่งเข้าบอร์ดคนอื่นไม่ได้) เมื่อผู้สอนนับถึงสาม — หัวการ์ดบนจอบอร์ด "(คำสั่ง N)" จะขึ้นกี่ใบ? ทายก่อน แล้วอธิบายด้วยกล่องช่องเดียว ผู้สอนนับผลของทั้งห้องด้วยการยกมือ
 
 </div>
 
@@ -1580,7 +1591,7 @@ section table { font-size: .6em; }
 
 ![w:600](img/emu/sf2_03_remote_pump__pump_on_kit.png)
 
-<div class="cap">ภาพจริงจาก BENTO Emulator — คำสั่ง <code>{"cmd": "pump", "on": 1, "sec": 20}</code> ในภาพป้อนเข้า broker จำลองตอนถ่ายภาพ ไม่ได้มาจากแอปจริง (TEAM = team99 เฉพาะตอนถ่าย) · ตอนเรียน Emulator ต่อ broker จริง สั่งจาก farm_web.html ได้เลย · ไฟปั๊มบนจอติด วงแหวนและจอไฟ RGB นับถอยหลัง 17 วินาที</div>
+<div class="cap">ภาพจริงจาก BENTO Emulator — <b>MQTT ในภาพเป็น broker จำลอง ("No TCP leaves the browser")</b> คำสั่ง <code>{"cmd": "pump", "on": 1, "sec": 20}</code> ในภาพป้อนเข้า broker จำลองตอนถ่ายภาพ ไม่ได้มาจากแอปจริง · ภาพนี้ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/&lt;ชื่อผู้ใช้&gt;/... · ไฟปั๊มบนจอติด วงแหวนและจอไฟ RGB นับถอยหลัง 17 วินาที</div>
 
 </div>
 </div>
@@ -1683,7 +1694,7 @@ def on_level(w, s, level, why_th, why_en, t, h, sun):
     # ระดับเปลี่ยน: แจ้งออกเน็ต (สัญญาข้อ 3.4) แล้วค่อยเสียง จอไฟ RGB และกล่องเตือน
     s.level, s.acked = level, level < 2
     s.alerts += 1
-    if not send({"id": TEAM, "crop": s.crop[1], "level": level, "alert": why_en,
+    if not send({"id": USERNAME, "crop": s.crop[1], "level": level, "alert": why_en,
                  "temp_c": round(t, 1), "rh": round(h, 1), "sun_c": sun}):
         stop(w, "สายหลุดตอนส่ง")
 ```
@@ -1693,7 +1704,7 @@ def on_level(w, s, level, why_th, why_en, t, h, sun):
 
 ![w:470](img/emu/sf2_04_crop_alert__comfy.png)
 
-<div class="cap">ภาพจริงจาก BENTO Emulator (TEAM = team99 เฉพาะตอนถ่าย) — มะเขือเทศ 25 °C 70 %RH แดด +0 → "สบายดี" · รอบแรกแจ้งเสมอ จึงขึ้น "แจ้งไปแล้ว 1 ครั้ง" · Emulator ต่อ broker.hivemq.com จริง ใบแจ้งนี้จึงขึ้นในแอปของกลุ่มด้วย</div>
+<div class="cap">ภาพจริงจาก BENTO Emulator (ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/&lt;ชื่อผู้ใช้&gt;/...) — มะเขือเทศ 25 °C 70 %RH แดด +0 → "สบายดี" · รอบแรกแจ้งเสมอ จึงขึ้น "แจ้งไปแล้ว 1 ครั้ง" · MQTT ในภาพเป็น broker จำลอง ใบแจ้งนั้นไม่ได้ออกนอกเบราว์เซอร์</div>
 
 - **VR3 = แดดจำลอง** บวกอุณหภูมิ 0–10 °C · แจ้งเตือนส่ง `sun_c` บอกว่าบวกไปเท่าไร
 - `level` 0 สบาย · 1 เริ่มเครียด · 2 แย่แล้ว (ร้องซ้ำทุก 5 วินาทีจนมีคนรับทราบ)
@@ -1731,7 +1742,7 @@ def on_level(w, s, level, why_th, why_en, t, h, sun):
 
 ![w:640](img/emu/sf2_04_crop_alert__alert.png)
 
-<div class="cap">ภาพจริงจาก BENTO Emulator — ตั้งอุณหภูมิจำลอง 30 °C + หมุน VR3 สุด (แดด +10) = 40 °C → "แย่แล้ว!: ร้อนไป" กล่องเตือนลอยกลางจอจนกว่าจะมีคนรับทราบ · Emulator ต่อ broker.hivemq.com จริง แจ้งเตือนจึงไปถึงหน้าเว็บบนมือถือของกลุ่มได้ (ภาพนี้ถ่ายเฉพาะจอ Emulator)</div>
+<div class="cap">ภาพจริงจาก BENTO Emulator — ตั้งอุณหภูมิจำลอง 30 °C + หมุน VR3 สุด (แดด +10) = 40 °C → "แย่แล้ว!: ร้อนไป" กล่องเตือนลอยกลางจอจนกว่าจะมีคนรับทราบ · <b>MQTT ในภาพเป็น broker จำลอง</b> แจ้งเตือนในภาพจึงไม่ได้ออกไปถึงมือถือจริง (ภาพนี้ถ่ายเฉพาะจอ Emulator)</div>
 
 </div>
 </div>
@@ -1888,7 +1899,7 @@ pump = 1
 <div>
 <p><strong>② อ่านใน Excel</strong></p>
 <ul>
-<li>เปิด <code>farm_log_&lt;TEAM&gt;.csv</code></li>
+<li>เปิด <code>farm_log_&lt;ชื่อผู้ใช้&gt;.csv</code></li>
 <li>หาแถวแรกที่ <code>soil &lt; SOIL_MIN</code> (จดเลข <code>n</code>)</li>
 <li>หาแถวแรกที่ <code>pump</code> เปลี่ยนเป็น <code>1</code></li>
 <li>ต่างกันกี่ใบ × 5 วินาที = เวลาที่ใช้</li>
@@ -1906,23 +1917,25 @@ pump = 1
 <h3>ฝั่งบอร์ด</h3>
 <ol>
 <li>เปิด BENTO Playground และเชื่อมบอร์ดใน BENTO IDE</li>
-<li>แก้ <code>WIFI_SSID</code> · <code>WIFI_PASS</code> · <code>TEAM</code></li>
+<li>แก้ <code>WIFI_SSID</code> · <code>WIFI_PASS</code> · <code>USERNAME</code> (จากหน้า /me) · <code>PASSWORD</code> (รหัสบนบัตร) · ยังเป็นค่าเดิม = ไฟล์หยุดพร้อมบอกบนจอ</li>
 <li>รันไฟล์ <strong>ทีละไฟล์</strong></li>
 <li>ดูข้อความใน Console และดูจอบอร์ดประกอบ</li>
 </ol>
 
 <div class="tip">อย่าแก้หลายไฟล์แล้วค่อยรันพร้อมกัน เพราะจะหาต้นเหตุยาก</div>
+
+<div class="warn"><b>บอกตรง ๆ:</b> ไฟล์บอร์ดย้ายมาใช้ broker.bentoedge.com (TLS 8886 · Dev Kit เฟิร์มแวร์ 2.8.7 ขึ้นไป) ผลบนบอร์ดจริงกับ broker นี้ <b>ยังรอการทดสอบ</b> · ขึ้น "broker ปฏิเสธ …" ตรวจชื่อผู้ใช้กับรหัสบนบัตร แล้วรันใหม่ครั้งเดียว</div>
 </div>
 <div>
 <h3>ฝั่งโน้ตบุ๊ก</h3>
 <p>เปิดหน้าเว็บ ไม่ต้องติดตั้งอะไร</p>
 
-- <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__">farm_web.html</a> — เว็บ + CSV + ส่งคำสั่ง
-- <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html?team=team99">fake_board.html</a> — บอร์ดจำลอง ตอนไม่มีบอร์ด
+- <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html">farm_web.html</a> — เว็บ + CSV + ส่งคำสั่ง
+- <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html">fake_board.html</a> — บอร์ดจำลอง ตอนไม่มีบอร์ด
 
-เปิดด้วย TEAM เดียวกับบอร์ด เช่น <code>?team=team05</code>
+ใส่ชื่อผู้ใช้เดียวกับบอร์ด · ห้ามใส่รหัสผ่านในลิงก์
 
-<div class="warn">ถ้าเว็บไม่เห็นข้อมูล ให้ตรวจ TEAM ก่อนเป็นอันดับแรก</div>
+<div class="warn">ถ้าเว็บไม่เห็นข้อมูล ให้ตรวจชื่อผู้ใช้ก่อนเป็นอันดับแรก</div>
 </div>
 </div>
 ---
@@ -1937,7 +1950,7 @@ pump = 1
   <text x="130" y="155" text-anchor="middle" font-size="15" fill="#546e7a">ส่งข้อมูลออก</text>
   <rect x="390" y="65" width="220" height="105" rx="14" fill="#eceff1" stroke="#455a64" stroke-width="3"/>
   <text x="500" y="100" text-anchor="middle" font-size="20" font-weight="700" fill="#37474f">📮 MQTT Broker</text>
-  <text x="500" y="130" text-anchor="middle" font-size="16" fill="#546e7a">bento-aiot/&lt;TEAM&gt;/...</text>
+  <text x="500" y="130" text-anchor="middle" font-size="16" fill="#546e7a">bento/&lt;ชื่อผู้ใช้&gt;/...</text>
   <text x="500" y="155" text-anchor="middle" font-size="15" fill="#546e7a">เป็นตัวกลาง</text>
   <rect x="760" y="65" width="220" height="105" rx="14" fill="#e3f2fd" stroke="#1565c0" stroke-width="3"/>
   <text x="870" y="100" text-anchor="middle" font-size="20" font-weight="700" fill="#0d47a1">💻 แอป</text>
@@ -1953,7 +1966,7 @@ pump = 1
 
 - **ออก:** บอร์ด → <code>telemetry / event</code> → แอป
 - **กลับ:** แอป → <code>cmd</code> → บอร์ด
-- ทุกฝั่งต้องใช้ **TEAM เดียวกัน**
+- ทุกฝั่งต้องใช้ **ชื่อผู้ใช้เดียวกัน**
 
 <div class="think">ถ้าแอปเห็นข้อมูล แต่สั่งปั๊มไม่ได้ ให้ถามว่า “ขาไป” หรือ “ขากลับ” เสียตรงไหน?</div>
 ---
@@ -1963,7 +1976,7 @@ pump = 1
 <div class="cols">
 <div>
 <div class="goal">☑ <b>ฟาร์มขึ้นเน็ต</b><br><code>sf2_01</code> ได้ IP ที่ไม่ใช่ <code>0.0.0.0</code></div>
-<div class="goal">☑ <b>ฟาร์มรายงานตัว</b><br><code>sf2_02</code> ส่ง telemetry และแอปเห็นค่าของ TEAM ตัวเอง</div>
+<div class="goal">☑ <b>ฟาร์มรายงานตัว</b><br><code>sf2_02</code> ส่ง telemetry และแอปเห็นค่าของบัญชีตัวเอง</div>
 <div class="goal">☑ <b>แอปของกลุ่มทำงาน</b><br><code>farm_web.html</code> เห็นข้อมูลและเก็บหลักฐาน (CSV)</div>
 </div>
 <div>
@@ -1977,12 +1990,41 @@ pump = 1
 
 | อาการ | เช็กก่อน |
 |---|---|
-| แอปว่าง | <code>TEAM</code> ตรงกันไหม? |
+| แอปว่าง | <code>ชื่อผู้ใช้</code> ตรงกันไหม? |
 | บอร์ดไม่ต่อเน็ต | Hotspot · SSID · password |
 | แอปเห็นข้อมูลแต่ปั๊มไม่ทำงาน | คำสั่ง <code>cmd</code> ถูกส่งกลับไหม? |
 | ปั๊มไม่เปิด | ดูกฎความปลอดภัยใน <code>sf2_03_remote_pump.py</code> |
 
 <div class="chal">🏁 ผ่านเมื่อกลุ่มอธิบายเส้นทาง <b>ข้อมูลออก → การตัดสินใจ → คำสั่งกลับ → การทำงานจริง</b> ได้จากสิ่งที่ทดลอง ไม่ใช่แค่ท่องชื่อไฟล์</div>
+---
+
+## กับดักที่เจอบ่อย
+
+<style scoped>
+section table { font-size: .52em; }
+section table td, section table th { padding: .1em .45em; }
+section blockquote { font-size: .8em; }
+</style>
+
+| อาการ | สาเหตุที่แท้จริง | วิธีแก้ |
+|---|---|---|
+| จอนิ่งค้างนาน คิดว่าบอร์ดแฮงก์ | `wifi.connect()` บล็อกได้ถึงราว 85 วินาที | รอ **อย่ากดรีเซ็ต** · ป้าย + `ui.poll()` ต้องมาก่อนบรรทัดนั้น |
+| ได้ IP แต่ขึ้น "ต่อ broker ไม่ได้ …" | ต่อไม่ถึง: Wi-Fi ที่ต้อง login หน้าเว็บ / เน็ตกันพอร์ต 8886 | บอร์ดต่อครั้งเดียวแล้วหยุด · แก้เน็ต แล้วกด **Program to Device** อีกครั้ง · ถ้ายังไม่ได้ ใช้ Hotspot มือถือของกลุ่ม |
+| ได้ IP แต่ขึ้น "broker ปฏิเสธ …" | ชื่อผู้ใช้หรือรหัสบนบัตรผิด หรือต่อถี่เกิน 15 ครั้งใน 1 นาที (client id เดียวกัน) จะถูกบล็อก 5 นาที | ตรวจชื่อผู้ใช้กับรหัสบนบัตร (รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที)) · **อย่ารันซ้ำรัว ๆ** |
+| "ได้ยินวงแต่ต่อไม่ผ่าน" | รหัสผ่านผิด | แก้ `WIFI_PASS` (อย่างน้อย 8 ตัว) |
+| "ไม่ได้ยินวง ..." | ชื่อผิด · Hotspot ปิด · เป็นคลื่น 5 GHz | iPhone เปิด Maximize Compatibility · Android เลือก 2.4 GHz |
+| โค้ดบอกว่าได้ IP แต่ส่งอะไรไม่ออก | เขียน `if wifi.ip():` — `"0.0.0.0"` ถือว่าจริง | เทียบตรง ๆ `wifi.ip() != "0.0.0.0"` |
+| "แก้ USERNAME กับ PASSWORD ก่อน" | ยังเป็นค่าเดิม `<ชื่อผู้ใช้>` `<รหัสผ่านบนบัตร>` | ใส่ชื่อผู้ใช้จากหน้า /me และรหัสผ่านบนบัตร |
+| บอร์ดส่งแต่หน้าเว็บว่าง | ชื่อผู้ใช้ในหน้าเว็บไม่ตรงกับในไฟล์บอร์ด หรือเปิดหน้าเว็บหลังบอร์ดส่ง (ไม่มี retain) | ตรวจชื่อผู้ใช้สองที่ แล้วรอใบถัดไป 5 วินาที |
+| สองเครื่องผลัดกันหลุด | `client_id` ซ้ำ — broker เตะตัวเก่า · หรือบัญชีเกิน 5 การเชื่อมต่อ | บอร์ดแต่ละไฟล์ใช้ id ต่างกัน (`-farm` `-pump` …) · แอปต่อท้ายตัวสุ่มเสมอ · ปิดโปรแกรมที่ไม่ใช้ |
+| ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม | การเชื่อมต่อของรอบก่อนยังค้างอยู่ที่ broker | รอราว 1 นาที หรือกด **RESET** แล้วรันใหม่ |
+| ยิงคำสั่งสามใบ บอร์ดได้ใบเดียว | กล่องรับมีช่องเดียว ใบใหม่ทับใบเก่า | ส่งห่างอย่างน้อย 1 วินาที · กฎอัตโนมัติเว้น 60 วินาที |
+| `say` ภาษาไทยแล้วจอไฟไม่ขึ้น | จอไฟ RGB รับเฉพาะอักษรอังกฤษ ตัวเลข เครื่องหมาย | ใช้อังกฤษ ไม่เกิน 20 ตัว |
+| หน้าเว็บขึ้นผิดพลาด | เน็ตกันพอร์ต 443 หรือชื่อผู้ใช้/รหัสผ่านไม่ถูก | ต่อ Hotspot · ขึ้น "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก" = ตรวจแล้วกดเชื่อมต่อใหม่ครั้งเดียว |
+| แอปไม่เห็นอะไรจากบอร์ดใน Emulator | Emulator ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 (IDE รุ่นเก่าใช้ broker จำลอง) | ทดสอบแอปด้วย `fake_board.html` |
+
+> ครึ่งหนึ่งของตารางนี้ **ไม่มี error ให้จับสักตัว** โปรแกรมเดินผ่านไปเงียบ ๆ แล้วรายงานสิ่งที่ไม่จริง — บั๊กที่แพงที่สุดในงานเครือข่าย
+
 ---
 
 <!-- _class: sec -->
@@ -2023,7 +2065,7 @@ section svg { max-height: 290px; }
   <text x="845" y="90" text-anchor="middle" font-size="15" fill="#37474f">กฎของตัวเอง: ≤ 30 วิ · ถัง ≥ 10 %</text>
   <!-- broker band -->
   <rect x="20" y="138" width="960" height="44" rx="10" fill="#eceff1" stroke="#455a64" stroke-width="3"/>
-  <text x="500" y="167" text-anchor="middle" font-size="19" font-weight="700" fill="#455a64">MQTT broker · bento-aiot/&lt;TEAM&gt;/...</text>
+  <text x="500" y="167" text-anchor="middle" font-size="19" font-weight="700" fill="#455a64">MQTT broker · bento/&lt;ชื่อผู้ใช้&gt;/...</text>
   <!-- gateway -->
   <rect x="20" y="220" width="400" height="100" rx="14" fill="#e3f2fd" stroke="#1565c0" stroke-width="4"/>
   <text x="220" y="252" text-anchor="middle" font-size="20" font-weight="700" fill="#0d47a1">🖥️ Dev Kit = Smart IoT Gateway</text>
@@ -2032,7 +2074,7 @@ section svg { max-height: 290px; }
   <!-- app -->
   <rect x="640" y="220" width="340" height="100" rx="14" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="3"/>
   <text x="810" y="252" text-anchor="middle" font-size="20" font-weight="700" fill="#6a1b9a">📱 แอปของกลุ่ม</text>
-  <text x="810" y="280" text-anchor="middle" font-size="15" fill="#37474f">ดูได้ทุกหัวข้อ (#)</text>
+  <text x="810" y="280" text-anchor="middle" font-size="15" fill="#37474f">ดูได้ทุกหัวข้อของเรา (#)</text>
   <text x="810" y="304" text-anchor="middle" font-size="15" fill="#37474f">สั่งผ่าน Gateway ไม่สั่ง PLC ตรง</text>
   <!-- arrows -->
   <line x1="155" y1="104" x2="155" y2="134" stroke="#37474f" stroke-width="4" marker-end="url(#gw)"/>
@@ -2057,7 +2099,7 @@ section svg { max-height: 290px; }
 
 - **Sense (โหนด) → Decide (Gateway) → Act (PLC) → Confirm (PLC บอกสถานะจริงกลับมา)**
 - **คนสั่งไม่ใช่ความจริง** ความจริงคือสิ่งที่ PLC รายงานกลับ — จอ Gateway จึงโชว์ `plc/state` ไม่ใช่คำสั่งที่ส่งไป
-- ในห้องเรียนไม่มีโหนดและ PLC จริง: เปิด **PLC Simulator** ใน `farm_web.html` แทน หรือให้บอร์ดอีกกลุ่มรัน `sf2_07` เป็นแปลง · **ตั้ง TEAM เดียวกันทุกตัว**
+- ในห้องเรียนไม่มีโหนดและ PLC จริง: เปิด **PLC Simulator** ใน `farm_web.html` แทน หรือใช้บอร์ดตัวที่สองของเราเองรัน `sf2_07` เป็นแปลง · **ใช้บัญชีเดียวกับ Gateway ทุกตัว** (บัญชีละ 5 การเชื่อมต่อ · กลุ่มอื่นส่งเข้าหัวข้อของเราไม่ได้)
 
 </div>
 <div>
@@ -2100,14 +2142,14 @@ section p, section li { font-size: .84em; }
 
 **Gateway → `telemetry`** (สรุปทุก 5 วิ)
 ```json
-{"id": "team05", "n": 31, "soil": 42, "tank": 77, "pump": 0, "auto": 1, "by": "gateway"}
+{"id": "<ชื่อผู้ใช้>", "n": 31, "soil": 42, "tank": 77, "pump": 0, "auto": 1, "by": "gateway"}
 ```
 
 **Gateway → `event`**
 ```json
-{"id": "team05", "event": "pump", "pump": 1, "why": "on"}
-{"id": "team05", "event": "plc_lost"}
-{"id": "team05", "event": "auto_water", "soil": 28}
+{"id": "<ชื่อผู้ใช้>", "event": "pump", "pump": 1, "why": "on"}
+{"id": "<ชื่อผู้ใช้>", "event": "plc_lost"}
+{"id": "<ชื่อผู้ใช้>", "event": "auto_water", "soil": 28}
 ```
 
 **แอป → Gateway ทาง `cmd`:** `{"cmd":"pump","on":1,"sec":10}` · `{"cmd":"pump","on":0}` · `{"cmd":"auto","on":0}` — Gateway ตรวจก่อนแล้วส่งต่อให้ PLC ทาง `plc/cmd` เช่น `{"pump":1,"sec":10}`
@@ -2202,7 +2244,7 @@ def check_plc_alive(w, farm, now):
         farm.lost, farm.pump = True, None
         beep("bad")
         show_note(w, "PLC หลุด!", COL_BAD)
-        send("event", {"id": TEAM, "event": "plc_lost"})
+        send("event", {"id": USERNAME, "event": "plc_lost"})
 ```
 
 </div>
@@ -2210,7 +2252,7 @@ def check_plc_alive(w, farm, now):
 
 ![w:450](img/emu/sf2_07_field_station__station.png)
 
-<div class="cap">ภาพจริงจาก BENTO Emulator — <code>sf2_07</code> เล่นเป็นแปลง: VR1 = ดิน 40 % · VR4 = ถัง 80 % · ไฟสีฟ้า = รีเลย์ (TEAM = team99 เฉพาะตอนถ่าย · ตอนถ่ายยังไม่มีคำสั่งเข้ามา จึง "รับคำสั่งแล้ว 0" — Emulator ต่อ broker จริง ใช้คู่กับ Gateway ได้)</div>
+<div class="cap">ภาพจริงจาก BENTO Emulator — <code>sf2_07</code> เล่นเป็นแปลง: VR1 = ดิน 40 % · VR4 = ถัง 80 % · ไฟสีฟ้า = รีเลย์ (ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/&lt;ชื่อผู้ใช้&gt;/... · MQTT ในภาพเป็นแบบจำลอง ตอนถ่ายยังไม่มีคำสั่งเข้ามา จึง "รับคำสั่งแล้ว 0")</div>
 
 - **ชั้นที่ 1** Gateway ตรวจก่อนส่ง · **ชั้นที่ 2** PLC ตรวจซ้ำด้วยกฎของตัวเอง — ชั้นไหนพลาด อีกชั้นยังกันไว้
 - Gateway สั่งเปิด 999 วินาที → **ใคร** ตัดเหลือ 30?
@@ -2247,7 +2289,7 @@ def wait_platform(w):
 ```
 
 - [`sf2_05_farm_cloud_one_call.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_05_farm_cloud_one_call.py) อ่าน **คลังค่าตั้งบนแฟลช** (`tesaiot.config()`) ได้โดยไม่ต้องมีเน็ต · ถอดไฟแล้วค่ายังอยู่
-- `tesaiot.connect()` ต่อแบบ **เข้ารหัส TLS เสมอ** จึงต่อ `broker.hivemq.com:1883` ไม่ได้ · มัน **คืนค่าทันที** ไม่ได้แปลว่าต่อติด → ต้องวนถาม `is_connected()` เองพร้อมเวลาเลิกรอ
+- `tesaiot.connect()` ต่อแบบ **เข้ารหัส TLS เสมอ** (พอร์ต 8883/8884 ของแพลตฟอร์ม) จึงต่อ broker ห้องเรียน `broker.bentoedge.com` ไม่ได้ · มัน **คืนค่าทันที** ไม่ได้แปลว่าต่อติด → ต้องวนถาม `is_connected()` เองพร้อมเวลาเลิกรอ
 - ต้องรอผู้สอนแจกชื่อ broker ของแพลตฟอร์ม · ยังไม่แจก = ไฟล์อ่านคลังค่าตั้งอย่างเดียวแล้วจบอย่างสุภาพ
 
 </div>
@@ -2382,13 +2424,13 @@ section a { word-break: break-all; }
 
 **หน้าของเรา**
 - สัญญา MQTT: [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md)
-- หน้าฟาร์มของเรา: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__>
-- หน้าอ่านค่า: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/my_first_reader.html?team=team__>
-- หน้ารวม: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/mqtt_dashboard.html>
-- บอร์ดจำลอง: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html?team=team99>
+- หน้าฟาร์มของเรา: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html>
+- หน้าอ่านค่า: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/my_first_reader.html>
+- หน้ารวมของห้อง: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/mqtt_dashboard.html>
+- บอร์ดจำลอง: <https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html>
 
 **เครื่องมือ**
-- ทดลอง MQTT บนเบราว์เซอร์: <https://www.hivemq.com/demos/websocket-client/>
+- MQTT Explorer (ลองต่อ broker ด้วยตัวเอง · ยังไม่ได้ทดสอบกับ broker ห้องเรียน): <https://mqtt-explorer.com/>
 - TESAIoT Dev Kit SDK: <https://tesaiot.github.io/tesaiot-pse84-devkit-sdk/>
 
 </div>
@@ -2411,16 +2453,16 @@ section table { font-size: .92em; }
 |---|---|---|---|
 | ลำดับการเข้าร่วมเครือข่ายไร้สาย (802.11 Connection Setup) | Superspritz | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:802.11_Connection_Setup.svg) |
 
-**ภาพหน้าจอจาก BENTO Emulator** (ค่าเซนเซอร์และ Wi-Fi เป็นค่าจำลอง · Emulator ต่อ broker สาธารณะจริงผ่าน WebSocket แต่ภาพ sf2_03 กับ sf2_06 ถ่ายโดยป้อนข้อความเข้า broker จำลอง · ไฟล์ของคอร์สไม่ถูกแก้ ตอนถ่ายภาพแทน `TEAM = "teamXX"` เป็น `team99` และป้อนข้อความเข้า broker จำลองในภาพ `sf2_03` กับ `sf2_06` ตามที่เขียนใต้ภาพ)
+**ภาพหน้าจอจาก BENTO Emulator** (ค่าเซนเซอร์ Wi-Fi และ MQTT เป็นค่าจำลอง · MQTT ในภาพเป็น broker จำลองในเบราว์เซอร์ "No TCP leaves the browser" · ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com หัวข้อบนจอยังเป็นแบบเดิม ของจริงขึ้น bento/&lt;ชื่อผู้ใช้&gt;/... · Emulator ต่อ broker ผ่าน WebSocket ยังไม่ได้ทดสอบกับ broker ห้องเรียน · ไฟล์ของคอร์สไม่ถูกแก้ ตอนถ่ายภาพแทนค่าชื่อกลุ่มด้วยค่าตัวอย่าง และป้อนข้อความเข้า broker จำลองในภาพ `sf2_03` กับ `sf2_06` ตามที่เขียนใต้ภาพ)
 `sf2_01` ต่อ Wi-Fi แล้ว · `sf2_02` ส่งแล้ว 3 ใบ (+ แผงลูกบิด/จอไฟ RGB) · `sf2_03` ปั๊มเปิด (+ แผง) และถังแห้งดับเอง · `sf2_04` สบายดี และแย่แล้ว (กล่องเตือน) · `sf2_05` คลังค่าตั้ง · `sf2_06` Gateway สั่งรดน้ำ · `sf2_07` แปลงผัก: โหนด + PLC
 
-**ไดอะแกรมที่วาดขึ้นเองสำหรับคอร์สนี้ (SVG/HTML):** ปก · สองลูกศรวิ่งสวนทาง · captive portal · โมดูล wifi · ไฟล์ 6 ส่วน · ป้ายก่อนบรรทัดที่บล็อก · ได้ยินวงไหม · 1883 กับ wss 8884 · broker สาธารณะ · บันไดสามขั้น · หน้าอ่านค่า 4 ขั้น · เส้นเวลา fake_board · กล่องรับช่องเดียว · ภารกิจปิดวงจร · ข้อมูลไหลไปทางไหน · Smart IoT Gateway
+**ไดอะแกรมที่วาดขึ้นเองสำหรับคอร์สนี้ (SVG/HTML):** ปก · สองลูกศรวิ่งสวนทาง · captive portal · โมดูล wifi · ไฟล์ 6 ส่วน · ป้ายก่อนบรรทัดที่บล็อก · ได้ยินวงไหม · TLS 8886 กับ wss 443 · broker ห้องเรียน · บันไดสามขั้น · หน้าอ่านค่า 4 ขั้น · เส้นเวลา fake_board · กล่องรับช่องเดียว · ภารกิจปิดวงจร · ข้อมูลไหลไปทางไหน · Smart IoT Gateway
 
 **อีโมจิ:** Twemoji — Twitter, Inc. และผู้ร่วมพัฒนา (jdecked/twemoji) — CC BY 4.0
 
 **ข้อมูลในสไลด์:** โค้ดทุกชิ้นคัดจากไฟล์ใน `s2/` ของคอร์สตรงตัว (ละได้เฉพาะบรรทัด `# ...`) ยกเว้นบรรทัดที่ติดป้าย "TODO 3 ของกลุ่ม" ซึ่งเป็นตัวอย่างให้กลุ่มเติมเองใน `farm_web.html` · หัวข้อ คีย์ และคำสั่งจาก [`MQTT_CONTRACT_th.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md) · ลำดับกิจกรรมจาก [`sf-s2-th.worksheet.md`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf-s2-th.worksheet.md) · ฮาร์ดแวร์: TESAIoT Dev Kit SDK — <https://tesaiot.github.io/tesaiot-pse84-devkit-sdk/>
 
-**สถานะการทดสอบ:** `farm_web.html` ทดสอบกับ broker.hivemq.com จริงแล้ว โดยใช้บอร์ดจำลอง · ไฟล์บอร์ด รันกับ Wi-Fi และ MQTT จริงบนบอร์ด TESAIoT Dev Kit แล้ว (broker.hivemq.com): ค่าจากบอร์ดถึงแอปบนโน้ตบุ๊กและลง CSV · คำสั่งปั๊มถึงบอร์ด · Gateway สั่ง PLC รดน้ำเองเมื่อดินแห้ง · ยกเว้น `sf2_05` ที่ต้องใช้รหัสอุปกรณ์จากผู้สอน · ผลข้างต้นวัดตอนที่ยังใช้แอปและตัวจำลองรุ่น Python บนโน้ตบุ๊ก — `fake_board.html` และกฎ TODO 3 ใน `farm_web.html` ยังไม่ได้ทดสอบกับบอร์ดจริง
+**สถานะการทดสอบ:** ชุดนี้ย้ายมาใช้ broker.bentoedge.com แล้ว ผลบนบอร์ด TESAIoT Dev Kit จริงกับ broker นี้ **ยังรอการทดสอบ** · `farm_web.html` เคยทดสอบกับ broker สาธารณะเดิมก่อนย้าย (ไม่นับเป็นผลของ broker ใหม่) · `fake_board.html` และกฎ TODO 3 ใน `farm_web.html` ยังไม่ได้ทดสอบกับบอร์ดจริง · `sf2_05` ต้องใช้รหัสอุปกรณ์จากผู้สอน
 
 ---
 
@@ -2442,4 +2484,4 @@ section p, section li { margin: .05em 0; line-height: 1.28; }
 - [Control PLC by MQTT Client](https://www.youtube.com/watch?v=-OFNvMDLv5g) — ThaiPLC · 6:21
 - [ตอนที่ 3 - ระบบ IoT sensor สำหรับความชื้นในดิน](https://www.youtube.com/watch?v=MHUWmhuaC1A) — mju.mooc · 5:13
 
-**มาตรฐานและเอกสารเปิดที่อ้างถึง:** IEEE 802.11 (ลำดับการเข้าร่วมเครือข่าย) · MQTT 3.1.1 — OASIS Standard (topic, publish/subscribe, QoS 0) · RFC 8259 (JSON) · HiveMQ public broker `broker.hivemq.com` (1883 TCP · 8884 wss) · หน้าเว็บของคอร์สใช้ MQTT.js 5.16.0 จาก cdn.jsdelivr.net
+**มาตรฐานและเอกสารเปิดที่อ้างถึง:** IEEE 802.11 (ลำดับการเข้าร่วมเครือข่าย) · MQTT 3.1.1 — OASIS Standard (topic, publish/subscribe, QoS 0) · RFC 8259 (JSON) · BENTO Edge Broker `broker.bentoedge.com` (TLS 8886 · wss 443 · บัญชีจากหน้า broker.bentoedge.com/me) · หน้าเว็บของคอร์สใช้ MQTT.js 5.16.0 จาก cdn.jsdelivr.net

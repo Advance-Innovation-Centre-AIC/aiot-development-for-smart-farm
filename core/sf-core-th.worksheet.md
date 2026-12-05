@@ -2,7 +2,9 @@
 
 **หลักสูตร:** AIoT Development for Smart Farm (Intensive Course) · **คาบ:** Special Session — หัวใจ AIoT (Core Principles Masterclass) · **เมื่อไร:** หลัง Session 3 ก่อนวันนำเสนอผลงาน · **เวลา:** 3 ชม. · บอร์ด TESAIoT Dev Kit ทีมละ 1 ตัว + BENTO Emulator
 
-**ชื่อกลุ่ม/ฟาร์ม:** ____________________ **สมาชิก:** ________________________________________ **วันที่:** __________
+**ชื่อกลุ่ม/ฟาร์ม:** ____________________ **ชื่อผู้ใช้ของเรา (จากหน้า /me):** ________________ **สมาชิก:** ________________________________________ **วันที่:** __________
+
+**รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก ห้ามเขียนลงใบงาน** (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · ไฟล์ `cp3_03` ถึง `cp3_06` ที่ส่งขึ้น broker ต้องใส่ `USERNAME` กับ `PASSWORD`
 
 > คาถาประจำคาบ: **วัด → ตัดสิน → ทำ → โชว์** แล้ววนกลับด้วยคำสั่งจากจอหรือจาก MQTT — ทุกระบบ AIoT ในฟาร์ม ตั้งแต่เครื่องรดน้ำถึงหมอฟังปั๊ม ใช้หัวใจดวงเดียวกัน
 > คาบนี้ **หนึ่งไฟล์ หนึ่งหลักการ**: ไฟล์เล็ก ๆ อยู่ในโฟลเดอร์ `core/` แต่ละไฟล์สอนหลักการเดียว และจบด้วย "กฎหนึ่งบรรทัด" ที่กลุ่มเก็บไว้ใช้กับโปรเจกต์
@@ -187,18 +189,20 @@
 | ไฟล์ | หลักการ | ลองทำ | จดผล |
 |---|---|---|---|
 | ★ [`cp3_01_status_language.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_01_status_language.py) | สถานะเดียว พูดภาษาเดียวกันทุกช่องทาง | หมุน VR1 ผ่าน 4 สถานะ · ค้างที่ "อันตราย" แล้วกด SW5 รับทราบ | หลังรับทราบ ไฟ ______ เสียง ______ |
-| ★ [`cp3_03_report_by_exception.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_03_report_by_exception.py) | ส่งเมื่อเปลี่ยน + ส่งว่ายังอยู่ | ใส่ Wi-Fi และ TEAM · หมุน VR1 เป็นช่วง ๆ · ดูตัวเลข "ส่งจริง" เทียบ "ถ้าส่งทุกครั้ง" | ประหยัด ____ % ใน ____ นาที |
+| ★ [`cp3_03_report_by_exception.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_03_report_by_exception.py) | ส่งเมื่อเปลี่ยน + ส่งว่ายังอยู่ | ใส่ Wi-Fi กับ `USERNAME` `PASSWORD` · หมุน VR1 เป็นช่วง ๆ · ดูตัวเลข "ส่งจริง" เทียบ "ถ้าส่งทุกครั้ง" | ประหยัด ____ % ใน ____ นาที |
 | ★ [`cp3_06_modbus_frame.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_06_modbus_frame.py) | บอร์ดสร้างเฟรม Modbus TCP จริง แล้วส่ง "ความตั้งใจ" ผ่าน MQTT | SW5 = อ่านค่า (FC03) · SW6 = สั่งปั๊ม (FC06) · ดูเฟรมทีละไบต์ | เฟรม FC06 ที่บอร์ดสร้าง: `__ __ __ __ __ __ __ __ __ __ __ __` |
 
 **สาธิต Modbus ด้วยหน้าเว็บ (ผู้สอนเปิดขึ้นจอ หรือกลุ่มที่มีโน้ตบุ๊กเปิดตาม ไม่ต้องติดตั้งอะไร):**
-1. เปิด [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html?team=team__) ใส่ `TEAM` ให้ตรงกับบอร์ด แล้วกด **เริ่ม** — หน้าเดียวเล่นเป็นทั้งเกตเวย์และ PLC จำลอง
-2. บอร์ดรัน `cp3_06_modbus_frame.py` (ตั้ง Wi-Fi + `TEAM` เดียวกัน) · กด SW5 อ่านค่า แล้วกด SW6 สั่งปั๊ม
+1. เปิด [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html) ใส่ชื่อผู้ใช้เดียวกับบอร์ด แล้วกด **เริ่ม** — หน้าเดียวเล่นเป็นทั้งเกตเวย์และ PLC จำลอง (เป็นการเชื่อมต่อที่สองของบัญชีเดียวกับบอร์ด)
+2. บอร์ดรัน `cp3_06_modbus_frame.py` (ตั้ง Wi-Fi + `USERNAME` `PASSWORD` เดียวกัน) · กด SW5 อ่านค่า แล้วกด SW6 สั่งปั๊ม
 3. ดูไบต์ 12 ตัวเดียวกับบนจอบอร์ด ขึ้นในช่อง "กรอบทีละไบต์" ของหน้าเว็บ พร้อมตาราง register ของ PLC และคำตอบวิ่งกลับมาที่บอร์ด
+
+**ทางเลือก — เกตเวย์บนโน้ตบุ๊ก:** เทอร์มินัลที่ 1 `python core/app/modbus_plc_sim.py` (PLC จำลอง พอร์ต 5020) · เทอร์มินัลที่ 2 แก้ `USERNAME` ใน `core/app/modbus_bridge.py` เป็นชื่อผู้ใช้เดียวกับบอร์ด แล้ว `python core/app/modbus_bridge.py` มันถามรหัสผ่านบนบัตรตอนรัน ไม่เก็บลงไฟล์
 
 > บอร์ดรุ่นนี้ **ยังส่ง Modbus TCP เองไม่ได้** (เฟิร์มแวร์ไม่มีโมดูล Modbus และไม่มี socket) บอร์ดจึงส่ง "ความตั้งใจ" ผ่าน MQTT แล้วให้เกตเวย์พูด Modbus TCP แทน — เป็นวิธีที่นิยมใช้พา PLC รุ่นเก่าเข้าระบบ IoT · ในห้องใช้หน้าเว็บเป็นเกตเวย์ + PLC จำลอง เพราะเบราว์เซอร์เปิด TCP ไปหา PLC ตัวจริงไม่ได้ (ต่อ PLC จริงต้องใช้เกตเวย์ฝั่งผู้สอน)
 > เสียงทุกไฟล์ใช้ `ui.tone` ผ่าน `beep()` / `chirp()` ที่ `VOLUME = 25` เพราะ `ui.tone` ตั้งความดังได้ ส่วน `ui.sfx` บนเฟิร์มแวร์นี้ดังคงที่ ปรับเบาไม่ได้
 
-**การบ้านใน Emulator:** ☆ [`cp3_02_matrix_toolkit.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_02_matrix_toolkit.py) จอไฟ 16×8 เป็นจอเล็ก 4 แบบ (กราฟเส้น หลอด ตัวเลข ตัววิ่ง) · ☆ [`cp3_04_command_confirm.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py) สั่ง → รอคำยืนยัน → ส่งซ้ำ → ถอยไปทางปลอดภัย (ใช้คู่กับ PLC Simulator ใน `s2/app/farm_web.html`) · ☆ [`cp3_05_two_pipes.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py) ค่าเดียวกัน สองท่อ: `mqtt` 1883 ไม่เข้ารหัส เทียบค่าตั้งของท่อ `tesaiot` ที่เข้ารหัส
+**การบ้านใน Emulator:** ☆ [`cp3_02_matrix_toolkit.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_02_matrix_toolkit.py) จอไฟ 16×8 เป็นจอเล็ก 4 แบบ (กราฟเส้น หลอด ตัวเลข ตัววิ่ง) · ☆ [`cp3_04_command_confirm.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_04_command_confirm.py) สั่ง → รอคำยืนยัน → ส่งซ้ำ → ถอยไปทางปลอดภัย (ใช้คู่กับ PLC Simulator ใน `s2/app/farm_web.html` ที่ใช้บัญชีเดียวกับบอร์ด) · ☆ [`cp3_05_two_pipes.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/cp3_05_two_pipes.py) ค่าเดียวกัน สองท่อ: ท่อ 1 `mqtt` ส่งไป Scene ในโน้ตบุ๊กของเรา (ใส่ `SCENE_IP` กับ `USER1` `PASS1` ที่ได้จากการจับคู่บอร์ดใน Scene หรือแผง Connect a board อ่านพอร์ตจากแผงเดียวกัน) Scene 0.7.2 จับคู่แบบ TLS only เป็นค่าเริ่มต้น จึงใช้ `tls=True` (Dev Kit 2.8.5 ขึ้นไป · Eva 1.13.2 ขึ้นไป) ถ้าจับคู่แบบ Plain ตั้ง `USE_TLS1 = False` แล้วเปิด MQTT Explorer บนเครื่องที่รัน Scene จะเห็นใบที่อ่านได้ทุกตัว (เครื่องอื่นต้องจับคู่ใน Scene ก่อน) · ท่อ 2 ส่งเข้า broker ห้องเรียนแบบ TLS พอร์ต 8886 ด้วยบัญชีจริง (ต้องเฟิร์มแวร์ 2.8.7 ขึ้นไป) · เล่นทีละท่อ รหัสจริงไปทางท่อ 2 เท่านั้น
 
 ### Code Quest ส่วนที่ 3
 
@@ -425,7 +429,7 @@ chart.set_next(0, int(round(ema.update(x))))   # widget รับจำนวน
 | `rgbmatrix.clear()` · `fill(c)` · `pixel(x, y, c)` · `blit(buf64)` · `score(n, c)` · `bar(v, max, c)` · `scroll(text, c, ms)` | จอไฟ 16×8 · สี `c` 1–7 (`RED GREEN BLUE YELLOW CYAN MAGENTA WHITE`) · ปิดใช้ `clear()` · scroll ได้แค่ 0-9 A-Z a-z · ห่อด้วย `try/except OSError` |
 | `ui.tone(note, ui.WAVE_SINE, VOLUME, ms)` | เสียงหนึ่งโน้ต (MIDI 72 = โด) ความดังตาม `VOLUME` 0–127 |
 | `wifi.connect(ssid, password)` · `wifi.ip()` | ต่อ Wi-Fi · IP (`"0.0.0.0"` = ยังไม่ได้) |
-| `mqtt.connect(host, port=1883, client_id=…, keepalive=60)` · `publish(topic, text)` · `subscribe(topic)` · `get_message()` · `is_connected()` | MQTT ไม่เข้ารหัส · `get_message()` คืน `(topic, payload)` หรือ `None` กล่องรับมีช่องเดียว ข้อความยาวไม่เกิน 255 ไบต์ |
+| `mqtt.connect(BROKER, PORT, tls=True, client_id=…, username=…, password=…, keepalive=60)` · `publish(topic, text)` · `subscribe(topic)` · `get_message()` · `is_connected()` | `broker.bentoedge.com` TLS พอร์ต 8886 (เฟิร์มแวร์ 2.8.7 ขึ้นไป) · พอร์ต 1883 ไม่เข้ารหัส (Scene ในเครื่องเรา) · พอร์ต 1884 ไม่เข้ารหัส (broker ห้องเรียน สำหรับ reTerminal) · `get_message()` คืน `(topic, payload)` หรือ `None` กล่องรับมีช่องเดียว ข้อความยาวไม่เกิน 255 ไบต์ |
 | `struct.pack(">HHHBBHH", tid, 0, 6, unit, 6, addr, value)` | เฟรม Modbus TCP FC06 12 ไบต์ |
 
 ```python
@@ -445,11 +449,12 @@ def should_send(v, last_sent, t_last, now):
 | error | วิธีแก้ |
 |---|---|
 | `ValueError` จาก `rgbmatrix.fill(...)` | สีต้องเป็น 1–7 · อยากดับใช้ `rgbmatrix.clear()` |
+| `mqtt.connect` คืน `False` | broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร แล้วรันใหม่ครั้งเดียว อย่าลองซ้ำรัว ๆ เพราะต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที |
 | `OSError` จาก `mqtt.publish` | สายหลุด: กลับไปขั้นต่อ Wi-Fi → broker ใหม่ · ระหว่างนั้นให้ของที่สั่งไว้อยู่ในสภาพปลอดภัย |
 | ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม | รอ ~1 นาที หรือกด **RESET** แล้วรันใหม่ |
 | ข้อความเข้าไม่ครบ | ส่ง JSON สั้น ๆ ห่างกัน · กล่องรับมีช่องเดียว ข้อความใหม่ทับข้อความเก่า |
 
-**บอร์ดยังทำไม่ได้:** Modbus และ socket (ใช้เกตเวย์แทน · ในห้องคือหน้าเว็บ [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html?team=team__)) · `mqtt` ไม่มี TLS / retain / Last Will · MQTTS มีเฉพาะผ่าน `tesaiot` ไปแพลตฟอร์ม TESAIoT · `ui.sfx` ปรับความดังไม่ได้
+**บอร์ดยังทำไม่ได้:** Modbus และ socket (ใช้เกตเวย์แทน · ในห้องคือหน้าเว็บ [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html) หรือเกตเวย์บนโน้ตบุ๊ก `core/app/modbus_bridge.py`) · `mqtt` ไม่มี retain / Last Will (TLS มีเมื่อเฟิร์มแวร์ 2.8.7 ขึ้นไป) · MQTTS ของแพลตฟอร์ม (8883/8884) มีเฉพาะผ่าน `tesaiot` ไปแพลตฟอร์ม TESAIoT · `ui.sfx` ปรับความดังไม่ได้
 
 ### หน้า 4 — โชว์ (จอบอร์ด)
 
@@ -546,6 +551,6 @@ while running:
 - [`core/practise/cp4_03_practise.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/core/practise/cp4_03_practise.py)
 
 ### สาธิต Modbus ด้วยหน้าเว็บ
-- [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html?team=team__)
+- [`core/app/modbus_plc.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/core/app/modbus_plc.html)
 
 > หมายเหตุ: เนื้อหาหลักของใบงานยังยึดตามไฟล์ต้นฉบับที่ให้มา และการปรับครั้งนี้เน้นให้อ่านง่ายขึ้น พร้อมเปลี่ยนการอ้างอิงไฟล์เป็น **ชื่อไฟล์เต็ม + ลิงก์ตรง GitHub** แบบเดียวกับ S2/S3

@@ -3,11 +3,13 @@
 # หลักการ  : ส่งคำสั่งแล้วไม่ได้แปลว่าของจริงทำตาม (ข้อความหาย PLC ปฏิเสธ หรือ PLC ดับอยู่)
 #            ส่ง -> รอคำยืนยันภายใน TIMEOUT_MS -> เงียบ = ส่งซ้ำ RETRIES ครั้ง -> ยังเงียบ = สั่งปิด ถือว่า "ไม่รู้"
 #            สถานะปั๊มบนจอมาจาก plc/state เท่านั้น ไม่ใช่จากปุ่มที่เรากด
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS และ TEAM (ตรงกับเลขกลุ่มที่เปิด s2/app/farm_web.html)
-# ลองเล่น  : เปิด PLC Simulator ใน s2/app/farm_web.html (กด "ต่อ" แล้ว "เริ่ม PLC Simulator") กด SW5 = ขอเปิดปั๊ม SW6 = ขอปิด ดูขั้นบนจอ
-#            กด "หยุด Simulator" แล้วกดอีกที ดูทางถอย · เลื่อนถังจำลองต่ำกว่า 10 % แล้วขอเปิด: PLC ตอบ blocked_tank
-# สัญญา    : ส่ง bento-aiot/<TEAM>/plc/cmd  {"pump": 1, "sec": 10} หรือ {"pump": 0}
-#            ฟัง bento-aiot/<TEAM>/plc/state {"pump": 0/1, "left_s", "why", "n"}
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (field_sim.py ใช้บัญชีเดียวกัน)
+#            broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
+#            รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · field_sim.py เป็นการเชื่อมต่อที่สองของบัญชีเดียวกัน (ต่อได้พร้อมกัน 5)
+# ลองเล่น  : เปิด PLC Simulator ใน s2/app/farm_web.html (กด "ต่อ" แล้ว "เริ่ม PLC Simulator") หรือเปิด field_sim.py บนโน้ตบุ๊ก กด SW5 = ขอเปิดปั๊ม SW6 = ขอปิด ดูขั้นบนจอ
+#            กด "หยุด Simulator" (หรือปิด field_sim.py) แล้วกดอีกที ดูทางถอย · น้ำในถังต่ำกว่า 10 % แล้วขอเปิด: PLC ตอบ blocked_tank
+# สัญญา    : ส่ง bento/<ชื่อผู้ใช้>/plc/cmd  {"pump": 1, "sec": 10} หรือ {"pump": 0}
+#            ฟัง bento/<ชื่อผู้ใช้>/plc/state {"pump": 0/1, "left_s", "why", "n"}
 #            PLC ตอบทุกคำสั่งด้วย why = on / off / blocked_tank / bad_cmd (tick / start / timeout / stop ไม่นับ)
 #            plc/state ไม่มีเลขคำสั่ง จึงจับคู่ด้วย why + pump
 # ปลอดภัย  : ทางถอยสั่งปิดได้เมื่อสายยังดีเท่านั้น ชั้นสุดท้ายคือ PLC (เปิดครั้งละไม่เกิน 30 วิ ไม่เปิดถ้าถังต่ำกว่า 10 %)
@@ -23,7 +25,9 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว - อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                       # เลขกลุ่ม ต้องตรงกับเลขกลุ่มที่เปิด farm_web.html
+USERNAME = "<ชื่อผู้ใช้>"            # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"         # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 PUMP_SEC = 10        # SW5 ขอเปิดปั๊มกี่วินาที (PLC ตัดเองที่ 30)
 TIMEOUT_MS = 3000    # รอคำยืนยันนานเท่านี้ต่อครั้ง
 RETRIES = 1          # เงียบแล้วส่งซ้ำกี่ครั้ง ก่อนยอมแพ้
@@ -33,10 +37,12 @@ SPEAKER = 40         # ความดังลำโพงรวม 0-100% (fir
 VOLUME = 25          # ความดังเสียง 0-127
 BTN_NAMES = ("SW5", "SW6")   # SW5 = ปุ่มล่าง = pressed(1), SW6 = ปุ่มบน = pressed(0)
 
-BROKER = "broker.hivemq.com"          # ต้องเป็น broker เดียวกับที่ farm_web.html ต่อ (HiveMQ)
-CLIENT_ID = "bento-cmd-" + TEAM        # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-T_CMD = "bento-aiot/" + TEAM + "/plc/cmd"
-T_STATE = "bento-aiot/" + TEAM + "/plc/state"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-cmd")[:31]   # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+T_CMD = "bento/" + USERNAME + "/plc/cmd"
+T_STATE = "bento/" + USERNAME + "/plc/state"
 STEPS = ("1 ส่ง plc/cmd", "2 รอ plc/state", "3 เงียบ: ส่งซ้ำ", "4 ยอมแพ้: สั่งปิด")
 
 COL_TEXT, COL_DIM = 0xE8EAED, 0x9AA3AF
@@ -67,29 +73,24 @@ def judge(want, st):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show(w, "res", "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return bool(mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                                 username=USERNAME, password=PASSWORD, keepalive=60))
+    except OSError:
+        return False
 
 
 def connect_farm(w):
     # บันไดสามขั้น WiFi -> IP -> broker + subscribe คืน "" ถ้าผ่าน ไม่งั้นบอกว่าพังตรงไหน
-    if not TEAM[4:].isdigit():                    # TEAM ยังเป็น teamXX = ไม่ต่อ ไม่ส่งอะไรออกไปเลย
-        return "แก้ TEAM ก่อน"
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:   # ยังไม่แก้บัญชี = ไม่ต่อ ไม่ส่งอะไรออกไปเลย
+        return "แก้ USERNAME กับ PASSWORD ก่อน"
     show(w, "res", "ต่อ WiFi...", COL_WARN)      # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก (show เรียก ui.poll ให้)
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
     if not linked or not mqtt.subscribe(T_STATE):  # ฟังหัวข้อเดียว: กล่องรับมีช่องเดียว
-        return "broker ไม่ตอบ"
+        return "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี"
     return ""
 
 

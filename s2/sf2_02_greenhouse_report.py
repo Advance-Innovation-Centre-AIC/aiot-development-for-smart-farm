@@ -1,12 +1,12 @@
 # sf2_02_greenhouse_report.py - โรงเรือนส่งรายงานทุก 5 วินาที
 #
 # ภารกิจ   : วัดอากาศทุก 1 วินาที ส่งรายงานผ่าน MQTT ทุก 5 วินาที
-# ลองเล่น  : เปิด farm_web.html?team=<เลขกลุ่ม> บนมือถือ แล้วเป่าลมใส่บอร์ด หมุนลูกบิด
+# ลองเล่น  : เปิด farm_web.html บนมือถือ ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตร แล้วเป่าลมใส่บอร์ด หมุนลูกบิด
 # บนจอ     : ตัวเลขใหญ่ (Seg7) หลอดลูกบิด (Bar) กราฟ (Chart) ไฟออนไลน์ (Led)
 # แนวคิด AIoT: วัดถี่ได้ แต่ส่งห่าง ๆ โดยถามว่าถึงเวลาหรือยัง ไม่ใช่ time.sleep(5)
-# บอร์ด     : TESAIoT Dev Kit และ BENTO Emulator (Emulator ต่อ broker สาธารณะจริงผ่าน WebSocket)
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS และ TEAM
-# ระวัง     : พอร์ต 1883 ไม่เข้ารหัส ใครก็อ่านหัวข้อเราได้ ห้ามส่งของลับ
+# บอร์ด     : TESAIoT Dev Kit (เฟิร์มแวร์ 2.8.7 ขึ้นไป) และ BENTO Emulator (Emulator ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง)
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 
 import buttons
 import json
@@ -21,13 +21,18 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                       # เลขกลุ่มที่ผู้สอนแจก เช่น team05 ห้ามซ้ำกลุ่มอื่น
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 TEMP_OFFSET = 0.0    # ชดเชยความอุ่นจากชิป เช่น -7.0
 
-BROKER = "broker.hivemq.com"          # สำรอง: "test.mosquitto.org" ถ้าผู้สอนประกาศ
-CLIENT_ID = "bento-farm-" + TEAM       # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC = "bento-aiot/" + TEAM + "/telemetry"
-TOPIC_EVENT = "bento-aiot/" + TEAM + "/event"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-farm")[:31]  # ไม่เกิน 31 ตัว
+TOPIC = "bento/" + USERNAME + "/telemetry"
+TOPIC_EVENT = "bento/" + USERNAME + "/event"
+CLASS_CODE = ""                       # รหัสรุ่นจากหน้า /me (ผู้สอนบอก) ใส่แล้วบอร์ดส่งสำเนาไป class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ ให้หน้ารวมของห้องเห็น ว่าง = ไม่ส่งสำเนา
 BTN_NAMES = ("SW5", "SW6")
 READ_MS, SEND_MS, POLL_MS = 1000, 5000, 100
 RUN_MS = 1800000                      # ส่งนาน 30 นาที
@@ -112,7 +117,7 @@ def build_payload(n, t, h, p, az, knobs, manual):
     # รายงานหนึ่งใบ คีย์ครบตามสัญญา MQTT ข้อ 3.1: มี id กับ n เสมอ ตัวไหนอ่านไม่ได้เป็น None
     # (ลำดับคีย์ในใบที่ส่งจริงอาจสลับกัน แอปจึงต้องอ่านด้วยชื่อคีย์ ไม่ใช่ตำแหน่ง)
     # sim บอกตรง ๆ ว่าคีย์ไหนมาจากลูกบิดจำลอง · by บอกว่าส่งเพราะครบเวลาหรือเพราะคนกด SW5
-    body = {"id": TEAM, "n": n, "temp_c": r1(t), "rh": r1(h), "hpa": r1(p), "az": r1(az, 2)}
+    body = {"id": USERNAME, "n": n, "temp_c": r1(t), "rh": r1(h), "hpa": r1(p), "az": r1(az, 2)}
     body["soil"], body["light"], body["tank"] = knobs          # ลูกบิดจำลอง VR1 VR3 VR4
     body["sim"], body["by"] = "soil light tank", "sw5" if manual else "timer"
     return body
@@ -120,18 +125,12 @@ def build_payload(n, t, h, p, az, knobs, manual):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_farm(w):
@@ -140,8 +139,10 @@ def connect_farm(w):
     ui.poll()                          # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    return "" if linked else "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    return "" if linked else "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
 
 
 def publish_json(topic, obj):
@@ -150,6 +151,12 @@ def publish_json(topic, obj):
         return "ok" if mqtt.publish(topic, json.dumps(obj)) else "refused"
     except OSError:
         return "lost"
+
+
+def publish_class(tail, obj):
+    # สำเนาไปพื้นที่ของห้อง class/<รหัสรุ่น>/<ชื่อผู้ใช้>/ (CLASS_CODE ว่าง = ไม่ส่ง) สำเนาพลาดไม่เป็นไร
+    if CLASS_CODE:
+        publish_json("class/" + CLASS_CODE + "/" + USERNAME + "/" + tail, obj)
 
 
 # ---- 5) หน้าจอ ----
@@ -239,8 +246,8 @@ def main():
     if hasattr(ui, "volume"):
         ui.volume(SPEAKER)
     w = build_screen()
-    if len(TEAM) != 6 or TEAM[:4] != "team" or not TEAM[4:].isdigit() or TEAM == "team00":
-        stop(w, "แก้ TEAM เป็นเลขกลุ่มก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, "แก้ USERNAME กับ PASSWORD ก่อน")
     az0 = read_az()  # ท่าตอนเริ่ม = ศูนย์ของความเอียง
     problem = connect_farm(w)
     if problem:
@@ -255,8 +262,10 @@ def main():
         now = time.ticks_ms()
         manual = send_btn.pressed_now()               # SW5 = ส่งเดี๋ยวนี้
         if call_btn.pressed_now():                    # SW6 = "เหตุการณ์" ไม่ใช่รายงาน จึงส่งเข้าอีกหัวข้อ
-            if publish_json(TOPIC_EVENT, {"id": TEAM, "event": "sw6", "msg": "call"}) == "lost":
+            call = {"id": USERNAME, "event": "sw6", "msg": "call"}
+            if publish_json(TOPIC_EVENT, call) == "lost":
                 stop(w, "สายหลุด ส่งไม่ออก")
+            publish_class("event", call)
             beep("tap")
         if first or time.ticks_diff(now, t_read) >= READ_MS:   # นาฬิกาสามเรือน: ปุ่ม 0.1 วัด 1 ส่ง 5 วิ
             t_read = now
@@ -274,6 +283,7 @@ def main():
             if result == "lost":
                 stop(w, "สายหลุด ส่งไม่ออก")
             if result == "ok":
+                publish_class("telemetry", body)
                 sent, last_t = sent + 1, t
                 on_sent(w, body, manual)
             else:

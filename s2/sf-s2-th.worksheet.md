@@ -5,8 +5,14 @@
 **สำหรับนิสิตหลักสูตร Smart Farm (โลจิสติกส์)** · **ทำงานกลุ่มละ 2 คน** · **เวลา 3
 ชั่วโมง**
 
+ชื่อผู้ใช้ดูที่ /me (<https://broker.bentoedge.com/me>) · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) **ห้ามเขียนรหัสผ่านลงใบงาน** · กลุ่มที่ใช้บอร์ดร่วมกันใช้บัญชีของสมาชิกหนึ่งคน เจ้าของบัญชีพิมพ์รหัสเอง ไม่ส่งบัตรให้เพื่อน
+
 **แหล่งโค้ดสำหรับคาบนี้:**\
 https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/tree/main/s2
+
+> **ต้องรู้ก่อนเริ่ม:** `wifi.connect(ssid, password)` คืน `True`/`False` และ**บล็อกได้นานถึงราว 85 วินาที** จอจะนิ่ง อย่ากดรีเซ็ต · ต่อวงที่ไม่มีรหัสผ่านไม่ได้ · `wifi.ip()` ตอนยังไม่มีที่อยู่คืน `"0.0.0.0"` · บอร์ดใช้ BENTO Edge Broker `broker.bentoedge.com` พอร์ต 8886 (เข้ารหัส TLS เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป) **ต้องมีชื่อผู้ใช้กับรหัสผ่านบนบัตร ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ** · บอร์ดที่เฟิร์มแวร์เก่ากว่า 2.8.7 ใช้พอร์ต 1884 ไม่เข้ารหัส (ตั้ง `PORT = 1884` กับ `USE_TLS = False`) · หน้าเว็บใช้ `wss://broker.bentoedge.com/mqtt` (พอร์ต 443) · บอร์ดส่งแบบ retain ไม่ได้ แอปที่เปิดทีหลังเห็นแค่ใบถัดไป · `mqtt.get_message()` มีกล่องรับช่องเดียว ใบใหม่ทับใบเก่า · หัวข้อของเราคือ `bento/<ชื่อผู้ใช้>/telemetry` · `/event` · `/cmd` (ส่งเข้าได้เฉพาะพื้นที่ของเรา คนอื่นส่งเข้ามาไม่ได้) · ต่อถี่เกิน 15 ครั้งใน 1 นาที (client id เดียวกัน) จะถูกบล็อก 5 นาที
+>
+> **เขียนแอปของกลุ่มเอง (จะเขียนเองหรือให้ AI ช่วยก็ได้):** ทุกหัวข้อ ทุกคีย์ ทุกคำสั่งอยู่ใน [`app/MQTT_CONTRACT_th.md`](app/MQTT_CONTRACT_th.md) หน้าเดียว · ไม่มีบอร์ดก็ทดสอบแอปได้ด้วย `app/fake_board.html` (เปิดในเบราว์เซอร์) หรือ `app/fake_board.py`
 
 ------------------------------------------------------------------------
 
@@ -14,7 +20,7 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 
   รายการ       รายละเอียด
   ------------ ------------------------------------------------------------------------------------------
-  กลุ่ม (TEAM)   team\_\_\_\_\_\_\_\_
+  ชื่อผู้ใช้      \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
   สมาชิกคนที่ 1   \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
   สมาชิกคนที่ 2   \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
   วันที่          \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
@@ -37,6 +43,8 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 -   [ ] เปิดแอปของกลุ่มเพื่อดูข้อมูลสดและบันทึกเป็น CSV สำหรับเปิดใน Excel
 -   [ ] ส่งคำสั่งกลับไปที่บอร์ด และอธิบายได้ว่าทำไมบอร์ดต้องตรวจคำสั่งก่อนทำงาน
 -   [ ] ทดลองทำกฎง่าย ๆ เช่น ถ้าดินแห้งกว่าค่าที่กำหนด ให้สั่งรดน้ำ โดยมีช่วงรอก่อนสั่งซ้ำ
+
+ต่อยอดสำหรับกลุ่มที่เสร็จเร็วและโปรเจกต์: `sf2_06_smart_gateway.py` + PLC Simulator ใน `farm_web.html` (หรือ `app/field_sim.py`) หรือบอร์ดตัวที่สองของเราเองรัน `sf2_07_field_station.py` (หัวข้อ 11)
 
 ------------------------------------------------------------------------
 
@@ -66,26 +74,36 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 -   [ ] ถ้าใช้ iPhone ให้เปิด **Maximize Compatibility** เพื่อให้ Hotspot เป็น
     2.4 GHz
 -   [ ] ถ้าใช้ Android ให้เลือก **2.4 GHz** ถ้ามีตัวเลือก
--   [ ] แก้ `WIFI_SSID`, `WIFI_PASS` และ `TEAM` ในไฟล์ที่ระบุ ก่อนกด **Program
+-   [ ] เปิด <https://broker.bentoedge.com/me> ดูชื่อผู้ใช้ของเรา และรับบัตรรหัสผ่านจากผู้สอน (ไม่เห็นชื่อผู้ใช้บน /me แปลว่ายังไม่ได้ลงทะเบียน ให้บอกผู้สอน)
+-   [ ] แก้ `WIFI_SSID`, `WIFI_PASS`, `USERNAME` และ `PASSWORD` ในไฟล์ที่ระบุ ก่อนกด **Program
     to Device**
 -   [ ] โน้ตบุ๊กหรือมือถือเปิดหน้าเว็บของคอร์สได้ (เบราว์เซอร์ต่อเน็ต ไม่ต้องติดตั้งโปรแกรมเพิ่ม)
 
-**ความปลอดภัย:** broker ที่ใช้ในแบบฝึกนี้เป็น broker สาธารณะและพอร์ต 1883
-ไม่เข้ารหัส จึงห้ามใส่รหัสผ่านหรือข้อมูลส่วนตัวลงในข้อความ MQTT
+**ความปลอดภัย:** broker ของห้องเรียน `broker.bentoedge.com` ต้องมีชื่อผู้ใช้กับรหัสผ่านบนบัตร และบอร์ดต่อผ่าน TLS พอร์ต 8886 แต่ข้อความยังไปถึงผู้ดูแล broker จึงห้ามใส่รหัสผ่านหรือข้อมูลส่วนตัวลงในข้อความ MQTT
+
+**ถ้าต่อ broker ไม่ได้** ดูข้อความบนจอบอร์ดแล้วเทียบกับตารางนี้
+
+| เห็นบนจอ | แปลว่า | ทำอย่างไร |
+|---|---|---|
+| จอขึ้น "แก้ USERNAME กับ PASSWORD ก่อน" | `USERNAME` หรือ `PASSWORD` ยังเป็นค่าเดิมในเครื่องหมาย `< >` | ใส่ชื่อผู้ใช้จากหน้า /me กับรหัสผ่านบนบัตร แทนข้อความทั้งหมดในเครื่องหมายคำพูด |
+| จอขึ้น "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต" | เน็ตกันพอร์ต 8886 หรือเฟิร์มแวร์เก่ากว่า 2.8.7 (ไม่รู้จัก TLS) | ใช้ Hotspot มือถือของกลุ่ม · ถ้าเฟิร์มแวร์เก่า ตั้ง `PORT = 1884` กับ `USE_TLS = False` แล้วกด **Program to Device** อีกครั้ง |
+| จอขึ้น "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร" | ชื่อผู้ใช้หรือรหัสผ่านผิด | พิมพ์ให้ตรงบัตรแล้วกด **Program to Device** **ครั้งเดียว** อย่าลองซ้ำรัว ๆ (ต่อถี่เกิน 15 ครั้งใน 1 นาที ด้วย client id เดียวกัน จะถูกบล็อก 5 นาที) · บอร์ดต่อครั้งเดียวแล้วหยุด ไม่ลองซ้ำเอง · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) |
+| ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม | การเชื่อมต่อของรอบก่อนยังค้างอยู่ที่ broker | รอราว 1 นาที หรือกด **RESET** แล้วรันใหม่ |
+| `MemoryError` | ไฟล์ยาวเกินหน่วยความจำของบอร์ด | กด **RESET** แล้วรันใหม่ · ถ้ายังเป็น ให้ตัดของที่เพิ่งเพิ่มออกบางส่วน |
 
 ------------------------------------------------------------------------
 
 ## 4. รู้จักเส้นทางข้อมูลของกลุ่ม
 
-ในคาบนี้ใช้ MQTT เป็นตัวกลาง ข้อมูลของแต่ละกลุ่มแยกด้วยชื่อ `TEAM`
+ในคาบนี้ใช้ MQTT เป็นตัวกลาง ข้อมูลของแต่ละกลุ่มแยกด้วยชื่อผู้ใช้ (`<ชื่อผู้ใช้>` พิมพ์เล็กทั้งหมด ตรงกับ `USERNAME` ในไฟล์บอร์ด)
 
-ตัวอย่าง ถ้ากลุ่มคือ `team05`
+ตัวอย่าง หัวข้อของกลุ่มที่ใช้ชื่อผู้ใช้ `<ชื่อผู้ใช้>` (ส่งเข้าได้เฉพาะพื้นที่ของเรา)
 
-  MQTT topic                      ใช้ทำอะไร
-  ------------------------------- ----------------------
-  `bento-aiot/team05/telemetry`   ค่าที่บอร์ดส่งออก
-  `bento-aiot/team05/event`       เหตุการณ์ที่เกิดขึ้น
-  `bento-aiot/team05/cmd`         คำสั่งจากแอปกลับไปที่บอร์ด
+  MQTT topic                          ใช้ทำอะไร
+  ----------------------------------- ----------------------
+  `bento/<ชื่อผู้ใช้>/telemetry`      ค่าที่บอร์ดส่งออก
+  `bento/<ชื่อผู้ใช้>/event`          เหตุการณ์ที่เกิดขึ้น
+  `bento/<ชื่อผู้ใช้>/cmd`            คำสั่งจากแอปกลับไปที่บอร์ด
 
 ### ข้อมูลจาก `sf2_02_greenhouse_report.py`
 
@@ -97,7 +115,7 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 ตัวอย่าง:
 
 ``` json
-{"id":"team05","n":7,"soil":20,"tank":80,"pump":1,"sim":"soil tank"}
+{"id":"<ชื่อผู้ใช้>","n":7,"soil":20,"tank":80,"pump":1,"sim":"soil tank"}
 ```
 
 -   `pump = 1` หมายถึงปั๊มกำลังเปิด
@@ -153,8 +171,8 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 
 **เป้าหมาย:** ส่งข้อมูลฟาร์มเป็น JSON ผ่าน MQTT และดูข้อมูลของกลุ่มบนมือถือ
 
--   [ ] แก้ `TEAM` ให้ตรงกับเลขกลุ่ม
--   [ ] เปิด `farm_web.html?team=team__` บนมือถือ
+-   [ ] แก้ `USERNAME` และ `PASSWORD` ให้ตรงกับบัญชีของกลุ่ม
+-   [ ] เปิด `farm_web.html` บนมือถือ พิมพ์ชื่อผู้ใช้กับรหัสผ่านบนหน้านั้น (ไม่ใส่ในลิงก์) แล้วกด **ต่อ**
 -   [ ] ตรวจว่าการ์ดข้อมูลของกลุ่มขึ้นมา
 -   [ ] กด SW5 แล้วดูว่าข้อมูลถูกส่งทันที
 -   [ ] กด SW6 แล้วดูเหตุการณ์ในหน้าเว็บ
@@ -181,27 +199,28 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 
 ------------------------------------------------------------------------
 
-> **หมายเหตุ:** BENTO Emulator ต่อ broker.hivemq.com จริงผ่าน WebSocket
-> จึงใช้ทดสอบได้ว่า
+> **หมายเหตุ:** BENTO Emulator ต่อ broker ผ่าน WebSocket จึงไม่ได้ลองเส้นทาง TLS
+> พอร์ต 8886 ของบอร์ดจริง แต่ใช้ทดสอบได้ว่า
 > [`farm_web.html`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html)
-> รับข้อความจาก broker จริงได้ (ถ้า Emulator ต่อ broker ไม่ได้ใน 5 วิ จะใช้ broker จำลองแทนและบอกที่คอนโซล)
+> รับข้อความได้หรือไม่ (ถ้า Emulator ต่อ broker ไม่ได้ใน 5 วิ จะใช้ broker จำลองแทนและบอกที่คอนโซล
+> ข้อความจะไม่ออกมาถึง `farm_web.html`) · **หลักฐานข้อ MQTT นับจากบอร์ดจริง**
 
 ------------------------------------------------------------------------
 
 ## 7. กิจกรรม 3 --- แอปเฝ้าฟาร์มของกลุ่ม
 
 เปิดหน้าเว็บของกลุ่มในเบราว์เซอร์ (โน้ตบุ๊กหรือมือถือ ไม่ต้องติดตั้งอะไร):
-[`farm_web.html?team=team__`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__)
+[`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html)
 
-เปลี่ยน `team__` ท้ายลิงก์เป็นเลขกลุ่ม แล้วกด **ต่อ** · ไม่มีบอร์ด เปิด
-[`fake_board.html?team=team99`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html?team=team99)
-แล้วกด **เริ่ม** และเปิด `farm_web.html` ด้วย `team99` เหมือนกัน
+พิมพ์ชื่อผู้ใช้กับรหัสผ่านบนบัตรบนหน้านั้น (ไม่ใส่ในลิงก์) แล้วกด **ต่อ** · ไม่มีบอร์ด เปิด
+[`fake_board.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html)
+ใส่ชื่อผู้ใช้กับรหัสผ่านเดียวกัน แล้วกด **เริ่ม** (ใช้บัญชีเดียวกับ `farm_web.html` และอย่าเปิดพร้อมบอร์ดจริงที่ใช้บัญชีเดียวกัน)
 
--   [ ] แก้ `TEAM` ให้ตรงกับบอร์ด
+-   [ ] ใช้ชื่อผู้ใช้เดียวกับบอร์ด
 -   [ ] ให้เห็นข้อมูลสดจาก telemetry
 -   [ ] ตรวจว่ามี event จาก SW6
 -   [ ] เติมกฎดินแห้งของกลุ่มใน `farm_web.html` (TODO 3 ในสไลด์) แล้วตั้งค่า `SOIL_MIN`
--   [ ] ให้แอปเก็บข้อมูลไว้ แล้วดาวน์โหลดเป็น `farm_log_<TEAM>.csv`
+-   [ ] ให้แอปเก็บข้อมูลไว้ แล้วดาวน์โหลดเป็น `farm_log_<ชื่อผู้ใช้>.csv`
 
 ### กฎของกลุ่ม
 
@@ -217,7 +236,7 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 ### ตรวจ CSV
 
 -   [ ] กด **ดาวน์โหลด CSV** บนหน้าเว็บ ก่อนปิดหรือรีเฟรชหน้า (ข้อมูลเก็บในเบราว์เซอร์)
--   [ ] เปิด `farm_log_<TEAM>.csv` ใน Excel
+-   [ ] เปิด `farm_log_<ชื่อผู้ใช้>.csv` ใน Excel
 -   [ ] ทำกราฟ 1 กราฟจากข้อมูล เช่น `soil` หรือ `temp_c`
 
 ### ค่าที่กลุ่มเลือก
@@ -321,7 +340,7 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 -   [ ] บอร์ดรัน
     [`sf2_03_remote_pump.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_03_remote_pump.py)
 -   [ ] แอป:
-    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__)
+    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html)
     ที่เติมกฎดินแห้งแล้ว เปิดค้างไว้
 -   [ ] ตั้งกฎดินแห้งของกลุ่ม
 -   [ ] หมุน VR1 ให้ `soil` ต่ำกว่าเกณฑ์
@@ -355,7 +374,7 @@ https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm
 -   [ ] ทดลอง
     [`sf2_06_smart_gateway.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py)
     ร่วมกับ PLC Simulator ใน
-    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__)
+    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html)
 
 ------------------------------------------------------------------------
 
@@ -371,9 +390,9 @@ PLC → PLC คุมปั๊ม**
 -   [ ] รัน
     [`sf2_06_smart_gateway.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py)
 -   [ ] เปิด PLC Simulator ใน
-    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__)
-    (กด **เริ่ม PLC Simulator**) หรือใช้บอร์ดอีกกลุ่มเป็น field station
--   [ ] ใช้ TEAM เดียวกัน
+    [`farm_web.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html)
+    (กด **เริ่ม PLC Simulator**) หรือใช้บอร์ดตัวที่สองของเราเองเป็น field station (`sf2_07_field_station.py`) หรือรัน `app/field_sim.py` บนโน้ตบุ๊ก (ทุกตัวใช้บัญชีเดียวกับ Gateway เพราะส่งเข้าหัวข้อของบัญชีอื่นไม่ได้ และบัญชีหนึ่งต่อได้พร้อมกันไม่เกิน 5 การเชื่อมต่อ)
+-   [ ] ใช้บัญชี (ชื่อผู้ใช้) เดียวกับ Gateway
 -   [ ] ดูว่าดินต่ำกว่า 30% แล้ว Gateway สั่งรดน้ำเอง
 -   [ ] กด **จำลอง PLC หลุด** ใน `farm_web.html` แล้วดูว่า Gateway แจ้ง PLC หลุดหรือไม่
 
@@ -464,13 +483,13 @@ PLC → PLC คุมปั๊ม**
 
 ## 15. เช็กลิสต์ก่อนส่งงาน
 
--   [ ] มีชื่อ TEAM และสมาชิกครบ
+-   [ ] มีชื่อผู้ใช้ MQTT และสมาชิกครบ
 -   [ ] มีผลการทดลองกิจกรรม 1--5
 -   [ ] มีตารางข้อมูลจาก telemetry
 -   [ ] มีรูปหรือหลักฐาน CSV/กราฟ
 -   [ ] มีผลการทดสอบคำสั่งปั๊มและการป้องกัน
 -   [ ] มีคำตอบภารกิจปิดวงจร
--   [ ] ไม่มี Wi-Fi password จริงอยู่ในไฟล์ที่จะส่ง
+-   [ ] ไม่มี Wi-Fi password และรหัสผ่าน MQTT จริงอยู่ในไฟล์หรือภาพที่จะส่ง
 
 ------------------------------------------------------------------------
 
@@ -485,7 +504,7 @@ PLC → PLC คุมปั๊ม**
 
   [`sf2_02_greenhouse_report.py`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_02_greenhouse_report.py)   กิจกรรม 2 --- ส่ง telemetry
 
-  [`fake_board.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html?team=team99)                      กิจกรรม 3 --- บอร์ดจำลองในเบราว์เซอร์ ทดสอบแอปตอนไม่มีบอร์ด
+  [`fake_board.html`](https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/fake_board.html)                      กิจกรรม 3 --- บอร์ดจำลองในเบราว์เซอร์ ทดสอบแอปตอนไม่มีบอร์ด
 
   [`farm_web.html`](https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html)                           กิจกรรม 3--4 --- เว็บดูข้อมูล/ส่งคำสั่ง/CSV · ต่อยอด --- PLC Simulator
 
@@ -501,11 +520,11 @@ PLC → PLC คุมปั๊ม**
   -------------------------------------------------------------------------------
   หัวข้อ                            ใช้ทำอะไร                ตัวอย่าง
   ------------------------------- ----------------------- -----------------------
-  `bento-aiot/<TEAM>/telemetry`   ค่าที่บอร์ดส่งออก            อุณหภูมิ ดิน ถัง ปั๊ม
+  `bento/<ชื่อผู้ใช้>/telemetry`  ค่าที่บอร์ดส่งออก            อุณหภูมิ ดิน ถัง ปั๊ม
 
-  `bento-aiot/<TEAM>/event`       เหตุการณ์ที่เกิดขึ้น           กด SW6 / แจ้งเตือนพืช
+  `bento/<ชื่อผู้ใช้>/event`      เหตุการณ์ที่เกิดขึ้น           กด SW6 / แจ้งเตือนพืช
 
-  `bento-aiot/<TEAM>/cmd`         คำสั่งจากแอปกลับไปที่บอร์ด    เปิดปั๊ม / รับทราบแจ้งเตือน
+  `bento/<ชื่อผู้ใช้>/cmd`        คำสั่งจากแอปกลับไปที่บอร์ด    เปิดปั๊ม / รับทราบแจ้งเตือน
   -------------------------------------------------------------------------------
 
 ## คีย์ข้อมูลที่ใช้บ่อย

@@ -35,11 +35,11 @@ const CSV_COLUMNS = ["time", "kind", "topic", "n", "temp_c", "rh", "hpa", "az", 
   "pump", "auto", "by", "sim", "node", "value", "unit", "left_s", "why", "event", "crop", "level",
   "alert", "cmd", "on", "sec", "text", "t_hi", "json"];
 
-// ประวัติของกลุ่มหนึ่งกลุ่ม: รายการ { t: เวลา ms, k: ชนิด, s: หัวข้อย่อย, d: ข้อมูล }
+// ประวัติของชื่อผู้ใช้หนึ่งชื่อ (ไม่เก็บรหัสผ่าน): รายการ { t: เวลา ms, k: ชนิด, s: หัวข้อย่อย, d: ข้อมูล }
 export class History {
-  constructor(team) {
-    this.team = team;
-    this.key = "history:" + team;
+  constructor(user) {
+    this.user = user;
+    this.key = "history:" + user;
     this.items = load(this.key, []);
     if (!Array.isArray(this.items)) this.items = [];
     this.timer = null;
@@ -93,7 +93,7 @@ export class History {
     const a = document.createElement("a");
     const stamp = localTime(Date.now()).replace(/[: ]/g, "-");
     a.href = url;
-    a.download = "farm_" + this.team + "_" + stamp + ".csv";
+    a.download = "farm_" + this.user + "_" + stamp + ".csv";
     document.body.append(a);
     a.click();
     a.remove();
@@ -102,7 +102,7 @@ export class History {
   }
 }
 
-// ข้อความจาก broker สาธารณะเป็นของใครก็ได้: ข้อความที่ขึ้นต้นด้วย = + - @ จะถูก Excel ตีความเป็นสูตร
+// ข้อความที่รับมาไม่ควรเชื่อ: ข้อความที่ขึ้นต้นด้วย = + - @ จะถูก Excel ตีความเป็นสูตร
 // จึงเติม ' ข้างหน้า (ตัวเลขจริง เช่น -9.8 ไม่โดน เพราะเป็น number ไม่ใช่ข้อความ)
 function csvCell(v) {
   if (v === undefined || v === null) return "";

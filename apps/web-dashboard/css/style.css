@@ -169,7 +169,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px
 .status #status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status[data-state="online"] .dot { background: var(--good); }
 .status[data-state="connecting"] .dot, .status[data-state="reconnecting"] .dot { background: var(--warn); animation: blink 1s infinite; }
-.status[data-state="offline"] .dot, .status[data-state="nolib"] .dot { background: var(--crit); }
+.status[data-state="offline"] .dot, .status[data-state="nolib"] .dot, .status[data-state="denied"] .dot { background: var(--crit); }
 @keyframes blink { 50% { opacity: .25; } }
 
 .teambar {
@@ -177,9 +177,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px
   padding: 10px 16px; max-width: 1600px; margin: 0 auto;
 }
 .teambar label { font-weight: 600; font-size: 14px; }
-.teambar #team { width: 104px; font-family: var(--mono); }
-.teambar select { flex: 1 1 130px; max-width: 220px; }
+.teambar #user { flex: 1 1 150px; max-width: 240px; font-family: var(--mono); }
+.teambar #pass { flex: 1 1 130px; max-width: 200px; }
 .teambar #last-seen { font-size: 13px; flex-basis: 100%; }
+.teambar .hint { flex-basis: 100%; margin: 0; }
 
 /* ---------- เนื้อหา ---------- */
 .layout { padding: 4px 16px 16px; max-width: 1600px; margin: 0 auto; }

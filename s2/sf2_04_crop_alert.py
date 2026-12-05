@@ -1,7 +1,8 @@
 # sf2_04_crop_alert.py - พืชไม่สบาย มือถือรู้ทันที
 #
 # ลองเล่น  : หมุน VR3 จนขึ้นแจ้งเตือน แล้วส่ง {"cmd":"ack"} หรือกด SW5
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, TEAM, CROP, TEMP_OFFSET
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD, CROP, TEMP_OFFSET
+# ระวัง     : broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
 # บนจอ     : ไฟสถานะ 3 ดวง กราฟอุณหภูมิ กล่องเตือน
 
 import buttons
@@ -17,15 +18,19 @@ import wifi
 # ---- 1) ตั้งค่า ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 CROP = "มะเขือเทศ"
 TEMP_OFFSET = 0.0    # บอร์ดอ่านสูงกว่าห้อง: ใส่ค่าชดเชย เช่น -7.0
 
-BROKER = "broker.hivemq.com"
-ROOT = "bento-aiot"
-CLIENT_ID = "bento-farm-" + TEAM       # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC_EVENT = ROOT + "/" + TEAM + "/event"
-TOPIC_CMD = ROOT + "/" + TEAM + "/cmd"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-alert")[:31]  # ไม่เกิน 31 ตัว
+ROOT = "bento/" + USERNAME
+TOPIC_EVENT = ROOT + "/event"
+TOPIC_CMD = ROOT + "/cmd"
 BTN_NAMES = ("SW6", "SW5")
 
 # (ชื่อไทย, รหัสอังกฤษ, T ต่ำ, T สูง, RH ต่ำ, RH สูง)
@@ -69,10 +74,6 @@ def read_climate():
 
 
 # ---- 3) สมอง ----
-def valid_team(team):
-    return len(team) == 6 and team[:4] == "team" and team[4:].isdigit() and team != "team00"
-
-
 def judge(t, h, lim):
     # คืน (ระดับ 0-2, ข้อความไทย, รหัสอังกฤษ)
     # ระดับ 2 = หลุดไกล (เกิน 3 C หรือ 10 %RH)
@@ -94,18 +95,12 @@ def judge(t, h, lim):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_status(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_farm(w):
@@ -114,9 +109,13 @@ def connect_farm(w):
     ui.poll()                          # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "WiFi ไม่ติด: ตรวจชื่อ/รหัส"
-    linked = connect_broker(w)         # ลองได้ 3 ครั้ง (ดู connect_broker)
-    if not linked or not mqtt.subscribe(TOPIC_CMD):     # subscribe ต้องมาหลัง connect เสมอ
-        return "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
+    if not mqtt.subscribe(TOPIC_CMD):     # subscribe ต้องมาหลัง connect เสมอ
+        return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
     return ""
 
 
@@ -244,7 +243,7 @@ def on_level(w, s, level, why_th, why_en, t, h, sun):
     # ระดับเปลี่ยน: แจ้งออกเน็ต (สัญญาข้อ 3.4) แล้วค่อยเสียง จอไฟ RGB และกล่องเตือน
     s.level, s.acked = level, level < 2
     s.alerts += 1
-    if not send({"id": TEAM, "crop": s.crop[1], "level": level, "alert": why_en,
+    if not send({"id": USERNAME, "crop": s.crop[1], "level": level, "alert": why_en,
                  "temp_c": round(t, 1), "rh": round(h, 1), "sun_c": sun}):
         stop(w, "สายหลุดตอนส่ง")
     rgbmatrix.scroll(MX[level][0], MX[level][1], 80)
@@ -281,8 +280,8 @@ def main():
         stop(w, "แก้ CROP ให้ตรงกับ CROPS")
     s = Watch(names.index(CROP))
     show_crop(w, s)
-    if not valid_team(TEAM):
-        stop(w, "แก้ TEAM ก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_farm(w)
     if problem:
         stop(w, problem)

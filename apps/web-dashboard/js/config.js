@@ -3,23 +3,20 @@
 // หัวข้อ คีย์ JSON และคำสั่งทั้งหมดคัดมาจาก s2/app/MQTT_CONTRACT_th.md (สัญญาตัวจริง)
 // อยากเพิ่มการ์ด กราฟ หรือกฎเตือน ให้แก้ CARDS / CHARTS / DEFAULT_RULES ข้างล่าง ไม่ต้องแตะไฟล์อื่น
 
-// ---- broker (สัญญาข้อ 1) : เบราว์เซอร์ต่อพอร์ต 1883 ตรง ๆ ไม่ได้ ต้องใช้ WebSocket ----
-export const BROKERS = {
-  hivemq: { name: "HiveMQ (หลัก)", url: "wss://broker.hivemq.com:8884/mqtt" },
-  mosquitto: { name: "Mosquitto (สำรอง)", url: "wss://test.mosquitto.org:8081/mqtt" },
-};
-export const DEFAULT_BROKER = "hivemq";
+// ---- broker (สัญญาข้อ 1) : หน้าเว็บต่อ WebSocket แบบเข้ารหัส (พอร์ต 443) ต้องมีบัญชี ----
+// ชื่อผู้ใช้กับรหัสผ่านพิมพ์ในหน้าเว็บ ไม่เขียนในไฟล์นี้ ไม่ใส่ในลิงก์ ไม่เก็บในเบราว์เซอร์
+export const BROKER_URL = "wss://broker.bentoedge.com/mqtt";
 
-// ---- หัวข้อ (สัญญาข้อ 2) ----
-export const ROOT = "bento-aiot";
-// เลขกลุ่ม team01-team99 (team00 = บอร์ดหน้าห้อง ไม่ให้แอปไปฟังหรือสั่ง)
-export const TEAM_RE = /^team(0[1-9]|[1-9][0-9])$/;
+// ---- หัวข้อ (สัญญาข้อ 2) : อยู่ใต้พื้นที่ของเราเท่านั้น ----
+export const ROOT = "bento";
+// ชื่อผู้ใช้จากหน้า broker.bentoedge.com/me (พิมพ์เล็ก ตัวเลข ขีด)
+export const USER_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
-export function topics(team) {
-  const base = ROOT + "/" + team + "/";
+export function topics(user) {
+  const base = ROOT + "/" + user + "/";
   return {
     base,
-    all: base + "#",                 // subscribe ทีเดียวเห็นทุกหัวข้อของกลุ่ม
+    all: base + "#",                 // subscribe ทีเดียวเห็นทุกหัวข้อของเรา (ไม่ใช่ # ของทั้ง broker)
     telemetry: base + "telemetry",   // บอร์ด -> แอป ทุก 5 วิ (3.1 / 3.2 / 3.7)
     event: base + "event",           // บอร์ด -> แอป (3.3 / 3.4 / 3.8)
     cmd: base + "cmd",               // แอป -> บอร์ด (ข้อ 4 / 4.1)
@@ -34,7 +31,7 @@ export function topics(team) {
 export const STALE_S = 15;          // ไม่ได้ยินเกินนี้ = ค่าเก่า / PLC หลุด (3.6, 3.7)
 export const CMD_GAP_MS = 1200;     // กล่องรับของบอร์ดมีช่องเดียว ส่งห่างกันอย่างน้อย 1 วิ (ข้อ 5.4)
 export const MAX_PAYLOAD_B = 255;   // บอร์ดรับได้ไม่เกิน 255 ไบต์ (ข้อ 5.7)
-export const HISTORY_MAX = 3000;    // เก็บย้อนหลังในเบราว์เซอร์กี่ใบ (ต่อกลุ่ม)
+export const HISTORY_MAX = 3000;    // เก็บย้อนหลังในเบราว์เซอร์กี่ใบ (ต่อชื่อผู้ใช้)
 export const SOUND_VOLUME = 0.2;    // ความดังเสียงเตือนในแอป 0-1 (≈20% เท่ากับเสียงบนบอร์ดทุกตัวอย่าง)
 
 // ---- การ์ด (ui.js) : หนึ่งการ์ดต่อหนึ่งคีย์ของ telemetry การ์ดขึ้นเองเมื่อบอร์ดเริ่มส่งคีย์นั้น ----

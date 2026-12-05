@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!--
   farm_web.html - หน้าเว็บเฝ้าฟาร์มของกลุ่ม ไม่ต้องติดตั้งอะไร เปิดในเบราว์เซอร์ได้เลย (มือถือก็ได้)
-  เปิดแบบนี้: farm_web.html?team=team05  (เปลี่ยน 05 เป็นเลขกลุ่ม) หรือพิมพ์เลขกลุ่มในช่องบนหน้า
-  ฟัง  bento-aiot/<ทีม>/telemetry กับ /event  และส่งคำสั่งเข้า bento-aiot/<ทีม>/cmd  (ชุดเดียวกับบอร์ด)
-  broker สาธารณะ ไม่มีรหัสผ่าน ใครก็อ่านและสั่งได้ ห้ามส่งของลับ
+  เปิดแล้วพิมพ์ชื่อผู้ใช้ (ดูที่ broker.bentoedge.com/me) กับรหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) แล้วกด ต่อ
+  (รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ ไม่ใส่ในลิงก์ ไม่ใส่ในไฟล์) ใส่ชื่อผู้ใช้ล่วงหน้าได้: farm_web.html?user=<ชื่อผู้ใช้>
+  ฟัง  bento/<ชื่อผู้ใช้>/telemetry กับ /event  และส่งคำสั่งเข้า bento/<ชื่อผู้ใช้>/cmd  (ชุดเดียวกับบอร์ด)
+  broker ห้องเรียนต้องมีบัญชี ส่งและฟังได้เฉพาะพื้นที่ของเรา ผ่านทางเข้ารหัส wss ห้ามส่งของลับ
   TODO ของกลุ่ม: แก้ LABELS ให้เป็นชื่อที่กลุ่มอยากเห็น / เพิ่มปุ่มคำสั่งของกลุ่มเอง / ทำให้การ์ดเป็นสีแดงเมื่อค่าเกินเกณฑ์
   CSV: หน้าเว็บเก็บ telemetry ที่ได้รับไว้ในหน่วยความจำ และดาวน์โหลดได้ด้วยปุ่ม "ดาวน์โหลด CSV"
-  PLC Simulator: แปลงผักจำลอง (โหนดเซนเซอร์ + PLC) ในหน้านี้ ใช้กับทางเลือกที่ 1 ตามสัญญา MQTT ของ S2 ข้อ 3.5, 3.6 และ 4.2
+  PLC Simulator: แปลงผักจำลอง (โหนดเซนเซอร์ + PLC) ในหน้านี้ ใช้กับทางเลือกที่ 1 ตามสัญญา MQTT ของ S2 ข้อ 3.5, 3.6 และ 4.2 (ส่ง/ฟังที่ bento/<ชื่อผู้ใช้>/ เดียวกับบอร์ด ผ่านการเชื่อมต่อและล็อกอินเดียวกับหน้านี้)
 -->
 <html lang="th">
 <head>
@@ -37,7 +38,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
-  /* แถบบน: ชื่อหน้า + ทีม + สถานะการเชื่อมต่อ */
+  /* แถบบน: ชื่อหน้า + ชื่อผู้ใช้/รหัสผ่าน + สถานะการเชื่อมต่อ */
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .logo { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center;
@@ -67,7 +68,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   button.water { background: var(--water); border-color: var(--water); color: #fff; }
   button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-  input[type="text"], input:not([type]), input[type="number"], select, textarea {
+  input[type="text"], input[type="password"], input:not([type]), input[type="number"], select, textarea {
     min-height: 42px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     background: var(--surface); max-width: 100%; }
   code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
@@ -118,12 +119,15 @@
     <div><h1>ฟาร์มของเรา</h1><p class="sub">Smart Farm · Session 2 · ดูค่าและสั่งงานบอร์ดของกลุ่ม</p></div>
   </div>
   <div class="conn">
-    <label class="bar" for="team"><span class="muted small">ทีม</span>
-      <input id="team" size="7" value="teamXX" autocomplete="off" aria-label="เลขทีม เช่น team05"></label>
-    <button id="go" class="primary">ต่อ</button>
+    <form id="login" class="bar">
+      <input id="user" size="14" placeholder="ชื่อผู้ใช้ (พิมพ์เล็กทั้งหมด)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ชื่อผู้ใช้ ดูที่ /me">
+      <input id="pass" type="password" size="12" placeholder="รหัสผ่านบนบัตร" autocomplete="off" aria-label="รหัสผ่าน ใช้รหัสบนบัตร">
+      <button type="submit" id="go" class="primary">ต่อ</button>
+    </form>
     <b id="status" class="chip" role="status">ยังไม่ได้ต่อ</b>
   </div>
 </header>
+<p class="muted small" style="margin:0 0 16px">ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · รหัสผ่านพิมพ์ในหน้านี้เท่านั้น ไม่ถูกเก็บ</p>
 
 <main class="layout">
 <section class="panel farm" aria-labelledby="h-farm">
@@ -188,8 +192,8 @@
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"
         integrity="sha384-9WWboT9UtuPFRlOLq4FygQkcJxzYcpz8SXGkNyCEXM+44n14xzjNlrRKYZwuF/A6" crossorigin="anonymous"></script>
 <script>
-const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";   // สำรอง: "wss://test.mosquitto.org:8081/mqtt"
-const ROOT = "bento-aiot";
+const BROKER_URL = "wss://broker.bentoedge.com/mqtt";   // broker ห้องเรียน ทางเข้ารหัสของหน้าเว็บ (พอร์ต 443)
+const USER_OK = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // ชื่อไทยของคีย์ที่บอร์ดส่ง คีย์ที่ไม่อยู่ในนี้ก็ยังขึ้นการ์ด แค่ใช้ชื่ออังกฤษ (TODO: แก้ได้ตามใจ)
 const LABELS = { temp_c: "อุณหภูมิ C", rh: "ความชื้น %", hpa: "ความกด hPa", az: "เอียง az",
                  soil: "ดิน % (VR1)", light: "แสง % (VR3)", tank: "ถังน้ำ % (VR4)", pump: "ปั๊ม", n: "ใบที่",
@@ -197,8 +201,10 @@ const LABELS = { temp_c: "อุณหภูมิ C", rh: "ความชื�
 // คีย์ที่เป็นเปอร์เซ็นต์ 0-100 การ์ดจะมีแถบบอกระดับด้วย
 const PERCENT_KEYS = ["soil", "light", "tank", "rh"];
 const $ = (id) => document.getElementById(id);
-let client = null, team = new URLSearchParams(location.search).get("team") || "teamXX";
-$("team").value = team;
+let client = null, area = "";   // area = พื้นที่ของเรา bento/<ชื่อผู้ใช้>
+let stopped = false;            // true เมื่อบัญชีไม่ถูก: หยุดต่อ ไม่ให้ข้อความ "หลุด" ทับข้อความผิดบัญชี
+const fromUrl = new URLSearchParams(location.search).get("user");
+if (fromUrl) $("user").value = fromUrl;
 const events = [];
 
 // เก็บ telemetry ที่หน้าเว็บได้รับไว้ในหน่วยความจำของเบราว์เซอร์
@@ -226,7 +232,7 @@ const GW_SOIL_MIN = 30;
 const GW_COOLDOWN_S = 60;
 const GW_TANK_MIN = 10;
 
-function simTopic(kind) { return ROOT + "/" + team + "/" + kind; }
+function simTopic(kind) { return area + "/" + kind; }
 
 // ทุกข้อความที่หน้านี้ส่งไปหาบอร์ด (คำสั่งจากปุ่ม และค่าจาก PLC Simulator) ออกทางคิวเดียว ห่างกันอย่างน้อย BOARD_GAP_MS
 // กล่องรับของบอร์ดมีช่องเดียวและถูกถามทุก 0.1 วิ (สัญญาข้อ 4 และ 8) ถ้าสองข้อความจากหน้านี้ไปถึงติดกัน ใบใหม่ทับใบเก่า
@@ -365,8 +371,7 @@ function plcSimTick() {
   updatePlcSimUi();
 }
 function startPlcSimulator() {
-  if (!/^team\d{2}$/.test(team) || team === "team00") { setStatus("ใส่เลขทีมก่อนเริ่ม PLC Simulator", false); return; }
-  if (!client || !client.connected) { setStatus("กด ต่อ ก่อนเริ่ม PLC Simulator", false); return; }
+  if (!client || !client.connected) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านแล้วกด ต่อ ก่อนเริ่ม PLC Simulator", false); return; }
   stopPlcSimulator(false);
   // เริ่มใหม่ทุกครั้งจากแปลงค่าเริ่มต้น: ดิน 45 % ถัง 80 % ไม่ใช่ค่าที่ค้างจากรอบก่อน (เช่นถังที่ใช้จนเหลือน้อย)
   Object.assign(plcSimState, { soil: SOIL_START, tank: TANK_START, lastCmdAt: -Infinity, n: 0, why: "start" });
@@ -437,12 +442,12 @@ function downloadCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "farm_log_" + team + ".csv";
+  a.download = "farm_log_" + (area.split("/")[1] || "farm") + ".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  setStatus("ดาวน์โหลด farm_log_" + team + ".csv แล้ว", true);
+  setStatus("ดาวน์โหลด " + a.download + " แล้ว", true);
 }
 
 function clearCsv() {
@@ -452,14 +457,28 @@ function clearCsv() {
 }
 
 function connect() {
-  team = $("team").value.trim();
-  // รับเฉพาะ team01..team99 ชื่อผิดไม่ต่อเลย กันไปฟังหรือสั่งบอร์ดของคนอื่น
-  if (!/^team\d{2}$/.test(team) || team === "team00") { setStatus("ใส่เลขทีม เช่น team05", false); return; }
+  const user = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+  // ชื่อผู้ใช้ผิดรูปแบบหรือไม่มีรหัสผ่านไม่ต่อเลย ไม่ลองรหัสเปล่าให้ broker
+  if (!USER_OK.test(user) || !pass) { setStatus("ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรให้ครบ", false); return; }
   if (client) client.end(true);
-  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด
-  client = mqtt.connect(BROKER_URL, { clientId: "farm-web-" + Math.random().toString(16).slice(2, 10) });
-  client.on("connect", () => { setStatus("ต่อแล้ว (" + ROOT + "/" + team + ")", true); client.subscribe(ROOT + "/" + team + "/#"); });
-  client.on("close", () => setStatus("หลุด กำลังต่อใหม่...", false));
+  stopped = false;
+  area = "bento/" + user;
+  // client id สุ่มทุกครั้ง ถ้าซ้ำกับบอร์ด broker จะเตะบอร์ดหลุด (บัญชีหนึ่งต่อได้พร้อมกัน 5 การเชื่อมต่อ)
+  client = mqtt.connect(BROKER_URL, { clientId: "farm-web-" + Math.random().toString(16).slice(2, 10),
+                                      username: user, password: pass, reconnectPeriod: 5000 });
+  $("pass").value = "";         // ไม่เก็บรหัสผ่านไว้ในช่อง
+  client.on("connect", () => { setStatus("ต่อแล้ว (" + area + ")", true); client.subscribe(area + "/#"); });
+  client.on("close", () => { if (!stopped) setStatus("หลุด กำลังต่อใหม่...", false); });
+  client.on("error", (err) => {
+    // ชื่อผู้ใช้หรือรหัสผ่านผิด: หยุดเลย ไม่ลองซ้ำ (ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if (err && (err.code === 4 || err.code === 5)) {
+      stopped = true;
+      client.end(true);
+      setStatus("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกด ต่อ ใหม่", false);
+    } else {
+      setStatus("ผิดพลาด: " + String(err.message).slice(0, 120), false);
+    }
+  });
   client.on("message", (topic, payload) => {
     const text = payload.toString();
     let data = null;
@@ -538,10 +557,10 @@ function showCards(data) {
 
 function send(obj) {
   if (!client || !client.connected) { setStatus("ยังไม่ได้ต่อ กด ต่อ ก่อน", false); return; }
-  toBoard(ROOT + "/" + team + "/cmd", obj);
+  toBoard(area + "/cmd", obj);
 }
 
-$("go").addEventListener("click", connect);
+$("login").addEventListener("submit", (ev) => { ev.preventDefault(); connect(); });
 $("downloadCsv").addEventListener("click", downloadCsv);
 $("clearCsv").addEventListener("click", clearCsv);
 document.querySelectorAll("button[data-cmd]").forEach((b) => b.addEventListener("click", () => send(JSON.parse(b.dataset.cmd))));
@@ -553,7 +572,6 @@ $("plcSimSoilSet").addEventListener("input", (e) => { plcSimState.soil = Number(
 $("plcSimTankSet").addEventListener("input", (e) => { plcSimState.tank = Number(e.target.value); updatePlcSimUi(); });
 updatePlcSimUi();
 updateLogStatus();
-if (team !== "teamXX") connect();
 </script>
 </body>
 </html>

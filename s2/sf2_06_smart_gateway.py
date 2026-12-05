@@ -2,7 +2,8 @@
 #
 # ภารกิจ   : ฟัง field/+ (โหนด) plc/state (PLC) cmd (แอป) · ดิน < 30 % และน้ำพอ -> ส่ง plc/cmd รดน้ำ 10 วิ
 #            แอปเรียกคนที่ฟาร์ม (beep) และส่งข้อความขึ้นจอไฟ RGB (say) ได้เหมือน sf2_03
-# ลองเล่น  : เปิด PLC Simulator ใน app/farm_web.html หรืออีกกลุ่มรัน sf2_07_field_station.py (TEAM เดียวกัน)
+# ลองเล่น  : เปิด PLC Simulator ใน app/farm_web.html หรือรัน app/field_sim.py บนโน้ตบุ๊ก หรือบอร์ดตัวที่สองรัน sf2_07_field_station.py (บัญชีเดียวกัน)
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME, PASSWORD (broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย แต่ห้ามส่งของลับ)
 # บนจอ     : ไฟ PLC กับ RGB_BLUE ตาม plc/state ที่ PLC รายงาน ไม่ใช่ที่เราสั่ง
 
 import buttons
@@ -17,11 +18,15 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                        # เลขกลุ่มที่ผู้สอนแจก
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-gw-" + TEAM         # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-BASE = "bento-aiot/" + TEAM + "/"
+BROKER = "broker.bentoedge.com"       # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                           # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                        # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-gw")[:31]  # ไม่เกิน 31 ตัว
+BASE = "bento/" + USERNAME + "/"
 BTN_NAMES = ("SW5", "SW6")
 SOIL_MIN = 30
 PUMP_SEC, PUMP_MAX_S = 10, 30          # รดกี่วิ / เพดานที่ส่งให้ PLC
@@ -141,18 +146,12 @@ def farm_request(cmd):
 
 # ---- 4) เครือข่าย ----
 def connect_broker(w):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลอง 3 ครั้ง ใช้ client_id ใหม่ทุกครั้ง
-    for n in (1, 2, 3):
-        if n > 1:
-            show_note(w, "ลองต่อ broker ใหม่ %d/3" % n, COL_WARN)
-            ui.poll()
-        try:
-            if mqtt.connect(BROKER, port=1883, keepalive=60,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
-                return True
-        except OSError:
-            pass
-    return False
+    # ต่อครั้งเดียว: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที
+    try:
+        return mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=60)
+    except OSError:
+        return None                    # None = ต่อไม่ถึง (เน็ต/พอร์ต) False = broker ปฏิเสธ
 
 
 def connect_gateway(w):
@@ -161,10 +160,15 @@ def connect_gateway(w):
     ui.poll()                          # ป้ายต้องขึ้นจอก่อนบรรทัดที่บล็อก
     if not wifi.connect(WIFI_SSID, WIFI_PASS) or wifi.ip() == "0.0.0.0":
         return "ต่อ WiFi ไม่ได้"
-    ok = connect_broker(w)
+    linked = connect_broker(w)         # ต่อครั้งเดียว (ดู connect_broker)
+    if linked is None:
+        return "ต่อ broker ไม่ได้ ตรวจเน็ตกับพอร์ต"
+    if not linked:
+        return "broker ปฏิเสธ: ตรวจชื่อผู้ใช้กับรหัสบนบัตร"
     for topic in ("field/+", "plc/state", "cmd"):
-        ok = ok and mqtt.subscribe(BASE + topic)
-    return "" if ok else "broker ไม่ตอบ: รอ 1 นาทีแล้วรันใหม่"
+        if not mqtt.subscribe(BASE + topic):
+            return "subscribe ไม่ผ่าน: topic ต้องอยู่ใต้ bento/<ชื่อผู้ใช้>/"
+    return ""
 
 
 def send(topic, obj):
@@ -254,7 +258,7 @@ def on_plc(w, farm, body, now):
     if pump != was and not (was is None and pump == 0):
         beep("start" if pump else "stop")
         show_note(w, "ปั๊มเดิน" if pump else "ปั๊มหยุด", COL_OK)
-        send("event", {"id": TEAM, "event": "pump", "pump": pump, "why": why})
+        send("event", {"id": USERNAME, "event": "pump", "pump": pump, "why": why})
 
 
 def on_message(w, farm, msg, now):
@@ -291,7 +295,7 @@ def check_plc_alive(w, farm, now):
         farm.lost, farm.pump = True, None
         beep("bad")
         show_note(w, "PLC หลุด!", COL_BAD)
-        send("event", {"id": TEAM, "event": "plc_lost"})
+        send("event", {"id": USERNAME, "event": "plc_lost"})
 
 
 def buttons_and_touch(w, farm, water, toggle):
@@ -324,13 +328,13 @@ def main():
     w = build_screen()
     led = led_named("RGB_BLUE")
     rgbmatrix.clear()
-    if len(TEAM) != 6 or not TEAM[4:].isdigit() or TEAM == "team00":
-        stop(w, led, "แก้ TEAM ก่อน")
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        stop(w, led, "แก้ USERNAME กับ PASSWORD ก่อน")
     problem = connect_gateway(w)
     if problem:
         stop(w, led, problem)
     show_link(w, True)
-    show_note(w, "ออนไลน์ " + TEAM, COL_OK)
+    show_note(w, "ออนไลน์ " + USERNAME, COL_OK)
     farm, water, toggle = Farm(), Button(1), Button(0)
     n = 0
     t0 = t_send = t_draw = time.ticks_ms()
@@ -346,7 +350,7 @@ def main():
         elif want is None and should_water(farm, soil, tank, time.ticks_diff(now, t_cmd)):
             want = {"pump": 1, "sec": PUMP_SEC}
             show_note(w, "ดินแห้ง รดน้ำ", COL_WARN)
-            send("event", {"id": TEAM, "event": "auto_water", "soil": soil})
+            send("event", {"id": USERNAME, "event": "auto_water", "soil": soil})
         if want is not None:
             t_cmd = now
             if not send("plc/cmd", want):
@@ -358,7 +362,7 @@ def main():
             show_farm(w, soil, tank, farm)
         if time.ticks_diff(now, t_send) >= SEND_MS:
             t_send, n = now, n + 1
-            if not send("telemetry", {"id": TEAM, "n": n, "soil": soil, "tank": tank, "pump": farm.pump,
+            if not send("telemetry", {"id": USERNAME, "n": n, "soil": soil, "tank": tank, "pump": farm.pump,
                                       "auto": 1 if farm.auto else 0, "by": "gateway"}):
                 stop(w, led, "สายหลุด")
             w["chart"].set_next(0, soil or 0)

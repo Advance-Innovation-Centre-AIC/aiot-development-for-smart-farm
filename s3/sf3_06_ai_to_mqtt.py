@@ -1,9 +1,10 @@
 # sf3_06_ai_to_mqtt.py - ผล AI บนบอร์ดขึ้น MQTT: ให้แอปของกลุ่มรู้ทันทีว่า AI เห็นอะไร
 #
-# ภารกิจ   : รันโมเดล AI บนบอร์ด (หาด้วยชื่อ) แล้วส่ง "ผลที่ AI สรุปแล้ว" ขึ้น bento-aiot/<TEAM>/ai
+# ภารกิจ   : รันโมเดล AI บนบอร์ด (หาด้วยชื่อ) แล้วส่ง "ผลที่ AI สรุปแล้ว" ขึ้น bento/<ชื่อผู้ใช้>/ai
 #            ส่งเมื่อมีผลใหม่ที่ป้ายเปลี่ยน และส่งซ้ำทุก 2 วินาทีเป็นสัญญาณชีพ (heartbeat)
-# ลองเล่น  : แก้ WIFI_SSID WIFI_PASS TEAM แล้วรัน · เปิดหน้า apps/web-dashboard/ (แสดง .../ai และเตือนเมื่อป้ายอันตราย)
-#            และหน้าแจ้งเตือนเข้ามือถือ s3/app/notify/index.html?team=<TEAM> (เปิดในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร)
+# ลองเล่น  : แก้ WIFI_SSID WIFI_PASS USERNAME PASSWORD แล้วรัน · เปิดหน้า apps/web-dashboard/ (แสดง .../ai และเตือนเมื่อป้ายอันตราย)
+#            หรือใน MQTT Explorer: ต่อ broker.bentoedge.com พอร์ต 8886 เปิด TLS แล้ว subscribe bento/<ชื่อผู้ใช้>/ai
+#            (รหัสผ่านพิมพ์ในโปรแกรมนั้น ไม่พิมพ์ในบรรทัดคำสั่ง · broker ห้องเรียนต้องมีบัญชี ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ)
 #            วางบอร์ดนิ่ง แล้วเขย่า ดูว่าข้อความเปลี่ยนตอนไหน และ heartbeat มาทุกกี่วินาที
 # บนจอ     : ชื่อโมเดลที่ใช้, ป้ายผลตัวใหญ่, วงแหวนความมั่นใจ (Arc), ไฟอันตราย (Led), ไฟ MQTT (Led), ข้อความที่ส่ง
 # แนวคิด AIoT: ส่ง "ผลสรุป" ไม่ใช่ข้อมูลดิบ = ประหยัดเน็ต และข้อมูลดิบไม่ออกนอกฟาร์ม
@@ -14,9 +15,9 @@
 #            ถ้าบอร์ดไม่มีหรือเลือกไม่สำเร็จจึงใช้ Motion ที่ติดมากับบอร์ด · ข้อความส่งแค่ "ชื่อ" โมเดล ไม่ส่งรหัสโมเดล
 #            ป้ายอันตราย (ไฟแดง + เสียง) ชุดเดียวกับ sf3_04 ไม่รวม Push: anomaly shaking sirens cough baby_cry chainsaw crackling_fire alarm
 #            เปลี่ยน MODEL_KEYS เป็นโมเดลเสียง เช่น ("SirenDetection", "Siren Detection") ได้โดยไม่ต้องแก้ DANGER
-# บอร์ด     : TESAIoT Dev Kit (firmware 2.4.2 ขึ้นไป · 2.4.1 ก็รันได้) · BENTO Emulator ต่อ broker สาธารณะจริง ใช้โมเดลในตัว (Shake = shaking · POTEN เกินครึ่ง = เสียงดัง)
-# สัญญา MQTT: หัวข้อ .../ai = {"id": ทีม, "n": ลำดับข้อความ, "model": ชื่อโมเดล, "label": ป้าย, "conf": ความมั่นใจ %}
-# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS และ TEAM · ยังไม่แก้ = ทำงานออฟไลน์ (พิมพ์ผลลง Console แทน)
+# บอร์ด     : TESAIoT Dev Kit (firmware 2.4.2 ขึ้นไป แต่ต่อ TLS ต้อง 2.8.7 ขึ้นไป) · Emulator ต่อ broker ผ่าน WebSocket ใช้โมเดลในตัว (Shake = shaking · POTEN เกินครึ่ง = เสียงดัง) ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง
+# สัญญา MQTT: หัวข้อ .../ai = {"id": ชื่อผู้ใช้, "n": ลำดับข้อความ, "model": ชื่อโมเดล, "label": ป้าย, "conf": ความมั่นใจ %}
+# ต้องแก้ก่อนรัน: WIFI_SSID, WIFI_PASS, USERNAME และ PASSWORD (รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก · ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · ยังไม่แก้ = ทำงานออฟไลน์ (พิมพ์ผลลง Console แทน)
 
 import edge_ai
 import json
@@ -28,15 +29,19 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"   # ตั้งเอง: อังกฤษ/ตัวเลขสั้น ๆ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"   # อย่างน้อย 8 ตัว · อย่าส่งไฟล์ที่ใส่รหัสจริงให้ใคร
-TEAM = "teamXX"                        # เลขกลุ่มที่ผู้สอนแจก เช่น team05 (ต้องตรงกับแอป)
-BROKER = "broker.hivemq.com"
-CLIENT_ID = "bento-ai-" + TEAM         # + เลขจากนาฬิกาบอร์ดทุกครั้งที่ต่อ: ไม่ชน id เก่า
-TOPIC = "bento-aiot/" + TEAM + "/ai"
+USERNAME = "<ชื่อผู้ใช้>"               # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"            # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"   # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
+BROKER = "broker.bentoedge.com"        # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886                            # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True                         # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-ai")[:31]    # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+TOPIC = "bento/" + USERNAME + "/ai"
 MODEL_KEYS = ("AnomalousVibration", "Motion")   # ลองตามลำดับ: โมเดลจาก Store ก่อน ไม่มีหรือเลือกไม่ได้ค่อยใช้โมเดลในตัว
 DANGER = ("anomaly", "shaking", "sirens", "cough", "baby_cry",   # ป้ายที่ถือว่าอันตราย (ดังเสียง + ไฟแดง)
           "chainsaw", "crackling_fire", "alarm")                # ชุดเดียวกับ sf3_04 (ไม่รวม Push ของเรดาร์)
 HEARTBEAT_MS = 2000                    # ป้ายไม่เปลี่ยน ก็ยังส่งซ้ำทุกเท่านี้
-GAP_MS = 200                           # ห้ามส่งถี่กว่านี้ (broker สาธารณะ ใช้ร่วมกันหลายกลุ่ม)
+GAP_MS = 200                           # ห้ามส่งถี่กว่านี้ (broker ห้องเรียนจำกัดข้อความต่อวินาที)
 TICK_MS = 100                          # ถามผล AI ทุก 0.1 วินาที (จอเขียนเฉพาะตอนมีผลใหม่)
 RUN_MS = 300000
 KEEPALIVE_S = 30                       # บอร์ดกับ broker ทักกันทุกเท่านี้ ยิ่งสั้น ยิ่งรู้เร็วว่าสายหลุด
@@ -84,15 +89,15 @@ def should_send(changed, since_ms):
 
 
 # ---- 4) เครือข่าย ----
-def connect_broker(w, tries=3):
-    # broker สาธารณะบางเครื่องไม่ตอบเป็นพัก ๆ: ลองได้ tries ครั้ง ใช้ client_id ใหม่ทุกครั้ง
+def connect_broker(w, tries=2):
+    # ต่อ 1-2 ครั้งต่อรอบ ใช้ client_id เดิม: ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที (รอบต่อใหม่ห่างกัน 5-30 วินาที จึงไม่เกิน)
     for n in range(1, tries + 1):
         if n > 1:
             note(w, "ลองต่อ broker ใหม่ %d/%d" % (n, tries), COL_WARN)
             ui.poll()
         try:
-            if mqtt.connect(BROKER, port=1883, keepalive=KEEPALIVE_S,
-                            client_id=CLIENT_ID + "-%04x" % (time.ticks_ms() & 0xFFFF)):
+            if mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                            username=USERNAME, password=PASSWORD, keepalive=KEEPALIVE_S):
                 return True
         except OSError:
             pass
@@ -111,9 +116,9 @@ def wifi_up():
 
 def go_online(w):
     # WiFi -> broker · คืน True = ออนไลน์ · False = ยังต่อไม่ได้ (เดี๋ยวลองใหม่)
-    # None = ตั้งค่ายังไม่ครบ ลองใหม่ก็ไม่ได้ผล: TEAM ยังเป็น teamXX (ส่งทับกลุ่มอื่น) หรือยังไม่ตั้ง Hotspot
-    if not (len(TEAM) == 6 and TEAM[:4] == "team" and TEAM[4:].isdigit() and TEAM != "team00"):
-        note(w, "แก้ TEAM ก่อน (team01-team99): ออฟไลน์", COL_WARN)
+    # None = ตั้งค่ายังไม่ครบ ลองใหม่ก็ไม่ได้ผล: ยังไม่แก้ USERNAME กับ PASSWORD หรือยังไม่ตั้ง Hotspot
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        note(w, "แก้ USERNAME กับ PASSWORD ก่อน: ออฟไลน์", COL_WARN)
         return None
     if WIFI_SSID[:1] in ("<", "") and not wifi.is_connected():
         note(w, "ตั้งชื่อ Hotspot ก่อน: ออฟไลน์", COL_WARN)
@@ -129,7 +134,10 @@ def go_online(w):
                 return True
     except OSError:
         pass
-    note(w, "ต่อ " + step + " ไม่ได้: จะลองใหม่เอง (ทำงานต่อ)", COL_WARN)
+    if step == "broker":
+        note(w, "broker ปฏิเสธหรือไม่ตอบ ตรวจบัญชี: จะลองใหม่เอง (ทำงานต่อ)", COL_WARN)
+    else:
+        note(w, "ต่อ " + step + " ไม่ได้: จะลองใหม่เอง (ทำงานต่อ)", COL_WARN)
     return False
 
 
@@ -238,7 +246,7 @@ def main():
                     beep(84, 76)                           # เพิ่งเป็นอันตราย: ดังครั้งเดียว
             if lab is not None and should_send(lab != sent_lab, time.ticks_diff(time.ticks_ms(), t_sent)):
                 n += 1                                     # 2) ส่งเมื่อมีความหมาย หรือถึง heartbeat
-                ok = send(online, {"id": TEAM, "n": n, "model": name, "label": lab, "conf": conf})
+                ok = send(online, {"id": USERNAME, "n": n, "model": name, "label": lab, "conf": conf})
                 t_sent, sent_lab = time.ticks_ms(), lab           # เวลาที่ส่งจริง (เสียงบี๊บก่อนหน้ากินเวลา ~240 ms)
                 n_ok += 1 if ok else 0
                 w["sent"].text("ส่งออกได้ %d จาก %d ข้อความ" % (n_ok, n))

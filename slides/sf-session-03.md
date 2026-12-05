@@ -162,13 +162,13 @@ AIoT Development for Smart Farm · Intensive Course · TESAIoT Dev Kit + BENTO E
 </div>
 
 - ส่ง **telemetry** ทุก 5 วิ · ส่ง **event** ตอนสถานะเปลี่ยน · ฟัง **cmd** จากแอป
-- แอปของทีมฟังบอร์ดตาม **สัญญา MQTT** หน้าเดียว
+- แอปของทีมฟังบอร์ดตาม **สัญญา MQTT** หน้าเดียว (ต่อ broker.bentoedge.com ด้วยบัญชีของเรา)
 - Gateway สั่ง **PLC Wi-Fi** คุมปั๊ม
 
 </div>
 </div>
 
-<div class="files"><div><div class="fh">📡 ไฟล์บอร์ดจาก Session 2</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_02_greenhouse_report.py" target="_blank" rel="noopener">sf2_02_greenhouse_report.py</a> <span>— ส่ง telemetry ทุก 5 วิ</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_03_remote_pump.py" target="_blank" rel="noopener">sf2_03_remote_pump.py</a> <span>— ฟัง cmd แล้วสั่งปั๊ม</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_04_crop_alert.py" target="_blank" rel="noopener">sf2_04_crop_alert.py</a> <span>— ส่ง event เมื่อสถานะเปลี่ยน</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py" target="_blank" rel="noopener">sf2_06_smart_gateway.py</a> <span>— Gateway สั่ง PLC</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_07_field_station.py" target="_blank" rel="noopener">sf2_07_field_station.py</a> <span>— แปลงผัก + PLC ให้ทีมข้าง ๆ</span></div></div><div><div class="fh hw">💻 แอปของทีม</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html" target="_blank" rel="noopener">farm_web.html</a> <span>— แอปในเบราว์เซอร์</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md" target="_blank" rel="noopener">MQTT_CONTRACT_th.md</a> <span>— สัญญา MQTT หน้าเดียว</span></div></div></div>
+<div class="files"><div><div class="fh">📡 ไฟล์บอร์ดจาก Session 2</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_02_greenhouse_report.py" target="_blank" rel="noopener">sf2_02_greenhouse_report.py</a> <span>— ส่ง telemetry ทุก 5 วิ</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_03_remote_pump.py" target="_blank" rel="noopener">sf2_03_remote_pump.py</a> <span>— ฟัง cmd แล้วสั่งปั๊ม</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_04_crop_alert.py" target="_blank" rel="noopener">sf2_04_crop_alert.py</a> <span>— ส่ง event เมื่อสถานะเปลี่ยน</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_06_smart_gateway.py" target="_blank" rel="noopener">sf2_06_smart_gateway.py</a> <span>— Gateway สั่ง PLC</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/sf2_07_field_station.py" target="_blank" rel="noopener">sf2_07_field_station.py</a> <span>— แปลงผัก + PLC (บอร์ดตัวที่สองของเรา)</span></div></div><div><div class="fh hw">💻 แอปของทีม</div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/farm_web.html" target="_blank" rel="noopener">farm_web.html</a> <span>— แอปในเบราว์เซอร์</span></div><div class="f"><a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s2/app/MQTT_CONTRACT_th.md" target="_blank" rel="noopener">MQTT_CONTRACT_th.md</a> <span>— สัญญา MQTT หน้าเดียว</span></div></div></div>
 
 <div class="think">
 
@@ -729,7 +729,7 @@ section table { font-size: .68em; }
 **Emulator แทนบอร์ดได้แค่ไหน** (แผง **TESAIoT DEV KIT**)
 - **VR1 = ระยะเรดาร์** 0.15–1.8 ม. · VR2–VR4 = ค่าตั้ง · ปุ่ม **Shake** = การเคลื่อนไหว/เครื่องสั่น
 - ⚠️ **เสียงไมค์เป็นสัญญาณสังเคราะห์** — หมุน **POTEN** เกินครึ่ง = เสียงรอบบอร์ดดังขึ้น (ไมค์และโมเดลเสียงในตัว) · ตั้งเกณฑ์เสียงจริงบนบอร์ด
-- **MQTT ใน Emulator ต่อ broker.hivemq.com จริง** — แอปบนแล็ปท็อปเห็นข้อความได้ · ถ้า Emulator ต่อไม่ได้ใน 5 วิ จะใช้ broker จำลองแทนและบอกที่คอนโซล · ก่อนวันนำเสนอทดสอบบนบอร์ดจริงอีกครั้ง
+- **MQTT ใน Emulator ต่อ broker ผ่าน WebSocket** — แอปบนแล็ปท็อปเห็นข้อความได้ · ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง · ถ้า Emulator ต่อไม่ได้ใน 5 วิ จะใช้ broker จำลองแทนและบอกที่คอนโซล · ก่อนวันนำเสนอทดสอบบนบอร์ดจริงอีกครั้ง
 - ใช้ Emulator พัฒนา **โครงโปรแกรมและหน้าจอ** แล้วนำตัวเลขเกณฑ์ไปทดสอบบนบอร์ดก่อนวันนำเสนอ
 
 </div>
@@ -1224,7 +1224,7 @@ def alert_rule(hist, alerting, danger):
 
 ## ต่อยอด: ส่งผล AI ขึ้น MQTT ให้แอปของทีม — `sf3_06`
 
-<div class="flow"><b>AI บนบอร์ดสรุปป้าย</b><i>→</i><b>ป้ายเปลี่ยน · ครบ 2 วิ</b><i>→</i><b>bento-aiot/&lt;TEAM&gt;/ai</b><i>→</i><b>แดชบอร์ด · มือถือเด้ง</b></div>
+<div class="flow"><b>AI บนบอร์ดสรุปป้าย</b><i>→</i><b>ป้ายเปลี่ยน · ครบ 2 วิ</b><i>→</i><b>bento/&lt;ชื่อผู้ใช้&gt;/ai</b><i>→</i><b>แดชบอร์ด · มือถือเด้ง</b></div>
 
 <div class="cols">
 <div>
@@ -1232,13 +1232,13 @@ def alert_rule(hist, alerting, danger):
 <div class="try">
 
 **ลองทำ**
-1. แก้ `WIFI_SSID` `WIFI_PASS` และ `TEAM` (team01–team99 ตามที่ผู้สอนแจก · ยังเป็น teamXX = ไม่ต่อเน็ต พิมพ์ผลลง Console แทน)
-2. รัน แล้วเปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/apps/web-dashboard/" target="_blank" rel="noopener">แดชบอร์ดของคอร์ส</a> และ <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/notify/index.html?team=team__" target="_blank" rel="noopener">แจ้งเตือนเข้ามือถือ</a> ใส่เลขทีมเดียวกัน (เปิดในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร)
+1. แก้ `WIFI_SSID` `WIFI_PASS` `USERNAME` `PASSWORD` (ชื่อผู้ใช้ดูที่ /me · รหัสผ่านใช้รหัสบนบัตร ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me (ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) · ยังเป็นค่าเดิม = ไม่ต่อเน็ต พิมพ์ผลลง Console แทน)
+2. รัน แล้วเปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/apps/web-dashboard/" target="_blank" rel="noopener">แดชบอร์ดของคอร์ส</a> และ <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/notify/index.html" target="_blank" rel="noopener">แจ้งเตือนเข้ามือถือ</a> ใส่ชื่อผู้ใช้เดียวกัน (เปิดในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร) หรือเปิด MQTT Explorer ต่อ `broker.bentoedge.com` พอร์ต 8886 แล้ว subscribe `bento/<ชื่อผู้ใช้>/ai`
 3. วางนิ่ง 10 วิ **นับข้อความ** แล้วเขย่า ดูว่าป้ายใหม่มาเร็วแค่ไหน
 
 </div>
 
-<div class="src">ในข้อความหนึ่งใบ: <code>id</code> ทีม · <code>n</code> ลำดับ · <code>model</code> ชื่อโมเดล · <code>label</code> ป้าย · <code>conf</code> มั่นใจ % — ส่งแค่ <b>ผลสรุป</b> ไม่ส่งข้อมูลดิบ · ป้ายไม่เปลี่ยนก็ส่งซ้ำทุก 2 วิ (heartbeat) ให้แอปรู้ว่าบอร์ดยังอยู่</div>
+<div class="src">ในข้อความหนึ่งใบ: <code>id</code> ชื่อผู้ใช้ · <code>n</code> ลำดับ · <code>model</code> ชื่อโมเดล · <code>label</code> ป้าย · <code>conf</code> มั่นใจ % — ส่งแค่ <b>ผลสรุป</b> ไม่ส่งข้อมูลดิบ · ป้ายไม่เปลี่ยนก็ส่งซ้ำทุก 2 วิ (heartbeat) ให้แอปรู้ว่าบอร์ดยังอยู่</div>
 
 </div>
 <div>
@@ -1262,7 +1262,7 @@ def should_send(changed, since_ms):
 </div>
 </div>
 
-<div class="src">BENTO Emulator ต่อ broker สาธารณะจริงผ่าน WebSocket · broker สาธารณะใช้ร่วมกันทั้งห้อง ไฟล์จึงไม่ส่งถี่กว่า 200 ms · ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม: รอราว 1 นาที หรือกด <b>RESET</b> แล้วรันใหม่</div>
+<div class="src">BENTO Emulator ต่อ broker ผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง · broker ใช้ร่วมกันทั้งห้อง ไฟล์จึงไม่ส่งถี่กว่า 200 ms · ต่อถี่เกิน 15 ครั้งใน 1 นาที (client id เดียวกัน) จะถูกบล็อก 5 นาที อย่ารันซ้ำรัว ๆ · ต่อ broker ไม่ได้: ตรวจชื่อผู้ใช้กับรหัสผ่านก่อน รอสักครู่ หรือกด <b>RESET</b> แล้วรันใหม่</div>
 
 ---
 
@@ -1337,20 +1337,21 @@ def should_send(changed, since_ms):
 
 **ลองทำ**
 1. จับการ์ดภารกิจ แล้ว **Deploy** โมเดลของภารกิจจาก <a href="https://edgeai-store.tesaiot.dev" target="_blank" rel="noopener">Edge AI Store</a> ลงบอร์ด
-2. เปิด <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s3/sf3_08_farm_ai_missions.py" target="_blank" rel="noopener">`sf3_08_farm_ai_missions.py`</a> แก้ `MISSION` `TEAM` `WIFI_SSID` `WIFI_PASS` แล้วรัน → จอบอก **กฎ vs AI** และระดับ lvl
-3. เปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_farm.html?team=team__" target="_blank" rel="noopener">หน้าทีม</a> และ <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/notify/index.html?team=team__" target="_blank" rel="noopener">แจ้งเตือนเข้ามือถือ</a> ใส่เลขทีมเดียวกัน
+2. เปิด <a href="https://github.com/Advance-Innovation-Centre-AIC/aiot-development-for-smart-farm/blob/main/s3/sf3_08_farm_ai_missions.py" target="_blank" rel="noopener">`sf3_08_farm_ai_missions.py`</a> แก้ `MISSION` `USERNAME` `PASSWORD` `WIFI_SSID` `WIFI_PASS` แล้วรัน → จอบอก **กฎ vs AI** และระดับ lvl
+3. เปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_farm.html" target="_blank" rel="noopener">หน้าทีม</a> และ <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/notify/index.html" target="_blank" rel="noopener">แจ้งเตือนเข้ามือถือ</a> ใส่ชื่อผู้ใช้เดียวกัน
 4. ทำให้เกิดเหตุจริง (เขย่าพัดลม · เปิดคลิปเสียงจากมือถือ · พูด go) แล้วกด **เหตุจริง / เตือนผิด** ให้ครบ 10 ครั้ง → ดาวน์โหลด CSV ไว้ฝึกใน BENTO Edge AI Trainer
 
 </div>
 
-<div class="tip"><b>ไม่มีบอร์ด?</b> เปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_farm.html?team=team__&amp;sim=1" target="_blank" rel="noopener">หน้าทีมโหมดบอร์ดจำลอง</a> กดปุ่มเหตุการณ์ได้ทุกภารกิจ · หรือรัน sf3_08 ใน BENTO Emulator (ใช้โมเดลในตัวแทน)</div>
+<div class="tip"><b>ไม่มีบอร์ด?</b> เปิด <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s3/app/ai_farm.html?sim=1" target="_blank" rel="noopener">หน้าทีมโหมดบอร์ดจำลอง</a> กดปุ่มเหตุการณ์ได้ทุกภารกิจ · หรือรัน sf3_08 ใน BENTO Emulator (ใช้โมเดลในตัวแทน)</div>
 
 </div>
 <div>
 
 ```python
 MISSION = "pump"   # pump siren barn night voice worker drill
-TEAM = "teamXX"    # team01–team99 ตามที่ผู้สอนแจก
+USERNAME = "<ชื่อผู้ใช้>"        # ดูที่ /me
+PASSWORD = "<รหัสผ่านบนบัตร>"     # รหัสบนบัตร
 ```
 
 <div class="think">
@@ -1359,7 +1360,7 @@ TEAM = "teamXX"    # team01–team99 ตามที่ผู้สอนแจ�
 
 </div>
 
-<div class="goal"><b>กลุ่ม SI:</b> วัดเวลาจนคนกดรับทราบ (ack) · ต่อ voice เข้า PLC Simulator ใน <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__" target="_blank" rel="noopener">farm_web</a> แล้วพิสูจน์ว่าถังต่ำยังชนะคำสั่งเสียง</div>
+<div class="goal"><b>กลุ่ม SI:</b> วัดเวลาจนคนกดรับทราบ (ack) · ต่อ voice เข้า PLC Simulator ใน <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html" target="_blank" rel="noopener">farm_web</a> แล้วพิสูจน์ว่าถังต่ำยังชนะคำสั่งเสียง</div>
 
 </div>
 </div>
@@ -1447,7 +1448,7 @@ section table { font-size: .68em; }
 </div>
 <div>
 
-**คำสั่งจากแอป** → หัวข้อ `bento-aiot/<TEAM>/cmd`
+**คำสั่งจากแอป** → หัวข้อ `bento/<ชื่อผู้ใช้>/cmd`
 
 ```json
 {"cmd":"pump","on":1,"sec":10}
@@ -1460,7 +1461,7 @@ section table { font-size: .68em; }
 
 <div class="warn">
 
-**ยังไม่แก้ `TEAM` (หรือไม่ใช่ team01–team99) = ไม่ต่อเน็ตเลย** ทำงานออฟไลน์ และจอบอก "แก้ TEAM ก่อน" — ถ้าหลายกลุ่มลืมแก้ client id จะชนกัน แล้ว broker เตะกันหลุด · broker สาธารณะไม่เข้ารหัส **ห้ามส่งของลับ** · ต่อ broker ไม่ได้ทันทีหลังหยุดโปรแกรม: รอราว 1 นาที หรือกด **RESET** แล้วรันใหม่
+**ยังไม่แก้ `USERNAME` กับ `PASSWORD` = ไม่ต่อเน็ตเลย** ทำงานออฟไลน์ และจอบอก "แก้ USERNAME กับ PASSWORD ก่อน" — ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที · พอร์ต 8886 เข้ารหัสทางสาย แต่ข้อความยังไปถึงผู้ดูแล broker **ห้ามส่งของลับ** · ต่อ broker ไม่ได้: ตรวจบัญชี แล้วกดรันใหม่ครั้งเดียว
 
 </div>
 
@@ -1478,9 +1479,9 @@ section table { font-size: .68em; }
 
 <div class="try">
 
-1. แก้ `WIFI_SSID` `WIFI_PASS` `TEAM` ให้เหมือน Session 2 แล้วรัน → แถบสถานะขึ้น **"ออนไลน์ teamNN"** หรือ **"ออฟไลน์ (ทำงานต่อ)"**
+1. แก้ `WIFI_SSID` `WIFI_PASS` `USERNAME` `PASSWORD` ให้เหมือน Session 2 แล้วรัน → แถบสถานะขึ้น **"ออนไลน์ <ชื่อผู้ใช้>"** หรือ **"ออฟไลน์ (ทำงานต่อ)"**
 2. หมุน **VR2 ลง** (ดินแห้ง → ไฟปั๊ม) · หมุน **VR3 ลง** ต่ำกว่าอุณหภูมิห้อง (→ ไฟพัดลม) · **เดินเข้าหาบอร์ด** (→ INTRUDER) แล้วกด **SW6** · กด **SW5 ค้าง** (รดเอง) · แตะ **"ส่งรายงานเลย"**
-3. เปิดแอปของทีม <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html?team=team__" target="_blank" rel="noopener">`farm_web.html`</a> ใส่ TEAM เดียวกัน → เห็นรายงาน · สั่ง `pump` `beep` แล้วบอร์ดตอบสนอง
+3. เปิดแอปของทีม <a href="https://advance-innovation-centre-aic.github.io/aiot-development-for-smart-farm/s2/app/farm_web.html" target="_blank" rel="noopener">`farm_web.html`</a> ใส่ชื่อผู้ใช้กับรหัสผ่านบนบัตรเดียวกัน → เห็นรายงาน · สั่ง `pump` `beep` แล้วบอร์ดตอบสนอง
 4. **ปิด Hotspot กลางทาง** — ฟาร์มยังตัดสินและเตือนได้ไหม?
 
 </div>
@@ -1492,7 +1493,7 @@ section table { font-size: .68em; }
 
 ![w:200](img/s3_farm_busy_matrix.png)
 
-<div class="cap">ภาพจาก BENTO Emulator (ค่าจำลอง 27.0 °C 65 % · ยังไม่แก้ TEAM จึงออฟไลน์ — ฟาร์มยังทำงาน) · ซ้าย VR2 ดิน 20 % → ไฟปั๊มติด · VR3 เกณฑ์ 26 °C → ไฟพัดลมติด · ขวา เป้าเข้ามา 30 cm → "ไซเรน! กด SW6" · ล่าง จอไฟ RGB เหลือง = มีเครื่องทำงาน · บรรทัดล่างสุดของจอ = JSON ใบล่าสุด</div>
+<div class="cap">ภาพจาก BENTO Emulator (ค่าจำลอง 27.0 °C 65 % · ยังไม่แก้บัญชี จึงออฟไลน์ — ฟาร์มยังทำงาน · ภาพนี้ถ่ายก่อนย้ายมาใช้ broker.bentoedge.com ข้อความบนจอยังเขียนว่า "แก้ TEAM ก่อน" ของจริงขึ้น "แก้ USERNAME กับ PASSWORD ก่อน") · ซ้าย VR2 ดิน 20 % → ไฟปั๊มติด · VR3 เกณฑ์ 26 °C → ไฟพัดลมติด · ขวา เป้าเข้ามา 30 cm → "ไซเรน! กด SW6" · ล่าง จอไฟ RGB เหลือง = มีเครื่องทำงาน · บรรทัดล่างสุดของจอ = JSON ใบล่าสุด</div>
 
 </div>
 </div>

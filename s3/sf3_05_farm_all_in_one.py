@@ -5,8 +5,9 @@
 #   SW5 (ล่าง) ค้าง = รดน้ำ · SW6 (บน) = รับทราบผู้บุกรุก
 # บนจอ: การ์ดโรงเรือน แปลงผัก คอกสัตว์ · บรรทัดล่างสุด = JSON ใบล่าสุด
 # แนวคิด AIoT: กฎอยู่บนบอร์ด เน็ตหลุดฟาร์มไม่หยุด
-# บอร์ด: TESAIoT Dev Kit (firmware 2.4.1 ขึ้นไป) และ BENTO Emulator
-# ต้องแก้ก่อนรัน: WIFI_SSID WIFI_PASS TEAM · broker ไม่เข้ารหัส ห้ามส่งของลับ
+# บอร์ด: TESAIoT Dev Kit (firmware 2.8.7 ขึ้นไป ถึงจะต่อ TLS ได้) และ BENTO Emulator (ต่อผ่าน WebSocket ไม่ได้ลองเส้นทาง TLS พอร์ต 8886 ของบอร์ดจริง)
+# ต้องแก้ก่อนรัน: WIFI_SSID WIFI_PASS USERNAME PASSWORD · broker ห้องเรียนต้องมีบัญชี พอร์ต 8886 เข้ารหัสทางสาย (TLS) แต่ข้อความยังไปถึงผู้ดูแล broker ห้ามส่งของลับ
+# บัญชี: ชื่อผู้ใช้ดูที่ broker.bentoedge.com/me · รหัสผ่านใช้รหัสบนบัตรที่ผู้สอนแจก (ถ้าไม่ได้รับบัตร บัตรหาย หรือลืม ให้กด ขอรหัสผ่าน MQTT ใหม่ ที่ /me · ได้รหัสใหม่ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที) (ห้ามเก็บรหัสจริงลงไฟล์)
 # สัญญา MQTT: s2/app/MQTT_CONTRACT_th.md · แอปสั่ง {"cmd":"pump","on":1,"sec":10}
 #   {"cmd":"pump","on":0} {"cmd":"beep"} {"cmd":"ack"}
 
@@ -24,11 +25,15 @@ import wifi
 # ---- 1) ตั้งค่า (แก้ได้) ----
 WIFI_SSID = "<ชื่อ Hotspot ของกลุ่ม>"  # ชื่อ ไม่มีเว้นวรรค
 WIFI_PASS = "<รหัส Hotspot ของกลุ่ม>"  # รหัส 8 ตัวขึ้นไป
-TEAM = "teamXX"  # team01-team99 (ตรงกับแอป)
+USERNAME = "<ชื่อผู้ใช้>"  # จากหน้า broker.bentoedge.com/me (พิมพ์เล็กทั้งหมด)
+PASSWORD = "<รหัสผ่านบนบัตร>"  # รหัสบนบัตร (ไม่ได้บัตร กดขอรหัสใหม่ที่ /me) ห้ามเก็บรหัสจริงลงไฟล์ ก่อนส่งงานแก้กลับ
+USER_UNSET, PASS_UNSET = "<ชื่อผู้ใช้>", "<รหัสผ่านบนบัตร>"  # ค่าเดิมที่ยังไม่แก้ (ใช้เช็ก)
 
-BROKER = "broker.hivemq.com"  # สำรอง test.mosquitto.org
-CLIENT_ID = "bento-farm-" + TEAM + "-%04x" % (time.ticks_ms() & 0xFFFF)  # ท้ายสุ่ม ไม่ชน id เก่า
-BASE = "bento-aiot/" + TEAM + "/"  # หัวข้อ MQTT
+BROKER = "broker.bentoedge.com"  # BENTO Edge Broker ของหลักสูตร ไม่ต้องแก้
+PORT = 8886  # พอร์ต TLS (เฟิร์มแวร์ Dev Kit 2.8.7 ขึ้นไป)
+USE_TLS = True  # เฟิร์มแวร์เก่ากว่า 2.8.7: PORT = 1884 กับ USE_TLS = False (ไม่เข้ารหัส)
+CLIENT_ID = (USERNAME + "-farm")[:31]  # ไม่เกิน 31 ตัว ห้ามซ้ำกับการเชื่อมต่ออื่นของบัญชีเดียวกัน
+BASE = "bento/" + USERNAME + "/"  # หัวข้อ MQTT อยู่ใต้พื้นที่ของเรา
 BTN_NAMES = ("SW5", "SW6")  # ชื่อปุ่มล่าง/บน
 TEMP_OFFSET = 0.0  # ชดเชยอุณหภูมิ C เช่น -7.0
 
@@ -168,19 +173,20 @@ OFFLINE = "ออฟไลน์ (ทำงานต่อ)"
 
 
 def go_online(w):
-    # ไม่แก้ TEAM = ไม่ต่อ (id ชนกัน)
-    if not (len(TEAM) == 6 and TEAM[:4] == "team" and TEAM[4:].isdigit() and TEAM != "team00"):
-        show_note(w, "แก้ TEAM ก่อน: " + OFFLINE, COL_WARN)
+    # ไม่แก้บัญชี = ไม่ต่อ (broker ปฏิเสธ · ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)
+    if USERNAME == USER_UNSET or PASSWORD == PASS_UNSET:
+        show_note(w, "แก้ USERNAME กับ PASSWORD ก่อน: " + OFFLINE, COL_WARN)
         return False
     show_note(w, "ต่อ WiFi...", COL_WARN)
     ui.poll()
     try:
         ok = (wifi.connect(WIFI_SSID, WIFI_PASS) and wifi.ip() != "0.0.0.0"
-              and mqtt.connect(BROKER, port=1883, client_id=CLIENT_ID, keepalive=60)
+              and mqtt.connect(BROKER, PORT, tls=USE_TLS, client_id=CLIENT_ID,
+                          username=USERNAME, password=PASSWORD, keepalive=60)
               and mqtt.subscribe(BASE + "cmd"))
     except OSError:
         ok = False
-    show_note(w, ("ออนไลน์ " + TEAM) if ok else OFFLINE, COL_OK if ok else COL_WARN)
+    show_note(w, ("ออนไลน์ " + USERNAME) if ok else OFFLINE, COL_OK if ok else COL_WARN)
     return ok
 
 
@@ -277,7 +283,7 @@ def tick(w, f, down, now):
     f.remote -= max(-TICK_MS, min(TICK_MS, f.remote))
     if decide(f, f.cm is not None and f.cm < f.guard):
         beep(84, 76) if f.inside else beep(79, 84)
-        send(f, "event", {"id": TEAM, "event": "intruder" if f.inside else "clear", "cm": f.cm})
+        send(f, "event", {"id": USERNAME, "event": "intruder" if f.inside else "clear", "cm": f.cm})
     f.pump = (f.auto and f.remote >= 0) or down or f.remote > 0
     show_farm(w, f)
     mode = 2 if f.inside and not f.silenced else int(f.fan or f.pump)
@@ -305,7 +311,7 @@ def check_net(w, f):
 
 def report(w, f, by):
     f.n += 1
-    line = send(f, "telemetry", {"id": TEAM, "n": f.n, "temp_c": f.t, "rh": f.h, "hpa": f.p,
+    line = send(f, "telemetry", {"id": USERNAME, "n": f.n, "temp_c": f.t, "rh": f.h, "hpa": f.p,
                                  "soil": f.soil, "fan": int(f.fan), "pump": int(f.pump),
                                  "intruder": int(f.inside), "intrusions": f.count, "sim": "soil", "by": by})
     print(line)

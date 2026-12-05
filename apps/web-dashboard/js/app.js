@@ -3,7 +3,7 @@
 // ไหลแบบนี้: ข้อความเข้า -> onMessage() แยกตามหัวข้อ -> ตรวจค่า -> อัปเดตทุกส่วน -> จดประวัติ
 // อยากเพิ่มอะไร เริ่มที่ config.js ก่อน (การ์ด กราฟ กฎ) ส่วนไฟล์นี้แก้เมื่ออยากรับหัวข้อใหม่หรือเพิ่มปุ่ม
 
-import { BROKERS, DEFAULT_BROKER, TEAM_RE, CARDS, topics, PUMP_SEC, SAY_MAX, T_HI_MAX,
+import { BROKER_URL, USER_RE, CARDS, topics, PUMP_SEC, SAY_MAX, T_HI_MAX,
   CROP_T_LO, CROP_TH, WHY_TH, LEVEL_TH, ALERT_TH, CHART_WINDOWS_MIN, CMD_FILES, EXPECT_MS, STALE_S } from "./config.js";
 import { FarmMqtt, STATUS } from "./mqtt-client.js";
 import { $, $$, el, Cards, EventLog, setStatus, toast, initTabs, initTheme, hydrateIcons, num, short, ago } from "./ui.js";
@@ -14,8 +14,7 @@ import { History, load, save } from "./storage.js";
 
 // ---- สถานะของแอป ----
 const S = {
-  team: null,
-  broker: DEFAULT_BROKER,
+  user: null,
   status: "idle",
   format: "",                // ไฟล์บนบอร์ดที่เดาจาก telemetry ใบล่าสุด
   tel: {},                   // คีย์ -> { v, t } ค่าล่าสุดจาก telemetry
@@ -50,12 +49,18 @@ let records = null;
 const mq = new FarmMqtt({
   onMessage,
   onStatus: (code, detail) => {
-    setStatus(code, STATUS[code] + (code === "online" ? " · " + S.team : ""), detail);
+    setStatus(code, STATUS[code] + (code === "online" ? " · " + S.user : ""), detail);
     const online = code === "online";
     for (const b of $$("[data-needs-online]")) b.disabled = !online;
     const changed = code !== S.status;
     S.status = code;
-    if (changed && (code === "online" || code === "reconnecting" || code === "nolib")) {   // ลงบันทึกเฉพาะตอนเปลี่ยน
+    if (code === "denied") {                 // บัญชีไม่ถูก: บอกที่ฟอร์ม ให้พิมพ์ใหม่ ไม่ต่อซ้ำเอง
+      $("#login-error").textContent = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก ตรวจชื่อผู้ใช้ที่หน้า /me และรหัสผ่านบนบัตร แล้วกดต่ออีกครั้ง (อย่ากดรัว ๆ ต่อถี่เกิน 15 ครั้งใน 1 นาที จะต่อไม่ได้ 5 นาที)";
+      $("#pass").focus();
+    } else if (code === "online") {
+      $("#login-error").textContent = "";
+    }
+    if (changed && (code === "online" || code === "reconnecting" || code === "nolib" || code === "denied")) {   // ลงบันทึกเฉพาะตอนเปลี่ยน
       log.add({ t: Date.now(), kind: "sys", title: STATUS[code] + (detail ? " (" + short(detail, 60) + ")" : ""),
         level: code === "online" ? "info" : "warn" });
     }
@@ -75,7 +80,7 @@ const mq = new FarmMqtt({
 // ---- ข้อความเข้า: แยกตามหัวข้อ ----
 function onMessage(topic, text) {
   const t = Date.now();
-  const T = topics(S.team);
+  const T = topics(S.user);
   if (!topic.startsWith(T.base)) return;
   const sub = topic.slice(T.base.length);
   let data = null;
@@ -207,7 +212,7 @@ function onCmd(text, obj, t) {
   map.onAppCmd(obj ? describeCmd(obj) : "ไม่ใช่ JSON", t);
   if (mq.isOurs(text)) { S.counts.cmd_echo += 1; return; }    // broker ส่งคำสั่งของเรากลับมา = ถึง broker แล้วจริง
   S.counts.cmd_other += 1;
-  log.add({ t, kind: "cmd", title: "มีคนอื่นส่งคำสั่ง: " + (obj ? describeCmd(obj) : "ไม่ใช่ JSON"), raw: text, level: "warn" });
+  log.add({ t, kind: "cmd", title: "มีอีกการเชื่อมต่อของบัญชีเราส่งคำสั่ง: " + (obj ? describeCmd(obj) : "ไม่ใช่ JSON"), raw: text, level: "warn" });
   records.add("cmd", "cmd", obj || { text: short(text, 200) });
 }
 
@@ -362,7 +367,7 @@ function initLogPanel() {
     toast("ดาวน์โหลด " + name + " (" + records.items.length + " แถว)", "ok");
   });
   $("#clear-btn").addEventListener("click", () => {
-    if (!confirm("ล้างประวัติที่เก็บในเครื่องนี้ของ " + S.team + "?")) return;
+    if (!confirm("ล้างประวัติที่เก็บในเครื่องนี้ของ " + S.user + "?")) return;
     records.clear();
     charts.clear();
     toast("ล้างประวัติแล้ว", "info");
@@ -398,30 +403,36 @@ function tick() {
   $("#queue").textContent = mq.queued ? "คิวคำสั่ง " + mq.queued + " ใบ (ส่งห่างกันใบละ 1.2 วิ)" : "";
 }
 
-// ---- เลือกกลุ่มและ broker ----
-function initTeamForm() {
-  const form = $("#team-form"), input = $("#team"), sel = $("#broker"), err = $("#team-error");
-  for (const [k, b] of Object.entries(BROKERS)) sel.append(el("option", { value: k, text: b.name }));
-  input.value = S.team || "";
-  sel.value = S.broker;
+// ---- เข้าสู่ระบบ: ชื่อผู้ใช้ + รหัสผ่าน (พิมพ์ในหน้านี้เท่านั้น) ----
+function initLoginForm() {
+  const form = $("#login-form"), input = $("#user"), pass = $("#pass"), err = $("#login-error");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const team = input.value.trim().toLowerCase();
-    if (!TEAM_RE.test(team)) {
-      err.textContent = "ใส่เลขกลุ่มแบบ team05 (team01 ถึง team99)";
-      input.setAttribute("aria-invalid", "true");
-      input.focus();
+    const user = input.value.trim().toLowerCase();
+    const secret = pass.value;
+    if (!USER_RE.test(user) || !secret) {
+      err.textContent = "ใส่ชื่อผู้ใช้ (พิมพ์เล็ก ตัวเลข ขีด) และรหัสผ่านจากบัตรที่ได้รับให้ครบ";
+      (USER_RE.test(user) ? pass : input).focus();
       return;
     }
     err.textContent = "";
-    input.removeAttribute("aria-invalid");
-    save("team", team);
-    save("broker", sel.value);
-    // เปลี่ยนกลุ่ม = โหลดหน้าใหม่ ทุกอย่างเริ่มสะอาด (ประวัติแยกตามกลุ่มอยู่แล้ว)
-    const url = "?team=" + team + (sel.value !== DEFAULT_BROKER ? "&broker=" + sel.value : "");
-    if (team !== S.team) location.assign(url);
-    else { S.broker = sel.value; setUrl(url); mq.connect(BROKERS[S.broker].url, S.team); }
+    // เปลี่ยนชื่อผู้ใช้ = โหลดหน้าใหม่ ทุกอย่างเริ่มสะอาด (ประวัติแยกตามชื่อผู้ใช้อยู่แล้ว) แล้วพิมพ์รหัสผ่านอีกครั้ง
+    if (S.user && user !== S.user) { location.assign("?user=" + encodeURIComponent(user)); return; }
+    if (!S.user) beginSession(user);
+    setUrl("?user=" + encodeURIComponent(user));
+    mq.connect(BROKER_URL, S.user, secret);
+    pass.value = "";                      // ไม่เก็บรหัสผ่านไว้ในช่อง
   });
+}
+
+// เริ่มใช้งานครั้งแรกของหน้านี้ด้วยชื่อผู้ใช้นี้: ประวัติ กราฟ ชื่อหน้า
+function beginSession(user) {
+  S.user = user;
+  document.title = "ฟาร์ม " + user;
+  $("#user-label").textContent = user;
+  save("user", user);                     // เก็บเฉพาะชื่อผู้ใช้ ไม่เก็บรหัสผ่าน
+  records = new History(user);
+  charts.loadHistory(records.items);
 }
 
 function setUrl(url) {
@@ -452,37 +463,23 @@ function initPwa() {
 // ---- เริ่ม ----
 function start() {
   const params = new URLSearchParams(location.search);
-  const fromUrl = (params.get("team") || "").trim().toLowerCase();
-  const saved = load("team", "");
-  S.team = TEAM_RE.test(fromUrl) ? fromUrl : TEAM_RE.test(saved) ? saved : null;
-  const b = params.get("broker") || load("broker", DEFAULT_BROKER);
-  S.broker = b in BROKERS ? b : DEFAULT_BROKER;
-  initTeamForm();
+  const fromUrl = (params.get("user") || "").trim().toLowerCase();
+  const saved = load("user", "");
+  const prefill = USER_RE.test(fromUrl) ? fromUrl : USER_RE.test(saved) ? saved : "";
+  initLoginForm();
+  $("#user").value = prefill;              // เติมเฉพาะชื่อผู้ใช้ รหัสผ่านต้องพิมพ์เองทุกครั้ง
   initControls();
   initAlertsPanel();
   initPwa();
   const tab = load("tab", "overview");
   selectTab($$(".tabbar [data-tab]").some((t) => t.dataset.tab === tab) ? tab : "overview");
-  if (fromUrl && !TEAM_RE.test(fromUrl)) $("#team-error").textContent = "เลขกลุ่มในลิงก์ไม่ถูกต้อง: " + short(fromUrl, 12);
+  if (fromUrl && !USER_RE.test(fromUrl)) $("#login-error").textContent = "ชื่อผู้ใช้ในลิงก์ไม่ถูกต้อง: " + short(fromUrl, 12);
 
-  if (!S.team) {
-    records = new History("none");
-    initLogPanel();
-    setStatus("idle", STATUS.idle, "");
-    for (const btn of $$("[data-needs-online]")) btn.disabled = true;
-    $("#team").focus();
-    setInterval(tick, 1000);
-    return;
-  }
-  document.title = "ฟาร์ม " + S.team;
-  $("#team-label").textContent = S.team;
-  save("team", S.team);
-  records = new History(S.team);
+  records = new History("none");           // ยังไม่ล็อกอิน: ประวัติว่าง (เปลี่ยนเป็นของเราตอน beginSession)
   initLogPanel();
-  charts.loadHistory(records.items);
+  setStatus("idle", STATUS.idle, "");
   for (const btn of $$("[data-needs-online]")) btn.disabled = true;
-  setUrl("?team=" + S.team + (S.broker !== DEFAULT_BROKER ? "&broker=" + S.broker : ""));
-  mq.connect(BROKERS[S.broker].url, S.team);
+  (prefill ? $("#pass") : $("#user")).focus();
   setInterval(tick, 1000);
   setInterval(() => charts.refreshAll(), 5000);
   tick();
